@@ -70,6 +70,8 @@ import com.baytna.app.ui.Routes
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.TransactionRow
 import com.baytna.app.ui.colorValue
+import com.baytna.app.ui.resolvedColor
+import com.baytna.app.ui.theme.CategoryPalette
 import com.baytna.app.ui.displayName
 import com.baytna.app.ui.money
 import com.baytna.domain.model.AccountType
@@ -259,7 +261,7 @@ private fun CategoryDialog(vm: MainViewModel, state: AppState.Ready, existing: C
     var name by remember { mutableStateOf(currentName) }
     var type by remember { mutableStateOf(existing?.type ?: CategoryType.EXPENSE) }
     var icon by remember { mutableStateOf(existing?.icon ?: "other") }
-    var color by remember { mutableStateOf(existing?.color ?: CategoryIcons.palette.first()) }
+    var color by remember { mutableStateOf(existing?.resolvedColor() ?: CategoryIcons.palette.first()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (existing == null) R.string.add_category else R.string.edit_category)) },
@@ -292,7 +294,7 @@ private fun CategoryDialog(vm: MainViewModel, state: AppState.Ready, existing: C
                                     .then(if (c == color) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (c == color) Icon(Icons.Filled.Check, null, tint = Color(0xFF111111), modifier = Modifier.size(20.dp))
+                                if (c == color) Icon(Icons.Filled.Check, null, tint = CategoryPalette.swatchCheck, modifier = Modifier.size(20.dp))
                             }
                         }
                     }

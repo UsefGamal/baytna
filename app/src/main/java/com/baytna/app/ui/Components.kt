@@ -62,7 +62,8 @@ fun MonthSelector(month: YearMonth, onChange: (YearMonth) -> Unit, modifier: Mod
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(Fmt.monthTitle(month, currentLocale()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if (startDay > 1) {
-                Text(Fmt.periodRange(Period.month(month, startDay), currentLocale()), style = MaterialTheme.typography.bodySmall,
+                // Named the same way as the More > Budget month start day setting, so the odd range explains itself.
+                Text(stringResource(R.string.budget_month_label, Fmt.periodRange(Period.month(month, startDay), currentLocale())), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -152,7 +153,7 @@ fun typeLabel(type: TransactionType): String = stringResource(
 )
 
 @Composable
-fun TransactionRow(tx: TransactionEntity, snapshot: HouseholdSnapshot, onClick: () -> Unit) {
+fun TransactionRow(tx: TransactionEntity, snapshot: HouseholdSnapshot, showDate: Boolean = false, onClick: () -> Unit) {
     val category = tx.categoryId?.let { snapshot.categoriesById[it] }
     val account = snapshot.accountsById[tx.accountId]
     val destination = tx.destinationAccountId?.let { snapshot.accountsById[it] }
@@ -178,19 +179,28 @@ fun TransactionRow(tx: TransactionEntity, snapshot: HouseholdSnapshot, onClick: 
                 else -> typeLabel(tx.type)
             }
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val ownership = if (tx.type == TransactionType.TRANSFER) null else if (tx.ownership == Ownership.SHARED) {
-                stringResource(R.string.shared)
-            } else stringResource(R.string.personal_for, ownerName ?: "")
-            val parts = listOfNotNull(
-                stringResource(R.string.paid_by, payer),
-                ownership,
+            // Who paid and how it is classified on one line, where the money came from and when on the next,
+            // so neither gets cut off behind the other.
+            val ownership = when {
+                tx.type == TransactionType.TRANSFER -> null
+                tx.ownership == Ownership.SHARED -> stringResource(R.string.shared)
+                tx.personalOwnerUserId == null || tx.personalOwnerUserId == tx.paidByUserId -> stringResource(R.string.personal)
+                else -> stringResource(R.string.personal_for, ownerName ?: "")
+            }
+            val muted = MaterialTheme.colorScheme.onSurfaceVariant
+            Text(
+                listOfNotNull(stringResource(R.string.paid_by, payer), ownership).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            val where = listOfNotNull(
                 if (tx.type != TransactionType.TRANSFER) account?.name else null,
+                if (showDate) whenLabel(tx.occurredAt) else null,
                 tx.note.takeIf { it.isNotBlank() },
             )
-            Text(
-                parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            if (where.isNotEmpty()) {
+                Text(where.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = muted,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             if (deleted) Text(stringResource(R.string.deleted_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
         }
         Spacer(Modifier.width(8.dp))
@@ -204,6 +214,20 @@ fun TransactionRow(tx: TransactionEntity, snapshot: HouseholdSnapshot, onClick: 
             color = if (deleted) MaterialTheme.colorScheme.onSurfaceVariant else amountColor(tx.type),
             style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
         )
+    }
+}
+
+/** "Today, 10:30 AM", "Yesterday, 9:05 PM" or "25 Nov, 10:30 AM": one format for every transaction date with a time. */
+@Composable
+fun whenLabel(epochMs: Long): String {
+    val locale = currentLocale()
+    val at = java.time.Instant.ofEpochMilli(epochMs).atZone(com.baytna.domain.time.CAIRO)
+    val time = at.format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT).withLocale(locale))
+    val today = java.time.LocalDate.now(com.baytna.domain.time.CAIRO)
+    return when (at.toLocalDate()) {
+        today -> stringResource(R.string.today_at, time)
+        today.minusDays(1) -> stringResource(R.string.yesterday_at, time)
+        else -> at.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", locale)) + ", " + time
     }
 }
 

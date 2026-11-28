@@ -1,6 +1,7 @@
 package com.baytna.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,8 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,11 +37,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.baytna.app.R
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.repo.HouseholdSnapshot
@@ -60,6 +65,7 @@ import com.baytna.app.ui.warningLabel
 import com.baytna.domain.finance.AccountActivityCalculator
 import com.baytna.domain.finance.BudgetMath
 import com.baytna.domain.finance.CashFlowCalculator
+import com.baytna.domain.finance.InsightsCalculator
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.model.LedgerEntry
 import com.baytna.domain.money.Money
@@ -75,6 +81,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val monthLedger = remember(snapshot, period) { snapshot.ledgerIn(period) }
     val flow = remember(monthLedger) { CashFlowCalculator.summarize(monthLedger) }
     val byCategory = remember(monthLedger) { CashFlowCalculator.spendingByCategory(monthLedger) }
+    val insights = remember(monthLedger, snapshot.members) { InsightsCalculator.forPeriod(monthLedger, snapshot.members.map { it.id }) }
     val recent = remember(snapshot, period) { snapshot.active.filter { period.contains(it.occurredAt) }.take(5) }
     val finance = LocalFinanceColors.current
     val planning by vm.planning.collectAsStateWithLifecycle()
@@ -88,7 +95,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(snapshot.household.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.hello_member, state.me.displayName), style = MaterialTheme.typography.bodyMedium,
+                    Text(stringResource(R.string.hello_member, state.me.displayName), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 SyncChip(state.pendingSync, linked = state.settings.linkedHouseholdId == state.snapshot.household.id) { nav.navigate("cloud") }
@@ -123,42 +130,62 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             val b = budget
             SectionCard(title = stringResource(R.string.budget_this_month)) {
                 if (b == null) {
-                    // Text and its action share one row, so the card ends at the text instead of under a padded button.
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.no_budget_yet), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        TextButton(onClick = { nav.navigate("budgets") }) { Text(stringResource(R.string.set_up_budget)) }
-                    }
+                    // A real call to action instead of a one-line notice: what a budget is for, then the button.
+                    Text(stringResource(R.string.budget_not_set), style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.budget_empty_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.budget_empty_body), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    FilledTonalButton(onClick = { nav.navigate("budgets") }) { Text(stringResource(R.string.set_up_budget)) }
                 } else {
                     val report = BudgetMath.report(Money(b.budget.planningIncomeMinor), b.allocations.map { it.toAllocation() }, byCategory)
                     val warning = BudgetMath.warningFor(report.totalActual, report.totalAvailable)
-                    Text(stringResource(R.string.spent_of_limit, money(report.totalActual), money(report.totalAvailable)),
-                        style = MaterialTheme.typography.bodyLarge)
+                    StatLine(stringResource(R.string.budget_allocated), money(report.totalAvailable), MaterialTheme.colorScheme.onSurface)
+                    StatLine(stringResource(R.string.budget_spent), money(report.totalActual), finance.expense)
+                    StatLine(stringResource(R.string.budget_remaining), money(report.totalRemaining), netColor(report.totalRemaining), bold = true)
                     Spacer(Modifier.height(8.dp))
                     BudgetProgress(report.percentUsed, warning)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.remaining_amount, money(report.totalRemaining)) +
-                        (warningLabel(warning)?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    warningLabel(warning)?.let {
+                        Spacer(Modifier.height(4.dp))
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     val overs = report.lines.count { it.warning == BudgetWarning.OVER_100 }
                     if (overs > 0) Text(stringResource(R.string.categories_over_limit, overs), color = finance.expense,
                         style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { nav.navigate("budgets") }) { Text(stringResource(R.string.view_budget)) }
                 }
             }
         }
         item {
-            SectionCard(title = stringResource(R.string.spending_by_category)) {
-                val rows = byCategory.entries.filter { it.value.isPositive }.sortedByDescending { it.value.minor }.take(6)
+            // Home keeps only the top three; the full breakdown with shares lives on Insights.
+            SectionCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.top_categories), Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (insights.categories.size > 3) {
+                        TextButton(onClick = {
+                            nav.navigate("insights") {
+                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }) { Text(stringResource(R.string.see_all)) }
+                    }
+                }
+                val rows = insights.categories.take(3)
                 if (rows.isEmpty()) Text(stringResource(R.string.no_spending_yet), style = MaterialTheme.typography.bodyMedium)
-                val max = rows.maxOfOrNull { it.value.minor } ?: 1L
-                rows.forEach { (catId, amount) ->
-                    val cat = catId?.let { snapshot.categoriesById[it] }
+                val max = rows.maxOfOrNull { it.amount.minor } ?: 1L
+                rows.forEach { row ->
+                    val cat = row.categoryId?.let { snapshot.categoriesById[it] }
                     Column(Modifier.padding(vertical = 4.dp)) {
                         Row {
                             Text(cat?.displayName() ?: stringResource(R.string.uncategorized), Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyMedium)
-                            Text(money(amount), style = MaterialTheme.typography.bodyMedium)
+                            Text(money(row.amount), style = MaterialTheme.typography.bodyMedium)
                         }
-                        Bar(amount.minor.toFloat() / max, cat?.colorValue() ?: MaterialTheme.colorScheme.primary)
+                        Bar(row.amount.minor.toFloat() / max, cat?.colorValue() ?: MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -171,7 +198,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         if (recent.isEmpty()) item { EmptyState(stringResource(R.string.no_transactions_month)) }
         items(recent, key = { it.id }) { tx ->
-            TransactionRow(tx, snapshot) { nav.navigate(Routes.editTransaction(id = tx.id)) }
+            TransactionRow(tx, snapshot, showDate = true) { nav.navigate(Routes.editTransaction(id = tx.id)) }
         }
         item { Spacer(Modifier.height(72.dp)) }
     }
@@ -197,7 +224,7 @@ fun AccountCards(snapshot: HouseholdSnapshot, monthLedger: List<LedgerEntry>, on
         HorizontalPager(
             state = pager,
             // The next card peeks in, so it is clear the row scrolls sideways.
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(end = if (accounts.size > 1) 32.dp else 0.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(end = if (accounts.size > 1) 40.dp else 0.dp),
             pageSpacing = 12.dp,
             verticalAlignment = Alignment.Top,
             key = { accounts[it].id },
@@ -207,14 +234,14 @@ fun AccountCards(snapshot: HouseholdSnapshot, monthLedger: List<LedgerEntry>, on
         if (accounts.size > 1) {
             val label = stringResource(R.string.account_page, pager.currentPage + 1, accounts.size)
             Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp).semantics { contentDescription = label },
+                Modifier.fillMaxWidth().padding(top = 6.dp).semantics { contentDescription = label },
                 horizontalArrangement = Arrangement.Center,
             ) {
                 accounts.indices.forEach { i ->
                     val selected = i == pager.currentPage
                     androidx.compose.foundation.layout.Box(
-                        Modifier.padding(horizontal = 3.dp).size(if (selected) 8.dp else 6.dp).background(
-                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                        Modifier.padding(horizontal = 2.dp).size(if (selected) 6.dp else 5.dp).background(
+                            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.outlineVariant,
                             CircleShape,
                         ),
                     )
@@ -237,12 +264,13 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
                 .joinToString(" · "),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.account_balance), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(money(balance), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
             color = if (balance.minor < 0) finance.expense else MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
+        // Labelled as this account's own movements: household income can land in a different account.
         Text(stringResource(R.string.account_activity_month), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (activity.count == 0) {
@@ -263,6 +291,19 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
 
 @Composable
 fun SyncChip(pending: Int, linked: Boolean, onClick: () -> Unit) {
+    if (linked && pending == 0) {
+        // All synced: a quiet icon and word instead of a chip, still tappable to open sync settings.
+        Row(
+            Modifier.minimumInteractiveComponentSize().clickable(onClick = onClick).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.CloudDone, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(4.dp))
+            Text(stringResource(R.string.sync_on_short), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
     // Tapping the status opens sync settings, so the chip never looks tappable without doing anything.
     AssistChip(
         onClick = onClick,

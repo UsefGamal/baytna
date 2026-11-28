@@ -74,6 +74,7 @@ import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.app.ui.typeLabel
 import com.baytna.domain.finance.CashFlowCalculator
+import com.baytna.domain.finance.netCashFlowRateTenths
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.model.CategoryType
 import com.baytna.domain.model.Ownership
@@ -731,8 +732,10 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
                     StatLine(stringResource(R.string.income), money(total.income), finance.income)
                     StatLine(stringResource(R.string.expenses), money(total.expenses), finance.expense)
                     StatLine(stringResource(R.string.net_cash_flow), money(total.net, signed = true), netColor(total.net), bold = true)
-                    val rate = total.netCashFlowRatePercent
-                    Muted(if (rate != null) stringResource(R.string.net_rate, rate.toString()) else stringResource(R.string.net_rate_undefined))
+                    // Same one-decimal, half-up rate as Insights.
+                    val rate = total.netCashFlowRateTenths
+                    Muted(if (rate != null) stringResource(R.string.net_rate, java.text.NumberFormat.getNumberInstance(currentLocale())
+                        .apply { minimumFractionDigits = 1; maximumFractionDigits = 1 }.format(rate / 10.0)) else stringResource(R.string.net_rate_undefined))
                     val active = months.filter { it.second.income.isPositive || it.second.expenses.isPositive }
                     if (active.isNotEmpty()) {
                         Muted(stringResource(R.string.avg_monthly_spending, money(Money(total.expenses.minor / active.size))))
@@ -765,7 +768,7 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
                     val sum = rows.sumOf { it.value.minor }.coerceAtLeast(1)
                     rows.forEach { (catId, amount) ->
                         val name = catId?.let { snapshot.categoriesById[it] }?.displayName() ?: stringResource(R.string.uncategorized)
-                        StatLine(name, "${money(amount)} · ${amount.minor * 100 / sum}%", MaterialTheme.colorScheme.onSurface)
+                        StatLine(name, "${money(amount)} · ${com.baytna.domain.finance.Percent.of(amount.minor, sum) ?: 0}%", MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }

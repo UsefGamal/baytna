@@ -9,6 +9,6 @@
         android:fillColor="#FFFFFFFF"
         android:pathData="M54,30 L80,52 L74,52 L74,78 L34,78 L34,52 L28,52 Z" />
     <path
-        android:fillColor="#FF16A36A"
+        android:fillColor="@color/ic_launcher_background"
         android:pathData="M48,60 L60,60 L60,78 L48,78 Z" />
 </vector>

@@ -9,7 +9,7 @@ A short version of the mobile UI/UX rulebook, translated for a native Compose ap
 3. **Phone first.** Works at 360, 390 and 412 dp, in English and Arabic (RTL), light and dark, and at 130% system font size. Long Arabic strings must wrap or ellipsize, never clip.
 4. **Touch targets 48 dp or more** (Material minimum). Use `IconButton` or pad custom tappables with `Modifier.size(48.dp)` around a smaller visual.
 5. **Insets.** The app is edge to edge. `MainScaffold` pads and consumes system bars, so screens must not add status-bar or navigation-bar padding again. Screens outside the scaffold use `safeDrawingPadding()`.
-6. **Contrast 4.5:1** for text in both themes. Light-theme finance colors (income, expense, warning, transfer) and `primary` were picked to pass on the background, cards and `surfaceContainerHigh`. Check new colors before using them for text.
+6. **Contrast 4.5:1** for text in both themes. All colors live in `ui/theme/Theme.kt` (Evergreen tokens) and `ui/theme/CategoryPalette.kt`; screens never hardcode hex values, and category colors never signal income or expense. Light-theme finance colors (income, expense, warning, transfer) and `primary` were picked to pass on the background, cards and `surfaceContainerHigh`. Check new colors before using them for text.
 7. **Never color alone.** Pair color with a sign, label, icon or tick (amounts carry +/−, budget warnings carry a label, the selected color swatch shows a tick).
 8. **Every icon button has a `contentDescription`.** Decorative icons next to text use `null`.
 9. **Directional icons use `Icons.AutoMirrored`** so they flip in Arabic. No literal arrows like "‹" in text.

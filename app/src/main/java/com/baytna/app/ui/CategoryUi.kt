@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.baytna.app.R
 import com.baytna.app.data.db.CategoryEntity
+import com.baytna.app.ui.theme.CategoryPalette
 
 object CategoryIcons {
     val all: List<Pair<String, ImageVector>> = listOf(
@@ -44,13 +45,13 @@ object CategoryIcons {
     private val byKey = all.toMap()
     fun of(key: String): ImageVector = byKey[key] ?: Icons.Filled.Category
 
-    val palette: List<Long> = listOf(
-        0xFF16A36A, 0xFF5B8DEF, 0xFFE6A23C, 0xFF4FB3BF, 0xFFEF8A5B, 0xFFE36D6D,
-        0xFFB57EDC, 0xFFD96BA0, 0xFF8C9EFF, 0xFF26A69A, 0xFFA1887F, 0xFF90A4AE,
-    )
+    val palette: List<Long> get() = CategoryPalette.swatches
 }
 
-fun CategoryEntity.colorValue() = Color(color)
+/** The category's color in the Evergreen category palette (see [CategoryPalette]). */
+fun CategoryEntity.colorValue() = Color(resolvedColor())
+
+fun CategoryEntity.resolvedColor(): Long = CategoryPalette.resolve(systemKey, color)
 
 private fun systemNameRes(key: String): Int? = when (key) {
     "housing" -> R.string.cat_housing

@@ -124,9 +124,6 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         item { MonthSelector(month, vm::setMonth, startDay = state.settings.monthStartDay) }
         item { AccountCards(snapshot, monthLedger) { nav.navigate("accounts") } }
-        if (!bills.isEmpty) {
-            item { CommitmentsCard(planning.rules, bills, today, limit = 3) { nav.navigate("recurring") } }
-        }
         item {
             SectionCard(title = stringResource(R.string.cash_flow_this_month)) {
                 StatLine(stringResource(R.string.income), money(flow.income), finance.income)
@@ -144,6 +141,9 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 Text(stringResource(R.string.transfers_excluded), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        if (!bills.isEmpty) {
+            item { CommitmentsCard(planning.rules, bills, today, limit = 3) { nav.navigate("recurring") } }
         }
         if (highlights.isNotEmpty()) {
             item {

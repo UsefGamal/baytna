@@ -83,6 +83,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     // Savings accounts stay out of income/expense figures; account cards still use the full ledger.
     val spendable = remember(snapshot, period) { snapshot.spendableLedgerIn(period) }
     val flow = remember(spendable) { CashFlowCalculator.summarize(spendable) }
+    val moved = remember(monthLedger, snapshot) { CashFlowCalculator.movedToSavings(monthLedger, snapshot.savingsAccountIds) }
     val byCategory = remember(spendable) { CashFlowCalculator.spendingByCategory(spendable) }
     val insights = remember(spendable, snapshot.members) { InsightsCalculator.forPeriod(spendable, snapshot.members.map { it.id }) }
     // Same engine as Insights; Home shows only the first two observations.
@@ -130,7 +131,12 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     Text(stringResource(R.string.expenses_net_of_refunds, money(flow.refunds)), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                StatLine(stringResource(R.string.net_cash_flow), money(flow.net, signed = true), netColor(flow.net), bold = true)
+                StatLine(stringResource(R.string.net_cash_flow), money(flow.net, signed = true), netColor(flow.net), bold = moved.minor == 0L)
+                if (moved.minor != 0L) {
+                    StatLine(stringResource(R.string.moved_to_savings), money(Money(-moved.minor), signed = true), finance.transfer)
+                    val available = flow.net - moved
+                    StatLine(stringResource(R.string.available_to_spend), money(available, signed = true), netColor(available), bold = true)
+                }
                 Text(stringResource(R.string.transfers_excluded), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

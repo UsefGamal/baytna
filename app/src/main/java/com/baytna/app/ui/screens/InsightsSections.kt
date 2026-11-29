@@ -58,6 +58,8 @@ import com.baytna.domain.finance.ObservationTarget
 import com.baytna.domain.finance.PaceStatus
 import com.baytna.domain.finance.PayerOwnershipBreakdown
 import com.baytna.domain.finance.SpendingPace
+import com.baytna.domain.planning.GoalMonthStatus
+import com.baytna.domain.planning.SavingsGoalInsights
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.model.Ownership
 import java.text.NumberFormat
@@ -391,5 +393,49 @@ private fun LinkRow(label: String, value: String, color: androidx.compose.ui.gra
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp)) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, style = MaterialTheme.typography.bodyMedium, color = color)
+    }
+}
+
+/** What went toward savings goals this budget month, and which goals are keeping pace. Never part of cash flow. */
+@Composable
+internal fun SavingsGoalsCard(
+    insights: SavingsGoalInsights,
+    names: Map<String, String>,
+    onGoal: (String) -> Unit,
+) {
+    val finance = LocalFinanceColors.current
+    SectionCard(title = stringResource(R.string.savings_goals)) {
+        StatLine(stringResource(R.string.goals_put_aside_month), money(insights.contributed), finance.income, bold = true)
+        if (insights.withdrawn.isPositive) {
+            StatLine(stringResource(R.string.goals_taken_out_month), money(insights.withdrawn), finance.expense)
+        }
+        StatLine(stringResource(R.string.goals_total_saved), stringResource(R.string.saved_of_target,
+            money(insights.totalSaved), money(insights.totalTarget)), MaterialTheme.colorScheme.onSurface)
+        if (insights.goals.any { it.status != GoalMonthStatus.NO_DEADLINE && it.status != GoalMonthStatus.REACHED }) {
+            Caption(stringResource(R.string.goals_on_track_count, insights.onTrack.size, insights.onTrack.size + insights.behind.size))
+        }
+        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        insights.goals.forEach { g ->
+            val (statusText, color) = when (g.status) {
+                GoalMonthStatus.REACHED -> stringResource(R.string.goal_reached) to finance.income
+                GoalMonthStatus.ON_TRACK -> stringResource(R.string.goal_on_track) to finance.income
+                GoalMonthStatus.BEHIND -> (g.needed?.let { stringResource(R.string.goal_behind_needed, money(it)) }
+                    ?: stringResource(R.string.goal_past_date)) to finance.expense
+                GoalMonthStatus.NO_DEADLINE -> stringResource(R.string.goal_no_date) to MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { onGoal(g.goalId) }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(names[g.goalId] ?: "", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(statusText, style = MaterialTheme.typography.bodySmall, color = color)
+                }
+                Text(money(g.net, signed = true), fontWeight = FontWeight.SemiBold,
+                    color = if (g.net.isNegative) finance.expense else MaterialTheme.colorScheme.onSurface)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Caption(stringResource(R.string.goals_not_expenses_note))
     }
 }

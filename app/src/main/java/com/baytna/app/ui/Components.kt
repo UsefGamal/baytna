@@ -256,4 +256,6 @@ fun validationRes(e: ValidationError): Int = when (e) {
     ValidationError.INVALID_REFERENCE -> R.string.err_reference
     ValidationError.NAME_REQUIRED -> R.string.err_name
     ValidationError.WITHDRAWAL_EXCEEDS_SAVED -> R.string.err_withdrawal
+    ValidationError.GOAL_ACCOUNT_INVALID -> R.string.err_goal_account
+    ValidationError.GOAL_FOLLOWS_ACCOUNT -> R.string.err_goal_follows_account
 }

@@ -511,4 +511,21 @@
     <string name="worst_net_month">أقل صافي تدفق نقدي (%1$s)</string>
     <string name="history_caption">الشهور المكتملة فقط. الشهور قبل أول معاملة لا تُحسب.</string>
     <string name="filtered_total">الإجمالي: %1$s</string>
+    <string name="goal_follows">مرتبط بـ %1$s</string>
+    <string name="goal_follows_note">التحويلات إلى %1$s تُضاف لهذا الهدف، والتحويلات منه تُخصم. سجّلها كتحويلات؛ الإدخالات اليدوية لا تُحسب.</string>
+    <string name="goal_money_from">مصدر المال</string>
+    <string name="goal_manual">إدخال يدوي</string>
+    <string name="goal_manual_hint">أضف المال واسحبه من الهدف بنفسك.</string>
+    <string name="goal_linked_hint">التحويلات إلى حساب الادخار هذا منذ إنشاء الهدف تُحسب له، ولا تُعد مصروفات أبدًا.</string>
+    <string name="err_goal_account">اختر حساب ادخار نشطًا غير مرتبط بهدف آخر.</string>
+    <string name="err_goal_follows_account">هذا الهدف مرتبط بحساب ادخار. سجّل تحويلًا إلى ذلك الحساب بدلًا من ذلك.</string>
+    <string name="goals_put_aside_month">المُدّخر للأهداف هذا الشهر</string>
+    <string name="goals_taken_out_month">المسحوب من الأهداف هذا الشهر</string>
+    <string name="goals_total_saved">المُدّخر في الأهداف</string>
+    <string name="goals_on_track_count">%1$d من %2$d أهداف لها موعد حصلت على ما تحتاجه هذا الشهر</string>
+    <string name="goal_on_track">على المسار هذا الشهر</string>
+    <string name="goal_behind_needed">متأخر: يحتاج %1$s هذا الشهر</string>
+    <string name="goal_past_date">فات الموعد المستهدف</string>
+    <string name="goal_no_date">بدون موعد مستهدف</string>
+    <string name="goals_not_expenses_note">المال المخصص للأهداف مُدّخر وليس مصروفًا، لذلك لا يُحسب كمصروف أبدًا.</string>
 </resources>

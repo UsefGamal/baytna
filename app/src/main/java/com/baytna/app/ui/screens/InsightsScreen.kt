@@ -56,6 +56,7 @@ import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.InsightSection
 import com.baytna.domain.finance.ObservationTarget
 import com.baytna.domain.finance.SpendingFilter
+import com.baytna.domain.planning.SavingsGoalInsightsCalculator
 import com.baytna.domain.finance.Trend
 import com.baytna.domain.model.Ownership
 import kotlinx.coroutines.launch
@@ -104,6 +105,12 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                 CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(period)),
             )
         }
+    }
+    val planning by vm.planning.collectAsStateWithLifecycle()
+    val goalInsights = remember(planning, snapshot, period) {
+        if (planning.goals.isEmpty()) null
+        else SavingsGoalInsightsCalculator.build(planning.goalInputs(snapshot.ledger), period.startDate, period.endDateInclusive,
+            java.time.LocalDate.now(com.baytna.domain.time.CAIRO))
     }
     val pace = remember(report, period) { BudgetInsights.pace(report, period, System.currentTimeMillis()) }
     val name: (String) -> String = { id -> snapshot.membersById[id]?.displayName ?: "?" }
@@ -229,6 +236,9 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         }
         section(InsightSection.PAYER_OWNERSHIP) {
             PayerOwnershipCard(all.payerOwnership, name) { payer, own -> openFilter(SpendingFilter(payerId = payer, ownership = own)) }
+        }
+        goalInsights?.let { gi ->
+            section { SavingsGoalsCard(gi, planning.goals.associate { it.id to it.name }) { id -> nav.navigate("goal/$id") } }
         }
     }
 }

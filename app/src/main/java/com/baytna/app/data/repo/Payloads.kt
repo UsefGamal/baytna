@@ -71,6 +71,7 @@ internal object Payloads {
         "id" to g.id, "householdId" to g.householdId, "name" to g.name, "targetMinor" to g.targetMinor,
         "currency" to g.currency, "ownerUserId" to g.ownerUserId, "targetDate" to g.targetDate, "icon" to g.icon,
         "createdAt" to g.createdAt, "updatedAt" to g.updatedAt, "version" to g.version, "deletedAt" to g.deletedAt,
+        "linkedAccountId" to g.linkedAccountId,
     )
 
     fun of(c: GoalContributionEntity) = obj(

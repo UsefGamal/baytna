@@ -139,6 +139,9 @@ interface PlanningDao {
     @Query("SELECT * FROM savings_goals WHERE id = :id")
     suspend fun getGoal(id: String): SavingsGoalEntity?
 
+    @Query("SELECT * FROM savings_goals WHERE linkedAccountId = :accountId AND deletedAt IS NULL")
+    suspend fun goalsFollowing(accountId: String): List<SavingsGoalEntity>
+
     @Insert suspend fun insertGoal(goal: SavingsGoalEntity)
     @Update suspend fun updateGoal(goal: SavingsGoalEntity)
 

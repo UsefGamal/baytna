@@ -1,8 +1,13 @@
 package com.baytna.domain.planning
 
+import com.baytna.domain.model.LedgerEntry
+import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
+import com.baytna.domain.time.CAIRO
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 /**
@@ -59,5 +64,88 @@ object SavingsMath {
             Money((remaining.minor + months - 1) / months)
         } else null
         return GoalProgress(target, saved, percent, remaining, pace, estimate, needed)
+    }
+}
+
+/**
+ * A goal linked to a Savings-type account takes its progress from transfers instead of manual entries: a transfer
+ * into the account is a contribution and a transfer out of it is a withdrawal. Transfers are never income or
+ * expense, and the goal's manual entries are not counted while it is linked, so nothing is counted twice.
+ * Only transfers on or after [fromEpochMs] (the goal's creation) count.
+ */
+object LinkedGoalMath {
+    fun transfers(entries: Iterable<LedgerEntry>, accountId: String, fromEpochMs: Long): List<LedgerEntry> = entries.filter {
+        !it.deleted && it.type == TransactionType.TRANSFER && it.occurredAtEpochMs >= fromEpochMs &&
+            it.accountId != it.destinationAccountId && (it.destinationAccountId == accountId || it.accountId == accountId)
+    }
+
+    fun movements(entries: Iterable<LedgerEntry>, accountId: String, fromEpochMs: Long, zone: ZoneId = CAIRO): List<GoalMovement> =
+        transfers(entries, accountId, fromEpochMs).map {
+            GoalMovement(
+                if (it.destinationAccountId == accountId) ContributionType.CONTRIBUTION else ContributionType.WITHDRAWAL,
+                it.amount,
+                Instant.ofEpochMilli(it.occurredAtEpochMs).atZone(zone).toLocalDate(),
+            )
+        }
+}
+
+/** What one goal received in a budget month, and whether that keeps it on course for its target date. */
+data class GoalMonth(
+    val goalId: String,
+    val contributed: Money,
+    val withdrawn: Money,
+    /** Monthly amount needed as the month began; null without a target date, or when it was already reached. */
+    val needed: Money?,
+    val status: GoalMonthStatus,
+) {
+    val net: Money get() = contributed - withdrawn
+}
+
+enum class GoalMonthStatus { REACHED, ON_TRACK, BEHIND, NO_DEADLINE }
+
+data class GoalInput(val id: String, val target: Money, val targetDate: LocalDate?, val movements: List<GoalMovement>)
+
+data class SavingsGoalInsights(
+    val goals: List<GoalMonth>,
+    val totalSaved: Money,
+    val totalTarget: Money,
+    val reachedCount: Int,
+) {
+    val contributed: Money get() = Money(goals.sumOf { it.contributed.minor })
+    val withdrawn: Money get() = Money(goals.sumOf { it.withdrawn.minor })
+    val net: Money get() = contributed - withdrawn
+    val behind: List<GoalMonth> get() = goals.filter { it.status == GoalMonthStatus.BEHIND }
+    val onTrack: List<GoalMonth> get() = goals.filter { it.status == GoalMonthStatus.ON_TRACK }
+}
+
+/**
+ * Goal figures for one budget month. Contributions are planning records or transfers, never expenses, so these
+ * numbers sit beside cash flow and are never added to or taken from it.
+ */
+object SavingsGoalInsightsCalculator {
+    fun build(goals: List<GoalInput>, monthStart: LocalDate, monthEndInclusive: LocalDate, today: LocalDate): SavingsGoalInsights {
+        val asOf = minOf(today, monthEndInclusive)
+        val rows = goals.map { g ->
+            val inMonth = g.movements.filter { !it.date.isBefore(monthStart) && !it.date.isAfter(monthEndInclusive) }
+            val before = g.movements.filter { it.date.isBefore(monthStart) }
+            val atStart = SavingsMath.progress(g.target, before, monthStart, g.targetDate)
+            val now = SavingsMath.progress(g.target, g.movements.filter { !it.date.isAfter(asOf) }, asOf, g.targetDate)
+            val contributed = Money(inMonth.filter { it.type == ContributionType.CONTRIBUTION }.sumOf { it.amount.minor })
+            val withdrawn = Money(inMonth.filter { it.type == ContributionType.WITHDRAWAL }.sumOf { it.amount.minor })
+            val needed = atStart.neededPerMonth.takeIf { g.targetDate != null && !g.targetDate.isBefore(monthStart) }
+            val status = when {
+                now.reached -> GoalMonthStatus.REACHED
+                g.targetDate == null -> GoalMonthStatus.NO_DEADLINE
+                needed != null && (contributed - withdrawn) >= needed -> GoalMonthStatus.ON_TRACK
+                else -> GoalMonthStatus.BEHIND
+            }
+            GoalMonth(g.id, contributed, withdrawn, needed, status) to now
+        }
+        return SavingsGoalInsights(
+            goals = rows.map { it.first },
+            totalSaved = Money(rows.sumOf { maxOf(0L, it.second.saved.minor) }),
+            totalTarget = Money(goals.sumOf { it.target.minor }),
+            reachedCount = rows.count { it.first.status == GoalMonthStatus.REACHED },
+        )
     }
 }

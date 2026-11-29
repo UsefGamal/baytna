@@ -65,6 +65,8 @@ import com.baytna.app.ui.EmptyState
 import com.baytna.app.ui.Fmt
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.Routes
+import com.baytna.app.ui.TransactionRow
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
 import com.baytna.app.ui.SwitchRow
@@ -83,6 +85,8 @@ import com.baytna.domain.money.Money
 import com.baytna.domain.money.MoneyParser
 import com.baytna.domain.planning.ContributionType
 import com.baytna.domain.planning.Frequency
+import com.baytna.domain.planning.LinkedGoalMath
+import com.baytna.domain.model.AccountType
 import com.baytna.domain.planning.Recurrence
 import com.baytna.domain.time.CAIRO
 import com.baytna.domain.time.Period
@@ -171,14 +175,14 @@ fun SavingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 SectionCard(title = stringResource(R.string.total_saved)) {
-                    val total = planning.goals.sumOf { planning.progress(it, today).saved.minor }
+                    val total = planning.goals.sumOf { planning.progress(it, today, state.snapshot.ledger).saved.minor }
                     Text(money(Money(total)), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Muted(stringResource(R.string.savings_note))
                 }
             }
             if (planning.goals.isEmpty()) item { EmptyState(stringResource(R.string.no_goals)) }
             items(planning.goals, key = { it.id }) { g ->
-                GoalCard(g, planning.progress(g, today), state) { nav.navigate("goal/${g.id}") }
+                GoalCard(g, planning.progress(g, today, state.snapshot.ledger), state) { nav.navigate("goal/${g.id}") }
             }
         }
     }
@@ -204,6 +208,7 @@ private fun GoalHints(goal: SavingsGoalEntity, p: com.baytna.domain.planning.Goa
     val owner = goal.ownerUserId?.let { state.snapshot.membersById[it]?.displayName }
     Muted(listOfNotNull(
         owner?.let { stringResource(R.string.personal_for, it) } ?: stringResource(R.string.shared),
+        goal.linkedAccountId?.let { state.snapshot.accountsById[it]?.name }?.let { stringResource(R.string.goal_follows, it) },
         goal.targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { stringResource(R.string.target_by, dateText(it)) },
     ).joinToString(" · "))
     when {
@@ -233,8 +238,11 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
             EmptyState(stringResource(R.string.goal_not_found))
             return@SubScreen
         }
-        val p = planning.progress(goal, today())
-        val movements = planning.contributionsByGoal[goal.id].orEmpty()
+        val p = planning.progress(goal, today(), state.snapshot.ledger)
+        val linked = goal.linkedAccountId
+        val movements = if (linked != null) emptyList() else planning.contributionsByGoal[goal.id].orEmpty()
+        val transferIds = linked?.let { id -> LinkedGoalMath.transfers(state.snapshot.ledger, id, goal.createdAt).map { it.id }.toSet() }
+        val transfers = transferIds?.let { ids -> state.snapshot.active.filter { it.id in ids }.sortedByDescending { it.occurredAt } }.orEmpty()
         val locale = currentLocale()
         val finance = LocalFinanceColors.current
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -246,7 +254,9 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
                     if (!p.reached) Muted(stringResource(R.string.remaining_amount, money(p.remaining)))
                     p.monthlyPace?.let { Muted(stringResource(R.string.monthly_pace, money(it))) }
                     GoalHints(goal, p, state)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (linked != null) {
+                        Muted(stringResource(R.string.goal_follows_note, state.snapshot.accountsById[linked]?.name ?: ""))
+                    } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { moving = ContributionType.CONTRIBUTION }, modifier = Modifier.weight(1f)) {
                             Text(stringResource(R.string.add_money))
                         }
@@ -256,7 +266,10 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
                 }
             }
             item { Text(stringResource(R.string.history), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
-            if (movements.isEmpty()) item { EmptyState(stringResource(R.string.no_movements)) }
+            if (movements.isEmpty() && transfers.isEmpty()) item { EmptyState(stringResource(R.string.no_movements)) }
+            items(transfers, key = { it.id }) { tx ->
+                TransactionRow(tx, state.snapshot, showDate = true) { nav.navigate(Routes.editTransaction(id = tx.id)) }
+            }
             items(movements, key = { it.id }) { c ->
                 val plus = c.type == ContributionType.CONTRIBUTION
                 ListItem(
@@ -300,6 +313,10 @@ private fun GoalDialog(vm: MainViewModel, state: AppState.Ready, existing: Savin
     var target by remember { mutableStateOf(existing?.let { MoneyParser.toEditable(Money(it.targetMinor)) } ?: "") }
     var ownerId by remember { mutableStateOf(existing?.ownerUserId) }
     var targetDate by remember { mutableStateOf(existing?.targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }) }
+    var linkedId by remember { mutableStateOf(existing?.linkedAccountId) }
+    val planning by vm.planning.collectAsStateWithLifecycle()
+    val taken = planning.goals.filter { it.id != existing?.id }.mapNotNull { it.linkedAccountId }.toSet()
+    val savingsAccounts = state.snapshot.accounts.filter { it.isActive && it.type == AccountType.SAVINGS && it.id !in taken }
     val targetMinor = MoneyParser.parse(target)?.minor
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -314,13 +331,22 @@ private fun GoalDialog(vm: MainViewModel, state: AppState.Ready, existing: Savin
                     state.snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
                 }
                 DateField(stringResource(R.string.target_date), targetDate, { targetDate = it }, onClear = { targetDate = null })
+                if (savingsAccounts.isNotEmpty() || linkedId != null) {
+                    Text(stringResource(R.string.goal_money_from), style = MaterialTheme.typography.labelLarge)
+                    FlowChips {
+                        FilterChip(linkedId == null, { linkedId = null }, label = { Text(stringResource(R.string.goal_manual)) })
+                        savingsAccounts.forEach { a -> FilterChip(linkedId == a.id, { linkedId = a.id }, label = { Text(a.name) }) }
+                    }
+                    Muted(stringResource(if (linkedId == null) R.string.goal_manual_hint else R.string.goal_linked_hint))
+                }
             }
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank() && targetMinor != null && targetMinor > 0, onClick = {
                 onDismiss()
                 vm.launch {
-                    saveGoal(state.snapshot.household.id, existing?.id, existing?.version, name, targetMinor ?: 0L, ownerId, targetDate)
+                    saveGoal(state.snapshot.household.id, existing?.id, existing?.version, name, targetMinor ?: 0L, ownerId, targetDate,
+                        linkedAccountId = linkedId)
                 }
             }) { Text(stringResource(R.string.save)) }
         },
@@ -782,14 +808,15 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
             }
             item {
                 SectionCard(title = stringResource(R.string.savings_goals)) {
-                    val inYear = planning.contributions.filter { period.contains(it.occurredAt) }
-                    val added = inYear.filter { it.type == ContributionType.CONTRIBUTION }.sumOf { it.amountMinor }
-                    val taken = inYear.filter { it.type == ContributionType.WITHDRAWAL }.sumOf { it.amountMinor }
+                    val inYear = planning.goals.flatMap { planning.movements(it, state.snapshot.ledger) }
+                        .filter { !it.date.isBefore(period.startDate) && !it.date.isAfter(period.endDateInclusive) }
+                    val added = inYear.filter { it.type == ContributionType.CONTRIBUTION }.sumOf { it.amount.minor }
+                    val taken = inYear.filter { it.type == ContributionType.WITHDRAWAL }.sumOf { it.amount.minor }
                     StatLine(stringResource(R.string.set_aside_this_year), money(Money(added)), finance.income)
                     StatLine(stringResource(R.string.withdrawn_this_year), money(Money(taken)), finance.expense)
                     val today = today()
                     planning.goals.forEach { g ->
-                        val p = planning.progress(g, today)
+                        val p = planning.progress(g, today, state.snapshot.ledger)
                         StatLine(g.name, "${money(p.saved)} · ${p.percent}%", MaterialTheme.colorScheme.onSurface)
                     }
                 }

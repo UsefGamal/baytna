@@ -40,6 +40,8 @@
     <string name="expenses">Expenses</string>
     <string name="expenses_net_of_refunds">Expenses are after %1$s of refunds.</string>
     <string name="net_cash_flow">Net cash flow</string>
+    <string name="moved_to_savings">Moved to savings</string>
+    <string name="available_to_spend">Available to spend</string>
     <string name="transfers_excluded">Transfers between accounts are not counted as income or expenses.</string>
     <string name="budget_this_month">Budget this month</string>
     <string name="no_budget_yet">No budget for this month yet.</string>

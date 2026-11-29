@@ -45,6 +45,16 @@ class InsightsTest {
         assertEquals(withSavings, CashFlowCalculator.spendable(withSavings, emptySet()))
     }
 
+    @Test fun movedToSavingsNetsTransfersInAndOut() {
+        val ledger = december + listOf(
+            entry(TRANSFER, 5_100_00, account = "bank", destination = "savings"),
+            entry(TRANSFER, 100_00, account = "savings", destination = "cash"),
+            entry(TRANSFER, 50_00, account = "savings", destination = "savings2"),
+        )
+        assertEquals(Money(5_000_00), CashFlowCalculator.movedToSavings(ledger, setOf("savings", "savings2")))
+        assertEquals(Money(0), CashFlowCalculator.movedToSavings(ledger, emptySet()))
+    }
+
     @Test fun categoryPercentsUseNormalRoundingFromRawValues() {
         val i = InsightsCalculator.forPeriod(december, listOf("joe", "mona"))
         assertEquals(listOf(46, 27, 22, 5), i.categories.map { it.percent })

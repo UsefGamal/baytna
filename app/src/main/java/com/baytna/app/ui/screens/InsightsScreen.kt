@@ -93,6 +93,9 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     }
     val insights = all.period
     val flow = insights.flow
+    val moved = remember(snapshot, month, startDay) {
+        CashFlowCalculator.movedToSavings(snapshot.ledgerIn(Period.month(month, startDay)), snapshot.savingsAccountIds)
+    }
     val trend = all.trend
     val comparison = all.comparison
     // Budget insights only exist once the month has a budget with limits; during the pilot they stay hidden.
@@ -150,6 +153,11 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                 Spacer(Modifier.height(8.dp))
                 StatLine(stringResource(R.string.income), money(flow.income), finance.income)
                 StatLine(stringResource(R.string.expenses), money(flow.expenses), finance.expense)
+                if (moved.minor != 0L) {
+                    StatLine(stringResource(R.string.moved_to_savings), money(Money(-moved.minor), signed = true), finance.transfer)
+                    val available = flow.net - moved
+                    StatLine(stringResource(R.string.available_to_spend), money(available, signed = true), netColor(available), bold = true)
+                }
                 if (comparison != null && !comparison.isEmpty) {
                     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     comparison.incomeChangePercent?.let {

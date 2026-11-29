@@ -55,7 +55,7 @@ import com.baytna.domain.finance.BudgetMath
 import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.InsightSection
 import com.baytna.domain.finance.ObservationTarget
-import com.baytna.domain.finance.SpendingFilter
+import com.baytna.domain.finance.HistoryFilter
 import com.baytna.domain.finance.Trend
 import com.baytna.domain.model.Ownership
 import kotlinx.coroutines.launch
@@ -112,8 +112,8 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val sectionIndex = remember { mutableMapOf<InsightSection, Int>() }
-    val openFilter: (SpendingFilter) -> Unit = { nav.navigate(Routes.spending(it)) }
-    val openCategory: (String?) -> Unit = { id -> openFilter(SpendingFilter(categoryId = id, uncategorized = id == null)) }
+    val openFilter: (HistoryFilter) -> Unit = { nav.navigate(Routes.history(it)) }
+    val openCategory: (String?) -> Unit = { id -> openFilter(HistoryFilter.spendingIn(id)) }
     val openBudget = { nav.navigateTabRoute("budgets") }
     val onObservation: (ObservationTarget) -> Unit = { t ->
         when (t) {
@@ -197,7 +197,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                     SegmentedBar(insights.payers.mapIndexed { i, p -> p.amount.minor to palette[i % palette.size] })
                     Spacer(Modifier.height(8.dp))
                     insights.payers.forEachIndexed { i, p ->
-                        Box(Modifier.clickable(role = Role.Button) { openFilter(SpendingFilter(payerId = p.userId)) }) {
+                        Box(Modifier.clickable(role = Role.Button) { openFilter(HistoryFilter.spending(payerId = p.userId)) }) {
                             AmountShareRow(name(p.userId), money(p.amount), p.percent, locale, dot = palette[i % palette.size])
                         }
                     }
@@ -214,7 +214,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                     SegmentedBar(segments)
                     Spacer(Modifier.height(8.dp))
                 }
-                Box(Modifier.clickable(role = Role.Button) { openFilter(SpendingFilter(ownership = Ownership.SHARED)) }) {
+                Box(Modifier.clickable(role = Role.Button) { openFilter(HistoryFilter.spending(ownership = Ownership.SHARED)) }) {
                     AmountShareRow(stringResource(R.string.shared), money(o.shared), o.sharedPercent, locale, dot = palette[0])
                 }
                 o.personal.forEachIndexed { i, p ->
@@ -228,7 +228,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             }
         }
         section(InsightSection.PAYER_OWNERSHIP) {
-            PayerOwnershipCard(all.payerOwnership, name) { payer, own -> openFilter(SpendingFilter(payerId = payer, ownership = own)) }
+            PayerOwnershipCard(all.payerOwnership, name) { payer, own -> openFilter(HistoryFilter.spending(payerId = payer, ownership = own)) }
         }
     }
 }

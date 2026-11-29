@@ -141,7 +141,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     ObservationList(highlights, snapshot) { t ->
                         when (t) {
                             is com.baytna.domain.finance.ObservationTarget.Category -> nav.navigate(
-                                Routes.spending(com.baytna.domain.finance.SpendingFilter(categoryId = t.categoryId, uncategorized = t.categoryId == null)),
+                                Routes.history(com.baytna.domain.finance.HistoryFilter.spendingIn(t.categoryId)),
                             )
                             is com.baytna.domain.finance.ObservationTarget.Transaction -> nav.navigate(Routes.editTransaction(id = t.entryId))
                             is com.baytna.domain.finance.ObservationTarget.Section -> nav.navigateTabRoute("insights")

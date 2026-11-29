@@ -53,12 +53,12 @@ import com.baytna.domain.finance.AdvancedInsightsCalculator
 import com.baytna.domain.finance.BudgetInsights
 import com.baytna.domain.finance.BudgetMath
 import com.baytna.domain.finance.CashFlowCalculator
+import com.baytna.domain.finance.HistoryFilter
 import com.baytna.domain.finance.InsightSection
 import com.baytna.domain.finance.ObservationTarget
-import com.baytna.domain.finance.SpendingFilter
-import com.baytna.domain.planning.SavingsGoalInsightsCalculator
 import com.baytna.domain.finance.Trend
 import com.baytna.domain.model.Ownership
+import com.baytna.domain.planning.SavingsGoalInsightsCalculator
 import kotlinx.coroutines.launch
 import com.baytna.app.R
 import com.baytna.app.ui.AppState
@@ -94,6 +94,9 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     }
     val insights = all.period
     val flow = insights.flow
+    val moved = remember(snapshot, month, startDay) {
+        CashFlowCalculator.movedToSavings(snapshot.ledgerIn(Period.month(month, startDay)), snapshot.savingsAccountIds)
+    }
     val trend = all.trend
     val comparison = all.comparison
     // Budget insights only exist once the month has a budget with limits; during the pilot they stay hidden.
@@ -119,8 +122,8 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val sectionIndex = remember { mutableMapOf<InsightSection, Int>() }
-    val openFilter: (SpendingFilter) -> Unit = { nav.navigate(Routes.spending(it)) }
-    val openCategory: (String?) -> Unit = { id -> openFilter(SpendingFilter(categoryId = id, uncategorized = id == null)) }
+    val openFilter: (HistoryFilter) -> Unit = { nav.navigate(Routes.history(it)) }
+    val openCategory: (String?) -> Unit = { id -> openFilter(HistoryFilter.spendingIn(id)) }
     val openBudget = { nav.navigateTabRoute("budgets") }
     val onObservation: (ObservationTarget) -> Unit = { t ->
         when (t) {
@@ -157,6 +160,11 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                 Spacer(Modifier.height(8.dp))
                 StatLine(stringResource(R.string.income), money(flow.income), finance.income)
                 StatLine(stringResource(R.string.expenses), money(flow.expenses), finance.expense)
+                if (moved.minor != 0L) {
+                    StatLine(stringResource(R.string.moved_to_savings), money(Money(-moved.minor), signed = true), finance.transfer)
+                    val available = flow.net - moved
+                    StatLine(stringResource(R.string.available_to_spend), money(available, signed = true), netColor(available), bold = true)
+                }
                 if (comparison != null && !comparison.isEmpty) {
                     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     comparison.incomeChangePercent?.let {
@@ -204,7 +212,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                     SegmentedBar(insights.payers.mapIndexed { i, p -> p.amount.minor to palette[i % palette.size] })
                     Spacer(Modifier.height(8.dp))
                     insights.payers.forEachIndexed { i, p ->
-                        Box(Modifier.clickable(role = Role.Button) { openFilter(SpendingFilter(payerId = p.userId)) }) {
+                        Box(Modifier.clickable(role = Role.Button) { openFilter(HistoryFilter.spending(payerId = p.userId)) }) {
                             AmountShareRow(name(p.userId), money(p.amount), p.percent, locale, dot = palette[i % palette.size])
                         }
                     }
@@ -221,7 +229,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                     SegmentedBar(segments)
                     Spacer(Modifier.height(8.dp))
                 }
-                Box(Modifier.clickable(role = Role.Button) { openFilter(SpendingFilter(ownership = Ownership.SHARED)) }) {
+                Box(Modifier.clickable(role = Role.Button) { openFilter(HistoryFilter.spending(ownership = Ownership.SHARED)) }) {
                     AmountShareRow(stringResource(R.string.shared), money(o.shared), o.sharedPercent, locale, dot = palette[0])
                 }
                 o.personal.forEachIndexed { i, p ->
@@ -235,7 +243,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             }
         }
         section(InsightSection.PAYER_OWNERSHIP) {
-            PayerOwnershipCard(all.payerOwnership, name) { payer, own -> openFilter(SpendingFilter(payerId = payer, ownership = own)) }
+            PayerOwnershipCard(all.payerOwnership, name) { payer, own -> openFilter(HistoryFilter.spending(payerId = payer, ownership = own)) }
         }
         goalInsights?.let { gi ->
             section { SavingsGoalsCard(gi, planning.goals.associate { it.id to it.name }) { id -> nav.navigate("goal/$id") } }

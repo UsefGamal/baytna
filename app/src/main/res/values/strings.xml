@@ -40,6 +40,8 @@
     <string name="expenses">Expenses</string>
     <string name="expenses_net_of_refunds">Expenses are after %1$s of refunds.</string>
     <string name="net_cash_flow">Net cash flow</string>
+    <string name="moved_to_savings">Moved to savings</string>
+    <string name="available_to_spend">Available to spend</string>
     <string name="transfers_excluded">Transfers between accounts are not counted as income or expenses.</string>
     <string name="budget_this_month">Budget this month</string>
     <string name="no_budget_yet">No budget for this month yet.</string>
@@ -419,6 +421,15 @@
     <string name="reminder_budget_over">%1$s budget is over the limit</string>
     <string name="reminder_budget_left">Remaining this month: %1$s</string>
     <string name="due_soon">Due soon</string>
+    <string name="upcoming_commitments">Upcoming commitments</string>
+    <string name="bills_this_month">Bills this budget month</string>
+    <string name="still_to_pay">Still to pay</string>
+    <string name="paid_so_far">Paid so far</string>
+    <string name="bills_paid_count">%1$d of %2$d bills paid</string>
+    <string name="bills_overdue_count">%1$d overdue</string>
+    <string name="all_bills_paid">Every bill for this month is paid or skipped.</string>
+    <string name="paid_on">Paid · %1$s</string>
+    <string name="skipped_on">Skipped · %1$s</string>
     <string name="planning">Planning</string>
     <!-- UI/UX pass -->
     <string name="set_date">Set date</string>

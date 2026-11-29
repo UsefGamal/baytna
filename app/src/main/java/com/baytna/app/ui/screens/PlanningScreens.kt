@@ -83,6 +83,8 @@ import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
 import com.baytna.domain.money.MoneyParser
+import com.baytna.domain.planning.CommitmentStatus
+import com.baytna.domain.planning.CommitmentsSummary
 import com.baytna.domain.planning.ContributionType
 import com.baytna.domain.planning.Frequency
 import com.baytna.domain.planning.LinkedGoalMath
@@ -417,6 +419,10 @@ fun RecurringScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController
     var confirming by remember { mutableStateOf<RecurringRuleEntity?>(null) }
     val today = today()
     val due = planning.dueBy(today.plusDays(3))
+    val startDay = state.settings.monthStartDay
+    val bills = remember(planning, state.snapshot, today, startDay) {
+        planning.bills(state.snapshot, Period.month(budgetMonthOf(today, startDay), startDay), today)
+    }
     val finance = LocalFinanceColors.current
     SubScreen(stringResource(R.string.recurring), nav, actions = {
         IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_recurring)) }
@@ -431,6 +437,10 @@ fun RecurringScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController
                     StatLine(stringResource(R.string.expected_bills), money(monthly(TransactionType.EXPENSE)), finance.expense)
                     Muted(stringResource(R.string.recurring_note))
                 }
+            }
+            if (!bills.isEmpty) {
+                item { SectionTitle(stringResource(R.string.bills_this_month)) }
+                item { CommitmentsCard(planning.rules, bills, today) }
             }
             if (due.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.due_now)) }
@@ -506,6 +516,60 @@ fun DueRow(vm: MainViewModel, state: AppState.Ready, r: RecurringRuleEntity, tod
             Button(onClick = onConfirm, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.confirm_post)) }
             OutlinedButton(onClick = { vm.launch { skipRecurring(r.id, r.version) } }, modifier = Modifier.weight(1f)) {
                 Text(stringResource(R.string.skip))
+            }
+        }
+    }
+}
+
+/**
+ * Recurring bills for one budget month: what is still owed, what was paid, and each occurrence with its status.
+ * Built only from real recurring rules and the transactions they posted. With [limit], only the next open bills show.
+ */
+@Composable
+fun CommitmentsCard(
+    rules: List<RecurringRuleEntity>,
+    summary: CommitmentsSummary,
+    today: LocalDate,
+    limit: Int? = null,
+    onSeeAll: (() -> Unit)? = null,
+) {
+    val finance = LocalFinanceColors.current
+    val byId = remember(rules) { rules.associateBy { it.id } }
+    val counted = summary.occurrences.count { it.status != CommitmentStatus.SKIPPED }
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.upcoming_commitments), style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+            onSeeAll?.let { TextButton(onClick = it) { Text(stringResource(R.string.see_all)) } }
+        }
+        StatLine(stringResource(R.string.still_to_pay), money(Money(summary.remainingMinor)), finance.expense, bold = true)
+        StatLine(stringResource(R.string.paid_so_far), money(Money(summary.paidMinor)), MaterialTheme.colorScheme.onSurface)
+        Muted(listOfNotNull(
+            stringResource(R.string.bills_paid_count, summary.paidCount, counted),
+            if (summary.overdueCount > 0) stringResource(R.string.bills_overdue_count, summary.overdueCount) else null,
+        ).joinToString(" · "))
+        val shown = if (limit != null) summary.open.take(limit) else summary.occurrences
+        if (limit != null && summary.open.isEmpty()) Muted(stringResource(R.string.all_bills_paid))
+        shown.forEach { o ->
+            val name = byId[o.ruleId]?.name ?: ""
+            val status = when (o.status) {
+                CommitmentStatus.PAID -> stringResource(R.string.paid_on, dateText(o.date))
+                CommitmentStatus.SKIPPED -> stringResource(R.string.skipped_on, dateText(o.date))
+                CommitmentStatus.OVERDUE -> stringResource(R.string.overdue_since, dateText(o.date))
+                CommitmentStatus.DUE_TODAY -> stringResource(R.string.today)
+                CommitmentStatus.UPCOMING -> dateText(o.date)
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge)
+                    Text(status, style = MaterialTheme.typography.bodySmall, color = when (o.status) {
+                        CommitmentStatus.OVERDUE -> MaterialTheme.colorScheme.error
+                        CommitmentStatus.PAID -> finance.income
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    })
+                }
+                Text(money(Money(o.amountMinor)), fontWeight = FontWeight.SemiBold,
+                    color = if (o.isOpen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

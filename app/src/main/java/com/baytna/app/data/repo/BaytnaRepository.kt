@@ -386,6 +386,26 @@ class BaytnaRepository(
         }
     }
 
+    /** Sets the household's budget month start day; it syncs, so both phones split months the same way. */
+    suspend fun setMonthStartDay(day: Int) = db.withTransaction {
+        val h = households.getHousehold() ?: return@withTransaction
+        val d = com.baytna.domain.time.clampStartDay(day)
+        if (h.monthStartDay == d) return@withTransaction
+        val u = h.copy(monthStartDay = d, updatedAt = now(), version = h.version + 1)
+        households.update(u)
+        enqueue(h.id, "household", h.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), h.version)
+    }
+
+    /** Archives a seeded category if it is still active. Its past transactions keep it; it can be restored in Categories. */
+    suspend fun archiveSystemCategory(key: String) = db.withTransaction {
+        val h = households.getHousehold() ?: return@withTransaction
+        val c = categories.bySystemKey(h.id, key) ?: return@withTransaction
+        if (!c.isActive) return@withTransaction
+        val u = c.copy(isActive = false, updatedAt = now(), version = c.version + 1)
+        categories.update(u)
+        enqueue(c.householdId, "category", c.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), c.version)
+    }
+
     suspend fun setCategoryActive(id: String, active: Boolean, expectedVersion: Int) = db.withTransaction {
         val c = categories.get(id) ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
         checkVersion("category", id, c.version, expectedVersion)

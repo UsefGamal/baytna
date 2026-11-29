@@ -51,6 +51,8 @@ internal object Records {
         id = j.getString("id"), name = j.getString("name"), currency = j.getString("currency"), locale = j.getString("locale"),
         timezone = j.getString("timezone"), createdAt = j.long("createdAt", j.getLong("updatedAt")),
         updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
+        // Older payloads have no start day: they keep calendar months.
+        monthStartDay = com.baytna.domain.time.clampStartDay(j.optInt("monthStartDay", 1)),
     )
 
     fun member(j: JSONObject) = MemberEntity(

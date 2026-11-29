@@ -26,10 +26,12 @@ import com.baytna.app.data.repo.BaytnaRepository
 import com.baytna.app.data.repo.HouseholdSnapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import com.baytna.domain.time.clampStartDay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -114,7 +116,8 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
             AppState.NeedsOnboarding
         } else {
             val me = snapshot.members.firstOrNull { it.id == settings.currentMemberId } ?: snapshot.members.firstOrNull()
-            if (me == null) AppState.NeedsOnboarding else AppState.Ready(snapshot, settings, me, pending)
+            if (me == null) AppState.NeedsOnboarding
+            else AppState.Ready(snapshot, settings.copy(monthStartDay = clampStartDay(snapshot.household.monthStartDay)), me, pending)
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppState.Loading)
 
@@ -149,15 +152,32 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
     init {
         // Open on the budget month that contains today, and jump back to it when the month start day changes.
         viewModelScope.launch {
-            container.settings.settings.map { it.monthStartDay }.distinctUntilChanged().collect { day ->
-                container.selectedMonth.value = budgetMonthOf(LocalDate.now(CAIRO), day)
+            repo.observeHousehold().map { it?.monthStartDay ?: 1 }.distinctUntilChanged().collect { day ->
+                container.selectedMonth.value = budgetMonthOf(LocalDate.now(CAIRO), clampStartDay(day))
             }
+        }
+        viewModelScope.launch { runCatching { runOneTimeSteps() } }
+    }
+
+    private suspend fun runOneTimeSteps() {
+        val prefs = container.settings
+        repo.currentHousehold() ?: return
+        // The start day used to be per phone: copy this phone's choice to the household once, unless it already has one.
+        if (!prefs.isStepDone(STEP_SHARED_MONTH_START)) {
+            val local = prefs.settings.first().monthStartDay
+            if (local != 1 && repo.currentHousehold()?.monthStartDay == 1) repo.setMonthStartDay(local)
+            prefs.markStepDone(STEP_SHARED_MONTH_START)
+        }
+        // "Savings & planning" overlapped with transfers to a Savings account; it is archived, not deleted.
+        if (!prefs.isStepDone(STEP_ARCHIVE_SAVINGS_CATEGORY)) {
+            repo.archiveSystemCategory("savings_planning")
+            prefs.markStepDone(STEP_ARCHIVE_SAVINGS_CATEGORY)
         }
     }
 
     fun setHideAmounts(hide: Boolean) = viewModelScope.launch { container.settings.setHideAmounts(hide) }
 
-    fun setMonthStartDay(day: Int) = viewModelScope.launch { container.settings.setMonthStartDay(day) }
+    fun setMonthStartDay(day: Int) = launch { this.setMonthStartDay(day) }
 
     fun setMonth(m: YearMonth) {
         container.selectedMonth.value = m
@@ -181,3 +201,6 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
 
     fun setTheme(mode: com.baytna.app.data.prefs.ThemeMode) = viewModelScope.launch { container.settings.setThemeMode(mode) }
 }
+
+private const val STEP_SHARED_MONTH_START = "shared_month_start"
+private const val STEP_ARCHIVE_SAVINGS_CATEGORY = "archive_savings_planning"

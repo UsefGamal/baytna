@@ -19,7 +19,6 @@ object Seed {
         SeedCategory("family", "family", CategoryPalette.bySystemKey.getValue("family"), CategoryType.EXPENSE),
         SeedCategory("subscriptions", "subscriptions", CategoryPalette.bySystemKey.getValue("subscriptions"), CategoryType.EXPENSE),
         SeedCategory("personal", "person", CategoryPalette.bySystemKey.getValue("personal"), CategoryType.EXPENSE),
-        SeedCategory("savings_planning", "savings", CategoryPalette.bySystemKey.getValue("savings_planning"), CategoryType.EXPENSE),
         SeedCategory("other", "other", CategoryPalette.bySystemKey.getValue("other"), CategoryType.EXPENSE),
         SeedCategory("salary", "salary", CategoryPalette.bySystemKey.getValue("salary"), CategoryType.INCOME),
         SeedCategory("other_income", "money", CategoryPalette.bySystemKey.getValue("other_income"), CategoryType.INCOME),

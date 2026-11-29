@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.baytna.domain.time.clampStartDay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -23,7 +24,11 @@ data class Settings(
     val lastSyncAt: Long? = null,
     /** Daily reminders for due recurring items and budgets close to their limit. */
     val remindersEnabled: Boolean = false,
-    /** Day of the month a budget month starts (1 = calendar months). 25 makes "December" run 25 Nov to 24 Dec. */
+    /**
+     * Day of the month a budget month starts (1 = calendar months). 25 makes "December" run 25 Nov to 24 Dec.
+     * The household row is the source of truth; screens read it through [com.baytna.app.ui.AppState.Ready.settings].
+     * The stored value is only the old per-phone setting, copied to the household once.
+     */
     val monthStartDay: Int = 1,
     /** Privacy mode: every money amount shows as •••• until the eye button on Home is tapped again. */
     val hideAmounts: Boolean = false,
@@ -40,6 +45,7 @@ class SettingsStore(private val context: Context) {
     private val monthStartKey = intPreferencesKey("month_start_day")
     private val hideAmountsKey = booleanPreferencesKey("hide_amounts")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
+    private val doneStepsKey = stringSetPreferencesKey("done_one_time_steps")
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
         Settings(
@@ -51,6 +57,13 @@ class SettingsStore(private val context: Context) {
             monthStartDay = clampStartDay(p[monthStartKey] ?: 1),
             hideAmounts = p[hideAmountsKey] ?: false,
         )
+    }
+
+    /** One-time upgrade steps this phone has already run. */
+    suspend fun isStepDone(step: String): Boolean = context.dataStore.data.first()[doneStepsKey].orEmpty().contains(step)
+
+    suspend fun markStepDone(step: String) {
+        context.dataStore.edit { it[doneStepsKey] = it[doneStepsKey].orEmpty() + step }
     }
 
     suspend fun setCurrentMember(id: String) {

@@ -85,29 +85,45 @@ data class LargeExpense(
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Filtered transactions
+// History filters
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
- * The spending behind one Insights figure: expenses and refunds that match a category, a payer and/or a
- * classification. Uses the same shared/personal rule as the breakdowns so the list adds up to the figure tapped.
+ * The filters History applies. Every Insights figure opens History through one of these, so the list there adds
+ * up to the figure tapped. [spendingOnly] keeps expenses and refunds outside savings accounts: the entries
+ * Insights counts. Category, payer and classification use the same rules as the breakdowns; classification only
+ * applies to expenses and refunds. An account filter matches either side of a transfer.
  */
-data class SpendingFilter(
+data class HistoryFilter(
     val categoryId: String? = null,
     val uncategorized: Boolean = false,
     val payerId: String? = null,
     val ownership: Ownership? = null,
+    val accountId: String? = null,
+    val spendingOnly: Boolean = false,
 ) {
-    fun matches(e: LedgerEntry): Boolean {
-        if (e.deleted || (e.type != TransactionType.EXPENSE && e.type != TransactionType.REFUND)) return false
-        if (uncategorized && e.categoryId != null) return false
+    val isEmpty: Boolean get() = this == HistoryFilter()
+
+    fun matches(e: LedgerEntry, savingsAccountIds: Set<String> = emptySet()): Boolean {
+        val spend = e.type == TransactionType.EXPENSE || e.type == TransactionType.REFUND
+        if (spendingOnly && (e.deleted || !spend || e.accountId in savingsAccountIds)) return false
+        if (uncategorized && (e.categoryId != null || e.type == TransactionType.TRANSFER)) return false
         if (categoryId != null && e.categoryId != categoryId) return false
         if (payerId != null && e.paidByUserId != payerId) return false
+        if (accountId != null && e.accountId != accountId && e.destinationAccountId != accountId) return false
         return when (ownership) {
             null -> true
-            Ownership.PERSONAL -> e.isPersonalSpend
-            Ownership.SHARED -> !e.isPersonalSpend
+            Ownership.PERSONAL -> spend && e.isPersonalSpend
+            Ownership.SHARED -> spend && !e.isPersonalSpend
         }
+    }
+
+    companion object {
+        /** The spending behind one Insights figure. */
+        fun spending(categoryId: String? = null, uncategorized: Boolean = false, payerId: String? = null, ownership: Ownership? = null) =
+            HistoryFilter(categoryId, uncategorized, payerId, ownership, spendingOnly = true)
+
+        fun spendingIn(categoryId: String?) = spending(categoryId = categoryId, uncategorized = categoryId == null)
     }
 }
 

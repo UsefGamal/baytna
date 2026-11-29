@@ -69,7 +69,6 @@ import com.baytna.app.ui.screens.CategoriesScreen
 import com.baytna.app.ui.screens.CloudScreen
 import com.baytna.app.ui.screens.HomeScreen
 import com.baytna.app.ui.screens.InsightsScreen
-import com.baytna.app.ui.screens.FilteredSpendingScreen
 import com.baytna.app.ui.screens.MembersScreen
 import com.baytna.app.ui.screens.MoreScreen
 import com.baytna.app.ui.screens.DataScreen
@@ -94,14 +93,16 @@ object Routes {
     }
     fun account(id: String) = "account/$id"
 
-    /** Transactions behind one Insights figure. "none" stands for uncategorized. */
-    fun spending(f: com.baytna.domain.finance.SpendingFilter): String {
+    /** History opened with filters, from a tapped Insights or Home figure. "none" stands for uncategorized. */
+    fun history(f: com.baytna.domain.finance.HistoryFilter): String {
         val q = listOfNotNull(
             (if (f.uncategorized) "none" else f.categoryId)?.let { "cat=${android.net.Uri.encode(it)}" },
             f.payerId?.let { "payer=${android.net.Uri.encode(it)}" },
             f.ownership?.let { "own=${it.name}" },
+            f.accountId?.let { "acct=${android.net.Uri.encode(it)}" },
+            if (f.spendingOnly) "spend=1" else null,
         )
-        return "spending" + if (q.isEmpty()) "" else "?" + q.joinToString("&")
+        return "history" + if (q.isEmpty()) "" else "?" + q.joinToString("&")
     }
 }
 
@@ -184,21 +185,24 @@ private fun MainScaffold(vm: MainViewModel, state: AppState.Ready) {
             composable("budgets") { BudgetsScreen(vm, state) }
             composable("insights") { InsightsScreen(vm, state, nav) }
             composable(
-                "spending?cat={cat}&payer={payer}&own={own}",
-                arguments = listOf("cat", "payer", "own").map {
+                "history?cat={cat}&payer={payer}&own={own}&acct={acct}&spend={spend}",
+                arguments = listOf("cat", "payer", "own", "acct", "spend").map {
                     navArgument(it) { type = NavType.StringType; nullable = true; defaultValue = null }
                 },
             ) { entry ->
-                val cat = entry.arguments?.getString("cat")
-                val filter = com.baytna.domain.finance.SpendingFilter(
+                val args = entry.arguments
+                val cat = args?.getString("cat")
+                val filter = com.baytna.domain.finance.HistoryFilter(
                     categoryId = cat?.takeIf { it != "none" },
                     uncategorized = cat == "none",
-                    payerId = entry.arguments?.getString("payer"),
-                    ownership = entry.arguments?.getString("own")?.let { o ->
+                    payerId = args?.getString("payer"),
+                    ownership = args?.getString("own")?.let { o ->
                         com.baytna.domain.model.Ownership.entries.firstOrNull { it.name == o }
                     },
+                    accountId = args?.getString("acct"),
+                    spendingOnly = args?.getString("spend") == "1",
                 )
-                FilteredSpendingScreen(vm, state, filter, nav)
+                TransactionsScreen(vm, state, nav, initial = filter, standalone = true)
             }
             composable("more") { MoreScreen(vm, state, nav) }
             composable(

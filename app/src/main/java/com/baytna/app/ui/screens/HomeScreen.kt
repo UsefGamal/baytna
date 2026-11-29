@@ -55,6 +55,7 @@ import com.baytna.app.ui.EmptyState
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.MonthSelector
 import com.baytna.app.ui.Routes
+import com.baytna.app.ui.navigateTabRoute
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.TransactionRow
 import com.baytna.app.ui.colorValue
@@ -84,6 +85,12 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val flow = remember(spendable) { CashFlowCalculator.summarize(spendable) }
     val byCategory = remember(spendable) { CashFlowCalculator.spendingByCategory(spendable) }
     val insights = remember(spendable, snapshot.members) { InsightsCalculator.forPeriod(spendable, snapshot.members.map { it.id }) }
+    // Same engine as Insights; Home shows only the first two observations.
+    val highlights = remember(snapshot, month, startDay) {
+        com.baytna.domain.finance.AdvancedInsightsCalculator.build(
+            snapshot.spendableLedger, month, startDay, System.currentTimeMillis(), snapshot.members.map { it.id }, largestLimit = 1,
+        ).observations.take(2)
+    }
     val recent = remember(snapshot, period) { snapshot.active.filter { period.contains(it.occurredAt) }.take(5) }
     val finance = LocalFinanceColors.current
     val planning by vm.planning.collectAsStateWithLifecycle()
@@ -128,6 +135,21 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (highlights.isNotEmpty()) {
+            item {
+                SectionCard(title = stringResource(R.string.highlights_title)) {
+                    ObservationList(highlights, snapshot) { t ->
+                        when (t) {
+                            is com.baytna.domain.finance.ObservationTarget.Category -> nav.navigate(
+                                Routes.spending(com.baytna.domain.finance.SpendingFilter(categoryId = t.categoryId, uncategorized = t.categoryId == null)),
+                            )
+                            is com.baytna.domain.finance.ObservationTarget.Transaction -> nav.navigate(Routes.editTransaction(id = t.entryId))
+                            is com.baytna.domain.finance.ObservationTarget.Section -> nav.navigateTabRoute("insights")
+                        }
+                    }
+                }
+            }
+        }
         item {
             val b = budget
             SectionCard(title = stringResource(R.string.budget_this_month)) {
@@ -149,6 +171,8 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     StatLine(stringResource(R.string.budget_remaining), money(report.totalRemaining), netColor(report.totalRemaining), bold = true)
                     Spacer(Modifier.height(8.dp))
                     BudgetProgress(report.percentUsed, warning)
+                    // Pace only for the month in progress with real limits; hidden during the pilot (no budget).
+                    com.baytna.domain.finance.BudgetInsights.pace(report, period, System.currentTimeMillis())?.let { PaceLine(it) }
                     warningLabel(warning)?.let {
                         Spacer(Modifier.height(4.dp))
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

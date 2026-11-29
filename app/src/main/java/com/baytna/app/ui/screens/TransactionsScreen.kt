@@ -42,6 +42,10 @@ import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
 import com.baytna.app.ui.typeLabel
 import com.baytna.domain.model.TransactionType
+import com.baytna.domain.model.Ownership
+import com.baytna.domain.finance.CashFlowCalculator
+import com.baytna.domain.finance.SpendingFilter
+import com.baytna.app.ui.money
 import com.baytna.domain.time.Period
 
 @Composable
@@ -105,5 +109,48 @@ fun TransactionsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControl
             items(txs, key = { it.id }) { tx -> TransactionRow(tx, snapshot) { nav.navigate(Routes.editTransaction(id = tx.id)) } }
         }
         item { Spacer(Modifier.height(80.dp)) }
+    }
+}
+
+/**
+ * The transactions behind one Insights figure: same month, same savings-account rule and same shared/personal
+ * rule as Insights, so the total here matches the number that was tapped.
+ */
+@Composable
+fun FilteredSpendingScreen(vm: MainViewModel, state: AppState.Ready, filter: SpendingFilter, nav: NavController) {
+    val month by vm.month.collectAsStateWithLifecycle()
+    val snapshot = state.snapshot
+    val startDay = state.settings.monthStartDay
+    val matched = remember(snapshot, month, startDay, filter) {
+        snapshot.spendableLedgerIn(Period.month(month, startDay)).filter(filter::matches)
+    }
+    val total = remember(matched) { CashFlowCalculator.summarize(matched).expenses }
+    val byId = remember(snapshot) { snapshot.active.associateBy { it.id } }
+    val rows = remember(matched, byId) { matched.sortedByDescending { it.occurredAtEpochMs }.mapNotNull { byId[it.id] } }
+
+    val parts = listOfNotNull(
+        when {
+            filter.uncategorized -> stringResource(R.string.uncategorized)
+            filter.categoryId != null -> categoryLabel(filter.categoryId, snapshot)
+            else -> null
+        },
+        filter.payerId?.let { stringResource(R.string.paid_by, snapshot.membersById[it]?.displayName ?: "?") },
+        filter.ownership?.let { stringResource(if (it == Ownership.SHARED) R.string.shared else R.string.personal) },
+    )
+    SubScreen(parts.joinToString(" · ").ifEmpty { stringResource(R.string.expenses) }, nav) {
+        LazyColumn(Modifier.fillMaxWidth()) {
+            item { MonthSelector(month, vm::setMonth, Modifier.padding(horizontal = 8.dp), startDay = startDay) }
+            item {
+                Text(
+                    stringResource(R.string.filtered_total, money(total)), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            if (rows.isEmpty()) item { EmptyState(stringResource(R.string.no_transactions_match)) }
+            items(rows, key = { it.id }) { tx ->
+                TransactionRow(tx, snapshot, showDate = true) { nav.navigate(Routes.editTransaction(id = tx.id)) }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
     }
 }

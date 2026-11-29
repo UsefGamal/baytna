@@ -107,8 +107,10 @@ class InsightsTest {
         assertTrue(t.months[3].isZeroActivity)
         assertFalse(t.months[5].isZeroActivity)
         assertTrue(t.hasHistory)
-        assertEquals(3, t.monthsWithData)
-        assertEquals(Money(100_00), t.averageIncome)
+        // December is in progress, so only October and November (zero activity) are averaged.
+        assertTrue(t.months[5].inProgress)
+        assertEquals(2, t.completeMonths)
+        assertEquals(Money.ZERO, t.averageIncome)
         assertFalse(InsightsCalculator.trend(emptyList(), YearMonth.of(2026, 12), 1, dec).hasHistory)
     }
 }

@@ -42,7 +42,23 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import com.baytna.app.data.repo.toAllocation
+import com.baytna.app.ui.Routes
+import com.baytna.app.ui.navigateTabRoute
+import com.baytna.domain.finance.AdvancedInsightsCalculator
+import com.baytna.domain.finance.BudgetInsights
+import com.baytna.domain.finance.BudgetMath
+import com.baytna.domain.finance.CashFlowCalculator
+import com.baytna.domain.finance.InsightSection
+import com.baytna.domain.finance.ObservationTarget
+import com.baytna.domain.finance.SpendingFilter
+import com.baytna.domain.finance.Trend
+import com.baytna.domain.model.Ownership
+import kotlinx.coroutines.launch
 import com.baytna.app.R
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.MainViewModel
@@ -54,7 +70,6 @@ import com.baytna.app.ui.displayName
 import com.baytna.app.ui.money
 import com.baytna.app.ui.netColor
 import com.baytna.app.ui.theme.LocalFinanceColors
-import com.baytna.domain.finance.InsightsCalculator
 import com.baytna.domain.finance.TrendMonth
 import com.baytna.domain.finance.netCashFlowRateTenths
 import com.baytna.domain.money.Money
@@ -65,29 +80,61 @@ import java.util.Locale
 
 /** Every number here comes from the domain layer, so Home and Insights never disagree on the same metric. */
 @Composable
-fun InsightsScreen(vm: MainViewModel, state: AppState.Ready) {
+fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val month by vm.month.collectAsStateWithLifecycle()
+    val budgetState by vm.budget.collectAsStateWithLifecycle()
     val snapshot = state.snapshot
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
     val startDay = state.settings.monthStartDay
     val memberIds = remember(snapshot) { snapshot.members.map { it.id } }
-    val monthLedger = remember(snapshot, month, startDay) { snapshot.spendableLedgerIn(Period.month(month, startDay)) }
-    val insights = remember(monthLedger, memberIds) { InsightsCalculator.forPeriod(monthLedger, memberIds) }
+    val all = remember(snapshot, month, startDay, memberIds) {
+        AdvancedInsightsCalculator.build(snapshot.spendableLedger, month, startDay, System.currentTimeMillis(), memberIds)
+    }
+    val insights = all.period
     val flow = insights.flow
-    val trend = remember(snapshot, month, startDay) {
-        InsightsCalculator.trend(snapshot.spendableLedger, month, startDay, System.currentTimeMillis())
+    val trend = all.trend
+    val comparison = all.comparison
+    // Budget insights only exist once the month has a budget with limits; during the pilot they stay hidden.
+    val period = remember(month, startDay) { Period.month(month, startDay) }
+    val report = remember(budgetState, snapshot, period) {
+        budgetState?.let { b ->
+            BudgetMath.report(
+                Money(b.budget.planningIncomeMinor), b.allocations.map { it.toAllocation() },
+                CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(period)),
+            )
+        }
     }
-    // The previous budget month is the one before last in the trend; compare only when it has data.
-    val comparison = remember(trend, flow) {
-        trend.months.getOrNull(trend.months.size - 2)?.takeIf { it.hasData }?.let { InsightsCalculator.compare(flow, it.flow) }
-    }
+    val pace = remember(report, period) { BudgetInsights.pace(report, period, System.currentTimeMillis()) }
     val name: (String) -> String = { id -> snapshot.membersById[id]?.displayName ?: "?" }
     val palette = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, finance.transfer, MaterialTheme.colorScheme.secondary)
 
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { MonthSelector(month, vm::setMonth, startDay = startDay) }
-        item {
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val sectionIndex = remember { mutableMapOf<InsightSection, Int>() }
+    val openFilter: (SpendingFilter) -> Unit = { nav.navigate(Routes.spending(it)) }
+    val openCategory: (String?) -> Unit = { id -> openFilter(SpendingFilter(categoryId = id, uncategorized = id == null)) }
+    val openBudget = { nav.navigateTabRoute("budgets") }
+    val onObservation: (ObservationTarget) -> Unit = { t ->
+        when (t) {
+            is ObservationTarget.Category -> openCategory(t.categoryId)
+            is ObservationTarget.Transaction -> nav.navigate(Routes.editTransaction(id = t.entryId))
+            is ObservationTarget.Section -> sectionIndex[t.section]?.let { scope.launch { listState.animateScrollToItem(it) } }
+        }
+    }
+
+    LazyColumn(state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        var index = 0
+        fun section(s: InsightSection? = null, content: @Composable () -> Unit) {
+            if (s != null) sectionIndex[s] = index
+            index++
+            item { content() }
+        }
+        section { MonthSelector(month, vm::setMonth, startDay = startDay) }
+        if (all.observations.isNotEmpty()) section { ObservationsCard(all.observations, snapshot, onObservation) }
+        if (report != null && BudgetInsights.hasActiveBudget(report)) section { BudgetPerformanceCard(report, pace, snapshot, openBudget) }
+        if (report != null && BudgetInsights.hasPlan(report)) section { AllocationCard(report, openBudget) }
+        section(InsightSection.INCOME_VS_EXPENSES) {
             SectionCard(title = stringResource(R.string.income_vs_expenses)) {
                 // Net cash flow leads; the rate is a secondary line, never labelled as savings.
                 Text(stringResource(R.string.net_cash_flow), style = MaterialTheme.typography.labelMedium,
@@ -106,23 +153,27 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready) {
                 if (comparison != null && !comparison.isEmpty) {
                     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     comparison.incomeChangePercent?.let {
-                        CompareLine(stringResource(R.string.vs_previous_income), it, locale)
+                        CompareLine(stringResource(R.string.vs_previous_income), it, money(comparison.incomeDifference, signed = true), locale)
                     }
                     comparison.expensesChangePercent?.let {
-                        CompareLine(stringResource(R.string.vs_previous_expenses), it, locale)
+                        CompareLine(stringResource(R.string.vs_previous_expenses), it, money(comparison.expensesDifference, signed = true), locale)
                     }
+                    if (all.inProgress) Caption(stringResource(R.string.compare_in_progress))
+                } else if (all.previous == null) {
+                    Caption(stringResource(R.string.compare_no_previous))
                 }
             }
         }
-        item { TrendCard(trend.months, trend.hasHistory, trend.monthsWithData, trend.averageIncome, trend.averageExpenses) }
-        item {
+        section(InsightSection.TREND) { TrendCard(trend) }
+        section(InsightSection.CATEGORY_TRENDS) { CategoryTrendsCard(all.categoryTrends, snapshot, openCategory) }
+        section(InsightSection.CATEGORIES) {
             SectionCard(title = stringResource(R.string.spending_by_category)) {
                 var showAll by rememberSaveable { mutableStateOf(false) }
                 val rows = insights.categories
                 if (rows.isEmpty()) Text(stringResource(R.string.no_spending_yet))
                 (if (showAll) rows else rows.take(CATEGORY_PREVIEW)).forEach { row ->
                     val cat = row.categoryId?.let { snapshot.categoriesById[it] }
-                    Column(Modifier.padding(vertical = 4.dp)) {
+                    Column(Modifier.clickable(role = Role.Button) { openCategory(row.categoryId) }.padding(vertical = 4.dp)) {
                         AmountShareRow(cat?.displayName() ?: stringResource(R.string.uncategorized), money(row.amount), row.percent, locale)
                         Bar(row.percent / 100f, cat?.colorValue() ?: MaterialTheme.colorScheme.primary)
                     }
@@ -134,7 +185,10 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready) {
                 }
             }
         }
-        item {
+        section(InsightSection.LARGEST_EXPENSES) {
+            LargestExpensesCard(all.largestExpenses, snapshot) { nav.navigate(Routes.editTransaction(id = it)) }
+        }
+        section {
             SectionCard(title = stringResource(R.string.by_payer)) {
                 // Who paid, not who the expense belongs to: that split is the next card.
                 if (insights.payers.isEmpty()) {
@@ -143,13 +197,15 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready) {
                     SegmentedBar(insights.payers.mapIndexed { i, p -> p.amount.minor to palette[i % palette.size] })
                     Spacer(Modifier.height(8.dp))
                     insights.payers.forEachIndexed { i, p ->
-                        AmountShareRow(name(p.userId), money(p.amount), p.percent, locale, dot = palette[i % palette.size])
+                        Box(Modifier.clickable(role = Role.Button) { openFilter(SpendingFilter(payerId = p.userId)) }) {
+                            AmountShareRow(name(p.userId), money(p.amount), p.percent, locale, dot = palette[i % palette.size])
+                        }
                     }
                     Caption(stringResource(R.string.payer_caption, money(insights.payerTotal)))
                 }
             }
         }
-        item {
+        section {
             SectionCard(title = stringResource(R.string.shared_vs_personal)) {
                 val o = insights.ownership
                 val segments = listOf(o.shared.minor to palette[0]) +
@@ -158,7 +214,9 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready) {
                     SegmentedBar(segments)
                     Spacer(Modifier.height(8.dp))
                 }
-                AmountShareRow(stringResource(R.string.shared), money(o.shared), o.sharedPercent, locale, dot = palette[0])
+                Box(Modifier.clickable(role = Role.Button) { openFilter(SpendingFilter(ownership = Ownership.SHARED)) }) {
+                    AmountShareRow(stringResource(R.string.shared), money(o.shared), o.sharedPercent, locale, dot = palette[0])
+                }
                 o.personal.forEachIndexed { i, p ->
                     AmountShareRow(stringResource(R.string.personal_of_member, name(p.userId)), money(p.amount), p.percent, locale,
                         dot = palette[(i + 1) % palette.size])
@@ -169,19 +227,18 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready) {
                 Caption(stringResource(R.string.personal_visible_note))
             }
         }
+        section(InsightSection.PAYER_OWNERSHIP) {
+            PayerOwnershipCard(all.payerOwnership, name) { payer, own -> openFilter(SpendingFilter(payerId = payer, ownership = own)) }
+        }
     }
 }
 
 private const val CATEGORY_PREVIEW = 6
 
 @Composable
-private fun TrendCard(
-    months: List<TrendMonth>,
-    hasHistory: Boolean,
-    monthsWithData: Int,
-    avgIncome: Money?,
-    avgExpenses: Money?,
-) {
+private fun TrendCard(trend: Trend) {
+    val months = trend.months
+    val hasHistory = trend.hasHistory
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
     val fmt = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
@@ -254,11 +311,79 @@ private fun TrendCard(
                 },
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
             )
+            if (m.hasData && !m.isZeroActivity) {
+                StatLine(stringResource(R.string.net_cash_flow), money(m.flow.net, signed = true), netColor(m.flow.net))
+            }
+            if (m.inProgress) Caption(stringResource(R.string.trend_in_progress))
         }
-        if (avgIncome != null && avgExpenses != null && monthsWithData > 1) {
-            Caption(stringResource(R.string.trend_average, monthsWithData, money(avgIncome), money(avgExpenses)))
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.net_trend), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        NetChart(months, selected) { selected = it }
+        HistorySummary(trend, fmt)
+    }
+}
+
+/** Net cash flow per month as bars above (positive) or below (negative) a baseline. Missing months stay empty. */
+@Composable
+private fun NetChart(months: List<TrendMonth>, selected: Int, onSelect: (Int) -> Unit) {
+    val finance = LocalFinanceColors.current
+    val max = months.filter { it.hasData }.maxOfOrNull { kotlin.math.abs(it.flow.net.minor) }?.coerceAtLeast(1) ?: 1
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(top = 4.dp).clearAndSetSemantics { }, horizontalArrangement = Arrangement.SpaceEvenly) {
+        months.forEachIndexed { i, m ->
+            val net = m.flow.net.minor
+            val frac = (kotlin.math.abs(net).toFloat() / max).coerceIn(0f, 1f)
+            Column(
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(6.dp))
+                    .background(if (i == selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.08f) else Color.Transparent)
+                    .clickable { onSelect(i) },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                    if (m.hasData && net > 0) {
+                        Box(Modifier.width(12.dp).heightIn(min = 2.dp).fillMaxHeight(frac)
+                            .background(finance.income, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)))
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(1.dp).background(grid))
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    if (m.hasData && net < 0) {
+                        Box(Modifier.width(12.dp).heightIn(min = 2.dp).fillMaxHeight(frac)
+                            .background(finance.expense, RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp)))
+                    }
+                }
+            }
         }
     }
+}
+
+/** Averages and best/worst months. Complete months only; the month in progress is never averaged. */
+@Composable
+private fun HistorySummary(trend: Trend, fmt: DateTimeFormatter) {
+    val finance = LocalFinanceColors.current
+    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    val avgIncome = trend.averageIncome
+    val avgExpenses = trend.averageExpenses
+    val avgNet = trend.averageNet
+    if (avgIncome == null || avgExpenses == null || avgNet == null) {
+        Caption(stringResource(R.string.history_needs_complete_month))
+        return
+    }
+    Text(stringResource(R.string.history_average_of, trend.completeMonths), style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    StatLine(stringResource(R.string.avg_income), money(avgIncome), finance.income)
+    StatLine(stringResource(R.string.avg_expenses), money(avgExpenses), finance.expense)
+    StatLine(stringResource(R.string.avg_net), money(avgNet, signed = true), netColor(avgNet))
+    val hi = trend.highestIncomeMonth
+    val he = trend.highestExpenseMonth
+    val best = trend.bestNetMonth
+    val worst = trend.worstNetMonth
+    if (hi != null || he != null || best != null) Spacer(Modifier.height(6.dp))
+    hi?.let { StatLine(stringResource(R.string.highest_income_month, it.month.format(fmt)), money(it.flow.income), finance.income) }
+    he?.let { StatLine(stringResource(R.string.highest_expense_month, it.month.format(fmt)), money(it.flow.expenses), finance.expense) }
+    best?.let { StatLine(stringResource(R.string.best_net_month, it.month.format(fmt)), money(it.flow.net, signed = true), netColor(it.flow.net)) }
+    worst?.let { StatLine(stringResource(R.string.worst_net_month, it.month.format(fmt)), money(it.flow.net, signed = true), netColor(it.flow.net)) }
+    Caption(stringResource(R.string.history_caption))
 }
 
 /** A bar that is never drawn for zero and never thinner than 3dp for a small but real amount. */
@@ -306,9 +431,8 @@ private fun AmountShareRow(label: String, amount: String, percent: Int?, locale:
 }
 
 @Composable
-private fun CompareLine(label: String, change: Int, locale: Locale) {
-    val sign = if (change > 0) "+" else if (change < 0) "−" else ""
-    val value = sign + NumberFormat.getPercentInstance(locale).format(kotlin.math.abs(change) / 100.0)
+private fun CompareLine(label: String, change: Int, difference: String, locale: Locale) {
+    val value = signedPercent(change, locale) + " (" + difference + ")"
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
@@ -316,7 +440,7 @@ private fun CompareLine(label: String, change: Int, locale: Locale) {
 }
 
 @Composable
-private fun Caption(text: String) {
+internal fun Caption(text: String) {
     Text(text, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

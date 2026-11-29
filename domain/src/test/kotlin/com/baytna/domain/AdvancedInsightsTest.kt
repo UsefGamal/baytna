@@ -9,7 +9,7 @@ import com.baytna.domain.finance.ChangeDirection
 import com.baytna.domain.finance.InsightsCalculator
 import com.baytna.domain.finance.Observation
 import com.baytna.domain.finance.PaceStatus
-import com.baytna.domain.finance.SpendingFilter
+import com.baytna.domain.finance.HistoryFilter
 import com.baytna.domain.model.AllocationType
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType.EXPENSE
@@ -140,10 +140,29 @@ class AdvancedInsightsTest {
     }
 
     @Test fun spendingFilterMatchesTheBreakdownRules() {
-        val personalForJoe = SpendingFilter(payerId = "mona", ownership = Ownership.PERSONAL)
-        assertEquals(listOf("health"), december.filter(personalForJoe::matches).map { it.categoryId })
-        assertTrue(december.none { SpendingFilter(categoryId = "salary").matches(it) })
-        assertTrue(december.filter { SpendingFilter(uncategorized = true).matches(it) }.isEmpty())
+        val personalForJoe = HistoryFilter.spending(payerId = "mona", ownership = Ownership.PERSONAL)
+        assertEquals(listOf("health"), december.filter { personalForJoe.matches(it) }.map { it.categoryId })
+        assertTrue(december.none { HistoryFilter.spending(categoryId = "salary").matches(it) })
+        assertTrue(december.filter { HistoryFilter.spendingIn(null).matches(it) }.isEmpty())
+    }
+
+    @Test fun historyFilterKeepsOtherTypesUnlessSpendingOnly() {
+        assertEquals(listOf(INCOME), december.filter { HistoryFilter(categoryId = "salary").matches(it) }.map { it.type })
+        // A transfer has no category, but it is not "uncategorized" spending either.
+        assertTrue(december.none { HistoryFilter(uncategorized = true).matches(it) })
+        // Classification is a spending rule: income and transfers never match it.
+        assertTrue(december.filter { HistoryFilter(ownership = Ownership.SHARED).matches(it) }.all { it.type == EXPENSE })
+        // An account filter matches both sides of a transfer.
+        assertEquals(listOf(INCOME, TRANSFER), december.filter { HistoryFilter(accountId = "bank").matches(it) }.map { it.type })
+        assertTrue(december.any { HistoryFilter(accountId = "cash").matches(it) && it.type == TRANSFER })
+        assertTrue(HistoryFilter().isEmpty)
+        assertFalse(HistoryFilter.spending().isEmpty)
+    }
+
+    @Test fun spendingOnlyDropsSavingsAccounts() {
+        val onSavings = december + entry(EXPENSE, 300_00, account = "vault", category = "fun", payer = "joe", at = day(dec, 8))
+        val matched = onSavings.filter { HistoryFilter.spendingIn("fun").matches(it, savingsAccountIds = setOf("vault")) }
+        assertEquals(listOf(500_00L), matched.map { it.amount.minor })
     }
 
     @Test fun budgetInsightsStayHiddenWithoutABudget() {

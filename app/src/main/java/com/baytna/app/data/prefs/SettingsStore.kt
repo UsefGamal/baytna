@@ -25,6 +25,8 @@ data class Settings(
     val remindersEnabled: Boolean = false,
     /** Day of the month a budget month starts (1 = calendar months). 25 makes "December" run 25 Nov to 24 Dec. */
     val monthStartDay: Int = 1,
+    /** Privacy mode: every money amount shows as •••• until the eye button on Home is tapped again. */
+    val hideAmounts: Boolean = false,
 )
 
 private val Context.dataStore by preferencesDataStore(name = "baytna_settings")
@@ -36,6 +38,7 @@ class SettingsStore(private val context: Context) {
     private val lastSyncKey = longPreferencesKey("last_sync_at")
     private val remindersKey = booleanPreferencesKey("reminders_enabled")
     private val monthStartKey = intPreferencesKey("month_start_day")
+    private val hideAmountsKey = booleanPreferencesKey("hide_amounts")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -46,6 +49,7 @@ class SettingsStore(private val context: Context) {
             lastSyncAt = p[lastSyncKey],
             remindersEnabled = p[remindersKey] ?: false,
             monthStartDay = clampStartDay(p[monthStartKey] ?: 1),
+            hideAmounts = p[hideAmountsKey] ?: false,
         )
     }
 
@@ -77,6 +81,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setMonthStartDay(day: Int) {
         context.dataStore.edit { it[monthStartKey] = clampStartDay(day) }
+    }
+
+    suspend fun setHideAmounts(hide: Boolean) {
+        context.dataStore.edit { it[hideAmountsKey] = hide }
     }
 
     /** Reminder keys already shown, so each reminder appears once. */

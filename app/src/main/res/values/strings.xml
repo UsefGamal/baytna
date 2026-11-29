@@ -56,6 +56,8 @@
     <string name="see_all">See all</string>
     <string name="no_transactions_month">No transactions this month. Tap + to add one.</string>
     <string name="sync_local_only">On this phone</string>
+    <string name="hide_amounts">Hide amounts</string>
+    <string name="show_amounts">Show amounts</string>
     <string name="sync_local_pending">Saved here · %1$d not synced</string>
     <string name="search_transactions">Search note, category, account, person</string>
     <string name="filter_all">All</string>

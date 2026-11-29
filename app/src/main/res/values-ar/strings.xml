@@ -56,6 +56,8 @@
     <string name="see_all">عرض الكل</string>
     <string name="no_transactions_month">لا توجد معاملات هذا الشهر. اضغط + للإضافة.</string>
     <string name="sync_local_only">على هذا الهاتف</string>
+    <string name="hide_amounts">إخفاء المبالغ</string>
+    <string name="show_amounts">إظهار المبالغ</string>
     <string name="sync_local_pending">محفوظ هنا · %1$d بدون مزامنة</string>
     <string name="search_transactions">ابحث في الملاحظة أو الفئة أو الحساب أو الشخص</string>
     <string name="filter_all">الكل</string>

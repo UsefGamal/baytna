@@ -705,10 +705,10 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
     val finance = LocalFinanceColors.current
     val startDay = state.settings.monthStartDay
     val period = remember(year, startDay) { Period.year(year, startDay) }
-    val ledger = remember(snapshot, period) { snapshot.ledgerIn(period) }
+    val ledger = remember(snapshot, period) { snapshot.spendableLedgerIn(period) }
     val total = remember(ledger) { CashFlowCalculator.summarize(ledger) }
     val months = remember(snapshot, year, startDay) {
-        (1..12).map { m -> YearMonth.of(year, m) }.map { ym -> ym to CashFlowCalculator.summarize(snapshot.ledgerIn(Period.month(ym, startDay))) }
+        (1..12).map { m -> YearMonth.of(year, m) }.map { ym -> ym to CashFlowCalculator.summarize(snapshot.spendableLedgerIn(Period.month(ym, startDay))) }
     }
     val byCategory = remember(ledger) { CashFlowCalculator.spendingByCategory(ledger) }
     val byPayer = remember(ledger) { CashFlowCalculator.spendingByPayer(ledger) }

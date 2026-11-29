@@ -79,9 +79,11 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val startDay = state.settings.monthStartDay
     val period = remember(month, startDay) { Period.month(month, startDay) }
     val monthLedger = remember(snapshot, period) { snapshot.ledgerIn(period) }
-    val flow = remember(monthLedger) { CashFlowCalculator.summarize(monthLedger) }
-    val byCategory = remember(monthLedger) { CashFlowCalculator.spendingByCategory(monthLedger) }
-    val insights = remember(monthLedger, snapshot.members) { InsightsCalculator.forPeriod(monthLedger, snapshot.members.map { it.id }) }
+    // Savings accounts stay out of income/expense figures; account cards still use the full ledger.
+    val spendable = remember(snapshot, period) { snapshot.spendableLedgerIn(period) }
+    val flow = remember(spendable) { CashFlowCalculator.summarize(spendable) }
+    val byCategory = remember(spendable) { CashFlowCalculator.spendingByCategory(spendable) }
+    val insights = remember(spendable, snapshot.members) { InsightsCalculator.forPeriod(spendable, snapshot.members.map { it.id }) }
     val recent = remember(snapshot, period) { snapshot.active.filter { period.contains(it.occurredAt) }.take(5) }
     val finance = LocalFinanceColors.current
     val planning by vm.planning.collectAsStateWithLifecycle()

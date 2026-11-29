@@ -72,11 +72,11 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready) {
     val locale = currentLocale()
     val startDay = state.settings.monthStartDay
     val memberIds = remember(snapshot) { snapshot.members.map { it.id } }
-    val monthLedger = remember(snapshot, month, startDay) { snapshot.ledgerIn(Period.month(month, startDay)) }
+    val monthLedger = remember(snapshot, month, startDay) { snapshot.spendableLedgerIn(Period.month(month, startDay)) }
     val insights = remember(monthLedger, memberIds) { InsightsCalculator.forPeriod(monthLedger, memberIds) }
     val flow = insights.flow
     val trend = remember(snapshot, month, startDay) {
-        InsightsCalculator.trend(snapshot.ledger, month, startDay, System.currentTimeMillis())
+        InsightsCalculator.trend(snapshot.spendableLedger, month, startDay, System.currentTimeMillis())
     }
     // The previous budget month is the one before last in the trend; compare only when it has data.
     val comparison = remember(trend, flow) {

@@ -29,6 +29,22 @@ class InsightsTest {
         entry(TRANSFER, 10_000_00, account = "bank", destination = "cash"),
     )
 
+    @Test fun savingsAccountIncomeAndExpensesStayOutOfCashFlow() {
+        val withSavings = december + listOf(
+            entry(INCOME, 500_00, account = "savings", category = "interest"),
+            entry(EXPENSE, 300_00, account = "savings", category = "fun"),
+            entry(TRANSFER, 5_000_00, account = "bank", destination = "savings"),
+        )
+        val spendable = CashFlowCalculator.spendable(withSavings, setOf("savings"))
+        val flow = CashFlowCalculator.summarize(spendable)
+        assertEquals(Money(51_000_00), flow.income)
+        assertEquals(Money(2_350_00), flow.expenses)
+        assertEquals(Money(2_350_00), InsightsCalculator.forPeriod(spendable, listOf("joe", "mona")).categoryTotal)
+        // Transfers are kept for account activity.
+        assertEquals(2, spendable.count { it.type == TRANSFER })
+        assertEquals(withSavings, CashFlowCalculator.spendable(withSavings, emptySet()))
+    }
+
     @Test fun categoryPercentsUseNormalRoundingFromRawValues() {
         val i = InsightsCalculator.forPeriod(december, listOf("joe", "mona"))
         assertEquals(listOf(46, 27, 22, 5), i.categories.map { it.percent })

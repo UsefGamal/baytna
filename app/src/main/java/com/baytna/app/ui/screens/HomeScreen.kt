@@ -21,10 +21,13 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -108,6 +111,14 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     Text(snapshot.household.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.hello_member, state.me.displayName), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val hidden = state.settings.hideAmounts
+                IconButton(onClick = { vm.setHideAmounts(!hidden) }) {
+                    Icon(
+                        if (hidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                        contentDescription = stringResource(if (hidden) R.string.show_amounts else R.string.hide_amounts),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 SyncChip(state.pendingSync, linked = state.settings.linkedHouseholdId == state.snapshot.household.id) { nav.navigate("cloud") }
             }

@@ -122,7 +122,7 @@ fun BaytnaRoot(container: AppContainer) {
     when (val s = state) {
         AppState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         AppState.NeedsOnboarding -> OnboardingScreen(vm)
-        is AppState.Ready -> MainScaffold(vm, s)
+        is AppState.Ready -> CompositionLocalProvider(LocalHideAmounts provides s.settings.hideAmounts) { MainScaffold(vm, s) }
     }
 }
 

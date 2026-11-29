@@ -3,6 +3,7 @@ package com.baytna.app.ui
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.baytna.app.R
@@ -64,5 +65,21 @@ object Fmt {
     fun percent(value: Long, locale: Locale): String = NumberFormat.getPercentInstance(locale).format(value / 100.0)
 }
 
+/** True while privacy mode is on. Provided once at the app root from the saved setting. */
+val LocalHideAmounts = staticCompositionLocalOf { false }
+
+/** Shown instead of the number while amounts are hidden; same width for every amount so nothing leaks. */
+const val HIDDEN_AMOUNT = "••••"
+
+/**
+ * Every on-screen amount goes through here, so privacy mode applies across the whole app in one place.
+ * Amounts often sit inside sentences ("Spent X of Y"), so they are masked as text rather than blurred:
+ * a blur would hide the words around them too, and masking works on every Android version.
+ */
 @Composable
-fun money(m: Money, signed: Boolean = false): String = Fmt.money(LocalContext.current, m, currentLocale(), signed)
+fun money(m: Money, signed: Boolean = false): String =
+    if (LocalHideAmounts.current) {
+        LocalContext.current.getString(R.string.money_format, HIDDEN_AMOUNT)
+    } else {
+        Fmt.money(LocalContext.current, m, currentLocale(), signed)
+    }

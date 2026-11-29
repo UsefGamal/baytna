@@ -198,6 +198,11 @@ data class SavingsGoalEntity(
     val updatedAt: Long,
     val version: Int = 1,
     val deletedAt: Long? = null,
+    /**
+     * Savings-type account whose transfers drive this goal (schema 4). When set, transfers into the account are
+     * contributions, transfers out are withdrawals, and manual entries are not counted.
+     */
+    val linkedAccountId: String? = null,
 )
 
 /** Money put into or taken out of a goal. A planning record, not a transaction (not counted as an expense). */

@@ -661,17 +661,25 @@ class BaytnaRepository(
         ownerUserId: String?,
         targetDate: LocalDate?,
         icon: String = "savings",
+        linkedAccountId: String? = null,
     ): String = db.withTransaction {
         val errors = buildList<ValidationError> {
             if (name.isBlank()) add(ValidationError.NAME_REQUIRED)
             if (targetMinor <= 0) add(ValidationError.AMOUNT_NOT_POSITIVE)
             if (ownerUserId != null && members.get(ownerUserId)?.householdId != householdId) add(ValidationError.INVALID_REFERENCE)
+            if (linkedAccountId != null) {
+                val a = accounts.get(linkedAccountId)
+                val taken = planning.goalsFollowing(linkedAccountId).any { it.id != id }
+                if (a == null || a.householdId != householdId || !a.isActive || a.type != AccountType.SAVINGS || taken) {
+                    add(ValidationError.GOAL_ACCOUNT_INVALID)
+                }
+            }
         }
         if (errors.isNotEmpty()) throw ValidationException(errors)
         val t = now()
         if (id == null) {
             val g = SavingsGoalEntity(newId(), householdId, name.trim(), targetMinor, CurrencyCode.EGP.name, ownerUserId,
-                targetDate?.toString(), icon, t, t)
+                targetDate?.toString(), icon, t, t, linkedAccountId = linkedAccountId)
             planning.insertGoal(g)
             enqueue(householdId, Records.GOAL, g.id, SyncOutboxEntity.OP_CREATE, Payloads.of(g), null)
             g.id
@@ -680,7 +688,7 @@ class BaytnaRepository(
                 ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
             checkVersion(Records.GOAL, id, g.version, expectedVersion)
             val u = g.copy(name = name.trim(), targetMinor = targetMinor, ownerUserId = ownerUserId, targetDate = targetDate?.toString(),
-                icon = icon, updatedAt = t, version = g.version + 1)
+                icon = icon, updatedAt = t, version = g.version + 1, linkedAccountId = linkedAccountId)
             planning.updateGoal(u)
             enqueue(householdId, Records.GOAL, id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), g.version)
             id
@@ -710,6 +718,7 @@ class BaytnaRepository(
         val g = planning.getGoal(goalId)?.takeIf { it.deletedAt == null } ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
         if (!amount.isPositive) throw ValidationException(listOf(ValidationError.AMOUNT_NOT_POSITIVE))
         if (members.get(memberId)?.householdId != g.householdId) throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+        if (g.linkedAccountId != null) throw ValidationException(listOf(ValidationError.GOAL_FOLLOWS_ACCOUNT))
         if (type == ContributionType.WITHDRAWAL &&
             !SavingsMath.canWithdraw(planning.activeContributions(goalId).map { it.toMovement() }, amount)) {
             throw ValidationException(listOf(ValidationError.WITHDRAWAL_EXCEEDS_SAVED))

@@ -21,7 +21,7 @@ import androidx.room.RoomDatabase
         SyncOutboxEntity::class,
         SyncCursorEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class BaytnaDatabase : RoomDatabase() {

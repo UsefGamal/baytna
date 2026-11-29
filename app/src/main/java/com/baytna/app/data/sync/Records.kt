@@ -108,7 +108,7 @@ internal object Records {
         targetMinor = j.getLong("targetMinor"), currency = j.getString("currency"), ownerUserId = j.str("ownerUserId"),
         targetDate = j.str("targetDate"), icon = j.optString("icon", "savings"),
         createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
-        deletedAt = j.longOrNull("deletedAt"),
+        deletedAt = j.longOrNull("deletedAt"), linkedAccountId = j.str("linkedAccountId"),
     )
 
     fun contribution(j: JSONObject) = GoalContributionEntity(

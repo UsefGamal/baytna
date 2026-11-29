@@ -103,6 +103,34 @@ class PlanningRepositoryTest {
         }
     }
 
+    @Test fun linkedGoalFollowsTransfersIntoItsSavingsAccountOnly() = runTest {
+        repo.createHousehold(HouseholdSetup("Home", "Yusuf", "Mariam",
+            listOf(AccountSetup("Cash", AccountType.CASH, 10_000_00), AccountSetup("Savings", AccountType.SAVINGS, 0)), "en"))
+        val s0 = repo.observeSnapshot().first()!!
+        val h = s0.household.id
+        val me = s0.members.first().id
+        val cash = s0.accounts.first { it.type == AccountType.CASH }.id
+        val savings = s0.accounts.first { it.type == AccountType.SAVINGS }.id
+        suspend fun expectError(error: ValidationError, block: suspend () -> Unit) {
+            try { block(); fail("expected $error") } catch (e: ValidationException) { assertTrue(error in e.errors) }
+        }
+        expectError(ValidationError.GOAL_ACCOUNT_INVALID) { repo.saveGoal(h, null, null, "Car", 1_000_00, null, null, linkedAccountId = cash) }
+        val goal = repo.saveGoal(h, null, null, "Car", 10_000_00, null, null, linkedAccountId = savings)
+        expectError(ValidationError.GOAL_ACCOUNT_INVALID) { repo.saveGoal(h, null, null, "Trip", 1_000_00, null, null, linkedAccountId = savings) }
+        expectError(ValidationError.GOAL_FOLLOWS_ACCOUNT) {
+            repo.addGoalMovement(goal, ContributionType.CONTRIBUTION, Money(1_00), me, "", System.currentTimeMillis())
+        }
+        repo.saveTransaction(TransactionInput(type = TransactionType.TRANSFER, amount = Money(2_000_00), accountId = cash,
+            destinationAccountId = savings, categoryId = null, paidByUserId = me, ownership = Ownership.SHARED, personalOwnerUserId = null,
+            occurredAt = System.currentTimeMillis() + 1_000, note = "", originalTransactionId = null, actorUserId = me))
+        val s = repo.observeSnapshot().first()!!
+        val planning = com.baytna.app.ui.PlanningState(goals = repo.observeGoals(h).first())
+        val g = planning.goals.single()
+        assertEquals(savings, g.linkedAccountId)
+        assertEquals(Money(2_000_00), planning.progress(g, LocalDate.now(com.baytna.domain.time.CAIRO), s.ledger).saved)
+        assertEquals(Money.ZERO, CashFlowCalculator.summarize(s.spendableLedger).expenses)
+    }
+
     @Test fun goalNeedsNameAndPositiveTarget() = runTest {
         val ids = setup()
         try {

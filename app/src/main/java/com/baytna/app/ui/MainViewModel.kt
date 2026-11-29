@@ -10,7 +10,11 @@ import com.baytna.app.data.db.RecurringRuleEntity
 import com.baytna.app.data.db.SavingsGoalEntity
 import com.baytna.app.data.repo.toMovement
 import com.baytna.domain.money.Money
+import com.baytna.domain.model.LedgerEntry
+import com.baytna.domain.planning.GoalInput
+import com.baytna.domain.planning.GoalMovement
 import com.baytna.domain.planning.GoalProgress
+import com.baytna.domain.planning.LinkedGoalMath
 import com.baytna.domain.planning.SavingsMath
 import com.baytna.domain.time.CAIRO
 import com.baytna.domain.time.budgetMonthOf
@@ -45,6 +49,8 @@ sealed interface AppState {
     ) : AppState
 }
 
+fun SavingsGoalEntity.targetDate(): LocalDate? = targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
 data class PlanningState(
     val goals: List<SavingsGoalEntity> = emptyList(),
     val contributions: List<GoalContributionEntity> = emptyList(),
@@ -53,12 +59,20 @@ data class PlanningState(
 ) {
     val contributionsByGoal: Map<String, List<GoalContributionEntity>> by lazy { contributions.groupBy { it.goalId } }
 
-    fun progress(goal: SavingsGoalEntity, today: LocalDate): GoalProgress = SavingsMath.progress(
+    /** A linked goal follows transfers into its account; any other goal follows its manual entries. Never both. */
+    fun movements(goal: SavingsGoalEntity, ledger: List<LedgerEntry>): List<GoalMovement> =
+        goal.linkedAccountId?.let { LinkedGoalMath.movements(ledger, it, goal.createdAt) }
+            ?: contributionsByGoal[goal.id].orEmpty().map { it.toMovement() }
+
+    fun progress(goal: SavingsGoalEntity, today: LocalDate, ledger: List<LedgerEntry>): GoalProgress = SavingsMath.progress(
         Money(goal.targetMinor),
-        contributionsByGoal[goal.id].orEmpty().map { it.toMovement() },
+        movements(goal, ledger),
         today,
-        goal.targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+        goal.targetDate(),
     )
+
+    fun goalInputs(ledger: List<LedgerEntry>): List<GoalInput> =
+        goals.map { GoalInput(it.id, Money(it.targetMinor), it.targetDate(), movements(it, ledger)) }
 
     /** Active rules with an open occurrence on or before [until]. */
     fun dueBy(until: LocalDate): List<RecurringRuleEntity> =

@@ -27,6 +27,10 @@ enum class ValidationError {
     NAME_REQUIRED,
     /** A goal withdrawal (or removing a contribution) would take out more than was saved. */
     WITHDRAWAL_EXCEEDS_SAVED,
+    /** A goal can only follow an active Savings-type account that no other goal follows. */
+    GOAL_ACCOUNT_INVALID,
+    /** A goal that follows an account gets its money from transfers, not manual entries. */
+    GOAL_FOLLOWS_ACCOUNT,
 }
 
 /** A command to create or update a transaction, before persistence. */

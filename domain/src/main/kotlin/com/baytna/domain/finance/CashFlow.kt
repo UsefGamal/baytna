@@ -51,6 +51,23 @@ object CashFlowCalculator {
         return CashFlowSummary(Money(income), Money(expenses), Money(refunds))
     }
 
+    /**
+     * Net money moved from spending accounts into savings accounts (transfers in minus transfers out).
+     * It is not an expense, but it is no longer available to spend.
+     */
+    fun movedToSavings(entries: Iterable<LedgerEntry>, savingsAccountIds: Set<String>): Money {
+        if (savingsAccountIds.isEmpty()) return Money(0)
+        var moved = 0L
+        for (e in entries) {
+            if (e.deleted || e.type != TransactionType.TRANSFER) continue
+            val fromSavings = e.accountId in savingsAccountIds
+            val toSavings = e.destinationAccountId in savingsAccountIds
+            if (toSavings && !fromSavings) moved += e.amount.minor
+            if (fromSavings && !toSavings) moved -= e.amount.minor
+        }
+        return Money(moved)
+    }
+
     /** Net spending (expenses minus refunds) per category id. Null key = uncategorized. */
     fun spendingByCategory(entries: Iterable<LedgerEntry>): Map<String?, Money> {
         val out = linkedMapOf<String?, Long>()

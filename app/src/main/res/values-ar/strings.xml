@@ -40,6 +40,8 @@
     <string name="expenses">المصروفات</string>
     <string name="expenses_net_of_refunds">المصروفات بعد خصم استردادات %1$s.</string>
     <string name="net_cash_flow">صافي التدفق</string>
+    <string name="moved_to_savings">حُوِّل إلى الادخار</string>
+    <string name="available_to_spend">المتاح للإنفاق</string>
     <string name="transfers_excluded">التحويلات بين الحسابات لا تُحسب دخلاً ولا مصروفاً.</string>
     <string name="budget_this_month">ميزانية هذا الشهر</string>
     <string name="no_budget_yet">لا توجد ميزانية لهذا الشهر بعد.</string>

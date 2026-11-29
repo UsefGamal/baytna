@@ -89,8 +89,6 @@
     <string name="to_account">To account</string>
     <string name="category">Category</string>
     <string name="paid_by_label">Paid by</string>
-    <string name="classification">Shared or personal</string>
-    <string name="personal_owner">Whose personal spending?</string>
     <string name="personal_visible_note">Both household members can see all transactions. Personal is a reporting classification.</string>
     <string name="today">Today</string>
     <string name="note">Note</string>
@@ -132,7 +130,6 @@
     <string name="six_month_trend">Last 6 months</string>
     <string name="by_payer">Spending by who paid</string>
     <string name="shared_vs_personal">Shared vs personal</string>
-    <string name="sync_status">Sync status</string>
     <string name="this_phone_belongs_to">This phone belongs to</string>
     <string name="this_phone_hint">New transactions default to this person as the payer.</string>
     <string name="this_phone">This phone</string>
@@ -380,7 +377,7 @@
     <string name="freq_every_n_weeks">Every %1$d weeks</string>
     <string name="freq_every_n_months">Every %1$d months</string>
     <string name="freq_every_n_years">Every %1$d years</string>
-    <string name="activity">Activity</string>
+    <string name="activity">Change log</string>
     <string name="no_activity">Changes you both make will show up here.</string>
     <string name="someone">Someone</string>
     <string name="act_added">added</string>
@@ -410,7 +407,7 @@
     <string name="month_start_earlier">Start one day earlier</string>
     <string name="month_start_later">Start one day later</string>
     <string name="month_start_hint_calendar">Months run from the 1st to the last day. If your salary comes before the month it pays for, set the day it usually arrives.</string>
-    <string name="month_start_hint">Each month is named for the month it pays for. For example, %1$s runs %2$s. Budgets, reports and account activity follow this. This setting is for this phone only.</string>
+    <string name="month_start_hint">Each month is named for the month it pays for. For example, %1$s runs %2$s. Budgets, reports and account activity follow this. Both phones use this setting.</string>
     <string name="reminders_hint">A daily reminder at 9 AM for bills and income that are due, and for budgets at 90% or over.</string>
     <string name="reminders_denied">Notifications are blocked for Baytna. Allow them in the phone\'s settings.</string>
     <string name="reminders_channel">Reminders</string>
@@ -541,4 +538,12 @@
     <string name="goal_past_date">Target date has passed</string>
     <string name="goal_no_date">No target date</string>
     <string name="goals_not_expenses_note">Money put toward goals is set aside, not spent, so it is never counted as an expense.</string>
+    <string name="spending_for">For</string>
+    <string name="for_household">Household</string>
+    <string name="savings_category_hint">Moving money into your Savings account? Use Transfer instead.</string>
+    <string name="use_transfer">Use Transfer</string>
+    <string name="records">Records</string>
+    <string name="household">Household</string>
+    <string name="sync_and_backup">Sync and backup</string>
+    <string name="sync_status">Sync status</string>
 </resources>

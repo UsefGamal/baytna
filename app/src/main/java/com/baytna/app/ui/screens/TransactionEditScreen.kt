@@ -68,6 +68,8 @@ import com.baytna.app.ui.displayName
 import com.baytna.app.ui.money
 import com.baytna.app.ui.typeLabel
 import com.baytna.domain.finance.TransactionRules
+import androidx.compose.ui.Alignment
+import com.baytna.domain.model.AccountType
 import com.baytna.domain.model.CategoryType
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType
@@ -277,23 +279,31 @@ fun TransactionEditScreen(
                 }
             }
 
+            val pickedSavingsCategory = type == TransactionType.EXPENSE &&
+                categories.firstOrNull { it.id == categoryId }?.systemKey == "savings_planning" &&
+                snapshot.accounts.any { it.isActive && it.type == AccountType.SAVINGS }
+            if (pickedSavingsCategory) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.savings_category_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { type = TransactionType.TRANSFER }) { Text(stringResource(R.string.use_transfer)) }
+                }
+            }
+
             Label(stringResource(R.string.paid_by_label))
             ChipRow {
                 snapshot.members.forEach { m -> FilterChip(paidBy == m.id, { paidBy = m.id }, label = { Text(m.displayName) }) }
             }
 
             if (type != TransactionType.TRANSFER) {
-                Label(stringResource(R.string.classification))
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    SegmentedButton(ownership == Ownership.SHARED, { ownership = Ownership.SHARED },
-                        SegmentedButtonDefaults.itemShape(0, 2)) { Text(stringResource(R.string.shared)) }
-                    SegmentedButton(ownership == Ownership.PERSONAL, { ownership = Ownership.PERSONAL },
-                        SegmentedButtonDefaults.itemShape(1, 2)) { Text(stringResource(R.string.personal)) }
-                }
-                if (ownership == Ownership.PERSONAL) {
-                    Label(stringResource(R.string.personal_owner))
-                    ChipRow {
-                        snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
+                // One row answers "who is this for": the household (shared) or one member (personal).
+                Label(stringResource(R.string.spending_for))
+                ChipRow {
+                    FilterChip(ownership == Ownership.SHARED, { ownership = Ownership.SHARED },
+                        label = { Text(stringResource(R.string.for_household)) })
+                    snapshot.members.forEach { m ->
+                        FilterChip(ownership == Ownership.PERSONAL && ownerId == m.id,
+                            { ownership = Ownership.PERSONAL; ownerId = m.id }, label = { Text(m.displayName) })
                     }
                 }
                 Text(stringResource(R.string.personal_visible_note), style = MaterialTheme.typography.bodySmall,

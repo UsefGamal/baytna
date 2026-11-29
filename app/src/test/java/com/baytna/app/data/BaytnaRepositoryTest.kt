@@ -78,12 +78,22 @@ class BaytnaRepositoryTest {
         val s = repo.observeSnapshot().first()!!
         assertEquals(2, s.members.size)
         assertEquals(2, s.accounts.size)
-        assertEquals(15, s.categories.size)
+        assertEquals(14, s.categories.size)
         assertEquals(Money(11_000_00), s.totalBalance)
-        // household + 2 members + 2 accounts + 15 categories, plus one activity entry for the setup
+        // household + 2 members + 2 accounts + 14 categories, plus one activity entry for the setup
         val ops = db.outboxDao().getAll()
-        assertEquals(20, ops.count { it.entityType != "activity" })
+        assertEquals(19, ops.count { it.entityType != "activity" })
         assertEquals(1, ops.count { it.entityType == "activity" })
+    }
+
+    @Test fun monthStartDayIsSharedThroughTheHousehold() = runTest {
+        setup()
+        repo.setMonthStartDay(25)
+        val h = repo.currentHousehold()!!
+        assertEquals(25, h.monthStartDay)
+        assertEquals(1, db.outboxDao().getAll().count { it.entityType == "household" && it.operation == "UPDATE" })
+        repo.setMonthStartDay(25)
+        assertEquals(1, db.outboxDao().getAll().count { it.entityType == "household" && it.operation == "UPDATE" })
     }
 
     @Test fun everyMutationWritesExactlyOneOutboxRow() = runTest {

@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,12 +43,10 @@ import com.baytna.app.R
 import com.baytna.app.data.prefs.ThemeMode
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.MainViewModel
-import com.baytna.app.ui.Routes
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.SwitchRow
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.Fmt
-import com.baytna.domain.model.TransactionType
 import com.baytna.domain.time.MAX_MONTH_START_DAY
 import com.baytna.domain.time.Period
 import java.time.YearMonth
@@ -66,7 +63,7 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            SectionCard(title = stringResource(R.string.sync_status)) {
+            SectionCard(title = stringResource(R.string.sync_and_backup)) {
                 val linked = state.settings.linkedHouseholdId == state.snapshot.household.id
                 Text(
                     when {
@@ -77,6 +74,26 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 NavRow(Icons.Filled.Cloud, stringResource(R.string.cloud_title)) { nav.navigate("cloud") }
+                NavRow(Icons.Filled.Backup, stringResource(R.string.data_title)) { nav.navigate("data") }
+            }
+        }
+        item {
+            SectionCard(title = stringResource(R.string.planning)) {
+                NavRow(Icons.Filled.Savings, stringResource(R.string.savings_goals)) { nav.navigate("savings") }
+                NavRow(Icons.Filled.Autorenew, stringResource(R.string.recurring)) { nav.navigate("recurring") }
+            }
+        }
+        item {
+            SectionCard(title = stringResource(R.string.records)) {
+                NavRow(Icons.Filled.Assessment, stringResource(R.string.reports)) { nav.navigate("reports") }
+                NavRow(Icons.Filled.History, stringResource(R.string.activity)) { nav.navigate("activity") }
+            }
+        }
+        item {
+            SectionCard(title = stringResource(R.string.household)) {
+                NavRow(Icons.Filled.AccountBalanceWallet, stringResource(R.string.accounts)) { nav.navigate("accounts") }
+                NavRow(Icons.Filled.Category, stringResource(R.string.categories)) { nav.navigate("categories") }
+                NavRow(Icons.Filled.Group, stringResource(R.string.members)) { nav.navigate("members") }
             }
         }
         item {
@@ -88,14 +105,6 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 }
                 Text(stringResource(R.string.this_phone_hint), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        item {
-            SectionCard(title = stringResource(R.string.planning)) {
-                NavRow(Icons.Filled.Savings, stringResource(R.string.savings_goals)) { nav.navigate("savings") }
-                NavRow(Icons.Filled.Autorenew, stringResource(R.string.recurring)) { nav.navigate("recurring") }
-                NavRow(Icons.Filled.Assessment, stringResource(R.string.reports)) { nav.navigate("reports") }
-                NavRow(Icons.Filled.History, stringResource(R.string.activity)) { nav.navigate("activity") }
             }
         }
         item {
@@ -131,17 +140,6 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                         vm.setReminders(on)
                     }
                 }, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        item {
-            SectionCard {
-                NavRow(Icons.Filled.SwapHoriz, stringResource(R.string.new_transfer)) {
-                    nav.navigate(Routes.editTransaction(type = TransactionType.TRANSFER.name))
-                }
-                NavRow(Icons.Filled.AccountBalanceWallet, stringResource(R.string.accounts)) { nav.navigate("accounts") }
-                NavRow(Icons.Filled.Category, stringResource(R.string.categories)) { nav.navigate("categories") }
-                NavRow(Icons.Filled.Group, stringResource(R.string.members)) { nav.navigate("members") }
-                NavRow(Icons.Filled.Backup, stringResource(R.string.data_title)) { nav.navigate("data") }
             }
         }
         item {

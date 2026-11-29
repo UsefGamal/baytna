@@ -24,6 +24,7 @@ internal object Payloads {
     fun of(h: HouseholdEntity) = obj(
         "id" to h.id, "name" to h.name, "currency" to h.currency, "locale" to h.locale,
         "timezone" to h.timezone, "createdAt" to h.createdAt, "updatedAt" to h.updatedAt, "version" to h.version,
+        "monthStartDay" to h.monthStartDay,
     )
 
     fun of(m: MemberEntity) = obj(

@@ -92,7 +92,7 @@ class Reminders(
             out += Reminder("rec:${r.id}:${r.nextDueDate}", title, text)
         }
 
-        val startDay = settings.settings.first().monthStartDay
+        val startDay = com.baytna.domain.time.clampStartDay(h.monthStartDay)
         val month = budgetMonthOf(today, startDay)
         repo.budgetWithAllocations(h.id, month)?.let { (budget, allocations) ->
             val period = Period.month(month, startDay)

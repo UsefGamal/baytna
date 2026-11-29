@@ -89,8 +89,6 @@
     <string name="to_account">إلى حساب</string>
     <string name="category">الفئة</string>
     <string name="paid_by_label">دفع بواسطة</string>
-    <string name="classification">مشترك أم شخصي</string>
-    <string name="personal_owner">إنفاق شخصي لمين؟</string>
     <string name="personal_visible_note">كل أفراد البيت بيشوفوا كل المعاملات. الشخصي مجرد تصنيف للتقارير.</string>
     <string name="today">اليوم</string>
     <string name="note">ملاحظة</string>
@@ -132,7 +130,6 @@
     <string name="six_month_trend">آخر 6 شهور</string>
     <string name="by_payer">الإنفاق حسب من دفع</string>
     <string name="shared_vs_personal">مشترك مقابل شخصي</string>
-    <string name="sync_status">حالة المزامنة</string>
     <string name="this_phone_belongs_to">هذا الهاتف خاص بـ</string>
     <string name="this_phone_hint">المعاملات الجديدة تُسجل باسم هذا الشخص كدافع افتراضياً.</string>
     <string name="this_phone">هذا الهاتف</string>
@@ -380,7 +377,7 @@
     <string name="freq_every_n_weeks">كل %1$d أسابيع</string>
     <string name="freq_every_n_months">كل %1$d أشهر</string>
     <string name="freq_every_n_years">كل %1$d سنوات</string>
-    <string name="activity">النشاط</string>
+    <string name="activity">سجل التعديلات</string>
     <string name="no_activity">ستظهر هنا التغييرات التي يجريها كل منكما.</string>
     <string name="someone">شخص ما</string>
     <string name="act_added">أضاف</string>
@@ -410,7 +407,7 @@
     <string name="month_start_earlier">ابدأ قبلها بيوم</string>
     <string name="month_start_later">ابدأ بعدها بيوم</string>
     <string name="month_start_hint_calendar">الشهر من أول يوم لآخر يوم. لو مرتبك بينزل قبل الشهر اللي بيصرف عليه، اختار اليوم اللي بينزل فيه عادةً.</string>
-    <string name="month_start_hint">كل شهر باسم الشهر اللي المرتب بيصرف عليه. مثلاً %1$s من %2$s. الميزانيات والتقارير وحركة الحسابات بتمشي على كده. الإعداد ده للموبايل ده بس.</string>
+    <string name="month_start_hint">كل شهر باسم الشهر اللي المرتب بيصرف عليه. مثلاً %1$s من %2$s. الميزانيات والتقارير وحركة الحسابات بتمشي على كده. الإعداد ده واحد للموبايلين.</string>
     <string name="reminders_hint">تذكير يومي الساعة 9 صباحاً بالفواتير والدخل المستحق، وبالميزانيات التي بلغت 90% أو تجاوزتها.</string>
     <string name="reminders_denied">الإشعارات محظورة لتطبيق بيتنا. اسمح بها من إعدادات الهاتف.</string>
     <string name="reminders_channel">التذكيرات</string>
@@ -541,4 +538,12 @@
     <string name="goal_past_date">فات الموعد المستهدف</string>
     <string name="goal_no_date">بدون موعد مستهدف</string>
     <string name="goals_not_expenses_note">المال المخصص للأهداف مُدّخر وليس مصروفًا، لذلك لا يُحسب كمصروف أبدًا.</string>
+    <string name="spending_for">لمين؟</string>
+    <string name="for_household">البيت</string>
+    <string name="savings_category_hint">بتحوّل فلوس لحساب التوفير؟ استخدم تحويل بدل كده.</string>
+    <string name="use_transfer">استخدم تحويل</string>
+    <string name="records">السجلات</string>
+    <string name="household">البيت</string>
+    <string name="sync_and_backup">المزامنة والنسخ الاحتياطي</string>
+    <string name="sync_status">حالة المزامنة</string>
 </resources>

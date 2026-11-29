@@ -63,6 +63,9 @@ interface CategoryDao {
     @Query("SELECT * FROM categories WHERE id = :id")
     suspend fun get(id: String): CategoryEntity?
 
+    @Query("SELECT * FROM categories WHERE householdId = :householdId AND systemKey = :key LIMIT 1")
+    suspend fun bySystemKey(householdId: String, key: String): CategoryEntity?
+
     @Query("SELECT COALESCE(MAX(sortOrder), 0) FROM categories WHERE householdId = :householdId")
     suspend fun maxSortOrder(householdId: String): Int
 

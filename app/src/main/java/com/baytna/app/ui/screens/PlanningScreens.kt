@@ -531,7 +531,8 @@ fun DueRow(vm: MainViewModel, state: AppState.Ready, r: RecurringRuleEntity, tod
 
 /**
  * Recurring bills for one budget month: what is still owed, what was paid, and each occurrence with its status.
- * Built only from real recurring rules and the transactions they posted. With [limit], only the next open bills show.
+ * Built only from real recurring rules and the transactions they posted. With [limit], only the next open bills show,
+ * leaving out [hideRuleIds] (Home already lists those as due, with Confirm buttons).
  */
 @Composable
 fun CommitmentsCard(
@@ -539,6 +540,7 @@ fun CommitmentsCard(
     summary: CommitmentsSummary,
     today: LocalDate,
     limit: Int? = null,
+    hideRuleIds: Set<String> = emptySet(),
     onSeeAll: (() -> Unit)? = null,
 ) {
     val finance = LocalFinanceColors.current
@@ -556,7 +558,7 @@ fun CommitmentsCard(
             stringResource(R.string.bills_paid_count, summary.paidCount, counted),
             if (summary.overdueCount > 0) stringResource(R.string.bills_overdue_count, summary.overdueCount) else null,
         ).joinToString(" · "))
-        val shown = if (limit != null) summary.open.take(limit) else summary.occurrences
+        val shown = if (limit != null) summary.open.filter { it.ruleId !in hideRuleIds }.take(limit) else summary.occurrences
         if (limit != null && summary.open.isEmpty()) Muted(stringResource(R.string.all_bills_paid))
         shown.forEach { o ->
             val name = byId[o.ruleId]?.name ?: ""

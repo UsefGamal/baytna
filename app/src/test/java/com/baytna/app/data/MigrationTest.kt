@@ -35,6 +35,14 @@ class MigrationTest {
         v2.openHelper.writableDatabase.apply {
             execSQL("DELETE FROM sync_outbox WHERE entityType = 'activity'")
             listOf("activity_logs", "recurring_rules", "goal_contributions", "savings_goals").forEach { execSQL("DROP TABLE `$it`") }
+            // Schema 5 added households.monthStartDay: rebuild the table without it.
+            execSQL("PRAGMA foreign_keys=OFF")
+            execSQL("CREATE TABLE `households_old` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `currency` TEXT NOT NULL, " +
+                "`locale` TEXT NOT NULL, `timezone` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                "`version` INTEGER NOT NULL, PRIMARY KEY(`id`))")
+            execSQL("INSERT INTO `households_old` SELECT id, name, currency, locale, timezone, createdAt, updatedAt, version FROM `households`")
+            execSQL("DROP TABLE `households`")
+            execSQL("ALTER TABLE `households_old` RENAME TO `households`")
             version = 1
         }
         v2.close()
@@ -44,10 +52,11 @@ class MigrationTest {
         val repo = BaytnaRepository(upgraded)
         val snapshot = repo.observeSnapshot().first()!!
         assertEquals("Home", snapshot.household.name)
+        assertEquals(1, snapshot.household.monthStartDay)
         assertEquals(2, snapshot.members.size)
         repo.saveGoal(snapshot.household.id, null, null, "Trip", 1_000_00, null, null)
         assertEquals(1, repo.observeGoals(snapshot.household.id).first().size)
-        assertEquals(4, upgraded.openHelper.readableDatabase.version)
+        assertEquals(5, upgraded.openHelper.readableDatabase.version)
         upgraded.close()
         context.deleteDatabase(name)
     }

@@ -154,7 +154,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
         }
         if (!bills.isEmpty) {
-            item { CommitmentsCard(planning.rules, bills, today, limit = 3) { nav.navigate("recurring") } }
+            item { CommitmentsCard(planning.rules, bills, today, limit = 3, hideRuleIds = due.map { it.id }.toSet()) { nav.navigate("recurring") } }
         }
         if (highlights.isNotEmpty()) {
             item {

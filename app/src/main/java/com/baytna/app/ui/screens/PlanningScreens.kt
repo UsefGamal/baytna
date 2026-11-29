@@ -267,7 +267,15 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
                     }
                 }
             }
-            item { Text(stringResource(R.string.history), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.history), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary)
+                    if (linked != null) TextButton(onClick = {
+                        nav.navigate(Routes.history(com.baytna.domain.finance.HistoryFilter(accountId = linked)))
+                    }) { Text(stringResource(R.string.see_all)) }
+                }
+            }
             if (movements.isEmpty() && transfers.isEmpty()) item { EmptyState(stringResource(R.string.no_movements)) }
             items(transfers, key = { it.id }) { tx ->
                 TransactionRow(tx, state.snapshot, showDate = true) { nav.navigate(Routes.editTransaction(id = tx.id)) }
@@ -563,7 +571,7 @@ fun CommitmentsCard(
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.bodyLarge)
                     Text(status, style = MaterialTheme.typography.bodySmall, color = when (o.status) {
-                        CommitmentStatus.OVERDUE -> MaterialTheme.colorScheme.error
+                        CommitmentStatus.OVERDUE -> finance.expense
                         CommitmentStatus.PAID -> finance.income
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     })

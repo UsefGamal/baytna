@@ -53,6 +53,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavController
 import androidx.navigation.navArgument
 import com.baytna.app.AppContainer
 import com.baytna.app.R
@@ -68,6 +69,7 @@ import com.baytna.app.ui.screens.CategoriesScreen
 import com.baytna.app.ui.screens.CloudScreen
 import com.baytna.app.ui.screens.HomeScreen
 import com.baytna.app.ui.screens.InsightsScreen
+import com.baytna.app.ui.screens.FilteredSpendingScreen
 import com.baytna.app.ui.screens.MembersScreen
 import com.baytna.app.ui.screens.MoreScreen
 import com.baytna.app.ui.screens.DataScreen
@@ -91,6 +93,25 @@ object Routes {
         return "tx" + if (q.isEmpty()) "" else "?" + q.joinToString("&")
     }
     fun account(id: String) = "account/$id"
+
+    /** Transactions behind one Insights figure. "none" stands for uncategorized. */
+    fun spending(f: com.baytna.domain.finance.SpendingFilter): String {
+        val q = listOfNotNull(
+            (if (f.uncategorized) "none" else f.categoryId)?.let { "cat=${android.net.Uri.encode(it)}" },
+            f.payerId?.let { "payer=${android.net.Uri.encode(it)}" },
+            f.ownership?.let { "own=${it.name}" },
+        )
+        return "spending" + if (q.isEmpty()) "" else "?" + q.joinToString("&")
+    }
+}
+
+/** Switch to a bottom-bar tab from inside a screen, keeping each tab's saved state. */
+fun NavController.navigateTabRoute(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
 }
 
 @Composable
@@ -161,7 +182,24 @@ private fun MainScaffold(vm: MainViewModel, state: AppState.Ready) {
             composable("home") { HomeScreen(vm, state, nav) }
             composable("transactions") { TransactionsScreen(vm, state, nav) }
             composable("budgets") { BudgetsScreen(vm, state) }
-            composable("insights") { InsightsScreen(vm, state) }
+            composable("insights") { InsightsScreen(vm, state, nav) }
+            composable(
+                "spending?cat={cat}&payer={payer}&own={own}",
+                arguments = listOf("cat", "payer", "own").map {
+                    navArgument(it) { type = NavType.StringType; nullable = true; defaultValue = null }
+                },
+            ) { entry ->
+                val cat = entry.arguments?.getString("cat")
+                val filter = com.baytna.domain.finance.SpendingFilter(
+                    categoryId = cat?.takeIf { it != "none" },
+                    uncategorized = cat == "none",
+                    payerId = entry.arguments?.getString("payer"),
+                    ownership = entry.arguments?.getString("own")?.let { o ->
+                        com.baytna.domain.model.Ownership.entries.firstOrNull { it.name == o }
+                    },
+                )
+                FilteredSpendingScreen(vm, state, filter, nav)
+            }
             composable("more") { MoreScreen(vm, state, nav) }
             composable(
                 "tx?id={id}&dup={dup}&type={type}",

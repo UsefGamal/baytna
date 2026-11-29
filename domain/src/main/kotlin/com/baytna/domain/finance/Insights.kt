@@ -57,8 +57,16 @@ data class OwnershipBreakdown(
     val total: Money get() = Money(shared.minor + personal.sumOf { it.amount.minor })
 }
 
-/** Income and expense change against the previous budget month. Each value is null when that comparison is not valid. */
-data class PeriodComparison(val incomeChangePercent: Int?, val expensesChangePercent: Int?) {
+/**
+ * Income and expense change against the previous budget month. Each percent is null when that comparison is not
+ * valid (no previous amount to compare with); the differences are always the plain current minus previous.
+ */
+data class PeriodComparison(
+    val incomeChangePercent: Int?,
+    val expensesChangePercent: Int?,
+    val incomeDifference: Money = Money.ZERO,
+    val expensesDifference: Money = Money.ZERO,
+) {
     val isEmpty: Boolean get() = incomeChangePercent == null && expensesChangePercent == null
 }
 
@@ -77,21 +85,50 @@ data class PeriodInsights(
  * One month of the trend chart. [hasData] is false for months before the household's first transaction or after
  * today, which are missing rather than empty. A month with data but no income or expenses is a zero-activity month.
  */
-data class TrendMonth(val month: YearMonth, val flow: CashFlowSummary, val hasData: Boolean) {
+data class TrendMonth(
+    val month: YearMonth,
+    val flow: CashFlowSummary,
+    val hasData: Boolean,
+    /** True for the budget month that contains today: its figures are still partial. */
+    val inProgress: Boolean = false,
+) {
     val isZeroActivity: Boolean get() = hasData && flow.income.minor == 0L && flow.expenses.minor == 0L
+
+    /** A month that has data and has ended, so it can be averaged and ranked. */
+    val isComplete: Boolean get() = hasData && !inProgress
 }
 
+/**
+ * Partial-month policy: averages and best/worst months use complete months only (months with data that have
+ * ended). The month in progress is shown on the chart but never averaged, because a half-finished month would pull
+ * every average down. Missing months (before the first transaction) are never counted; zero-activity months are.
+ */
 data class Trend(val months: List<TrendMonth>) {
-    private val withData get() = months.filter { it.hasData }
+    private val complete get() = months.filter { it.isComplete }
 
     /** False when no month in the window has any income or expenses, so the chart has nothing to show. */
     val hasHistory: Boolean get() = months.any { it.hasData && !it.isZeroActivity }
 
-    /** Average over the months that have data (zero-activity months count, missing months do not). */
-    val averageIncome: Money? get() = withData.takeIf { it.isNotEmpty() }?.let { m -> Money(m.sumOf { it.flow.income.minor } / m.size) }
-    val averageExpenses: Money? get() = withData.takeIf { it.isNotEmpty() }?.let { m -> Money(m.sumOf { it.flow.expenses.minor } / m.size) }
-    val monthsWithData: Int get() = withData.size
+    /** Number of complete months the averages are based on. */
+    val completeMonths: Int get() = complete.size
+    val averageIncome: Money? get() = complete.takeIf { it.isNotEmpty() }?.let { m -> Money(m.sumOf { it.flow.income.minor } / m.size) }
+    val averageExpenses: Money? get() = complete.takeIf { it.isNotEmpty() }?.let { m -> Money(m.sumOf { it.flow.expenses.minor } / m.size) }
+    val averageNet: Money? get() = complete.takeIf { it.isNotEmpty() }?.let { m -> Money(m.sumOf { it.flow.net.minor } / m.size) }
+
+    /** Highs and best/worst need at least two complete months, otherwise the "highest" month is the only month. */
+    private val ranked get() = complete.takeIf { it.size >= MIN_RANKED_MONTHS }
+    val highestIncomeMonth: TrendMonth? get() = ranked?.filter { it.flow.income.isPositive }?.maxByOrNull { it.flow.income.minor }
+    val highestExpenseMonth: TrendMonth? get() = ranked?.filter { it.flow.expenses.isPositive }?.maxByOrNull { it.flow.expenses.minor }
+    val bestNetMonth: TrendMonth? get() = ranked?.maxByOrNull { it.flow.net.minor }
+    val worstNetMonth: TrendMonth? get() = ranked?.minByOrNull { it.flow.net.minor }?.takeIf { it.flow.net != bestNetMonth?.flow?.net }
+
+    companion object {
+        const val MIN_RANKED_MONTHS = 2
+    }
 }
+
+/** Shared-vs-personal rule used everywhere: personal only when marked personal and an owner is set. */
+val LedgerEntry.isPersonalSpend: Boolean get() = ownership == Ownership.PERSONAL && personalOwnerUserId != null
 
 object InsightsCalculator {
     private fun netSpend(e: LedgerEntry): Long? = when (e.type) {
@@ -115,7 +152,7 @@ object InsightsCalculator {
             if (e.type == TransactionType.EXPENSE) catCount[e.categoryId] = (catCount[e.categoryId] ?: 0) + 1
             payer[e.paidByUserId] = (payer[e.paidByUserId] ?: 0L) + d
             val owner = e.personalOwnerUserId
-            if (e.ownership == Ownership.PERSONAL && owner != null) personal[owner] = (personal[owner] ?: 0L) + d else shared += d
+            if (e.isPersonalSpend && owner != null) personal[owner] = (personal[owner] ?: 0L) + d else shared += d
         }
 
         val positiveCats = catAmount.filterValues { it > 0 }
@@ -147,6 +184,8 @@ object InsightsCalculator {
     fun compare(current: CashFlowSummary, previous: CashFlowSummary) = PeriodComparison(
         incomeChangePercent = Percent.change(current.income.minor, previous.income.minor),
         expensesChangePercent = Percent.change(current.expenses.minor, previous.expenses.minor),
+        incomeDifference = current.income - previous.income,
+        expensesDifference = current.expenses - previous.expenses,
     )
 
     /** The [count] budget months ending with [endMonth], oldest first. */
@@ -164,7 +203,7 @@ object InsightsCalculator {
             val m = endMonth.minusMonths(back.toLong())
             val p = Period.month(m, startDay, zone)
             val hasData = first != null && p.endEpochMsExclusive > first && p.startEpochMs <= nowEpochMs
-            TrendMonth(m, CashFlowCalculator.summarize(live.filter { p.contains(it.occurredAtEpochMs) }), hasData)
+            TrendMonth(m, CashFlowCalculator.summarize(live.filter { p.contains(it.occurredAtEpochMs) }), hasData, p.contains(nowEpochMs))
         }
         return Trend(months)
     }

@@ -419,6 +419,15 @@
     <string name="reminder_budget_over">ميزانية %1$s تجاوزت الحد</string>
     <string name="reminder_budget_left">المتبقي هذا الشهر: %1$s</string>
     <string name="due_soon">مستحق قريباً</string>
+    <string name="upcoming_commitments">الالتزامات القادمة</string>
+    <string name="bills_this_month">فواتير شهر الميزانية الحالي</string>
+    <string name="still_to_pay">المتبقي للدفع</string>
+    <string name="paid_so_far">المدفوع حتى الآن</string>
+    <string name="bills_paid_count">تم دفع %1$d من %2$d فواتير</string>
+    <string name="bills_overdue_count">متأخرة: %1$d</string>
+    <string name="all_bills_paid">كل فواتير هذا الشهر مدفوعة أو تم تخطيها.</string>
+    <string name="paid_on">مدفوعة · %1$s</string>
+    <string name="skipped_on">تم التخطي · %1$s</string>
     <string name="planning">التخطيط</string>
     <!-- UI/UX pass -->
     <string name="set_date">تحديد التاريخ</string>

@@ -63,6 +63,21 @@ data class PlanningState(
     /** Active rules with an open occurrence on or before [until]. */
     fun dueBy(until: LocalDate): List<RecurringRuleEntity> =
         rules.filter { it.isActive && !LocalDate.parse(it.nextDueDate).isAfter(until) }
+
+    /** Recurring bills (expense rules) for [period], with paid status read from the transactions they posted. */
+    fun bills(snapshot: HouseholdSnapshot, period: com.baytna.domain.time.Period, today: LocalDate): com.baytna.domain.planning.CommitmentsSummary {
+        val bills = rules.filter { it.type == com.baytna.domain.model.TransactionType.EXPENSE && it.deletedAt == null }
+        if (bills.isEmpty()) return com.baytna.domain.planning.CommitmentsSummary(emptyList())
+        val posted = snapshot.active.filter { it.id.startsWith("rec_") }.associate { it.id to it.amountMinor }
+        return com.baytna.domain.planning.Commitments.forPeriod(
+            bills.map {
+                com.baytna.domain.planning.CommitmentRule(
+                    it.id, it.amountMinor, it.frequency, it.interval, LocalDate.parse(it.startDate), LocalDate.parse(it.nextDueDate), it.isActive,
+                )
+            },
+            period, today,
+        ) { id, date -> posted[com.baytna.app.data.repo.recurringTransactionId(id, date)] }
+    }
 }
 
 data class BudgetState(val budget: BudgetEntity, val allocations: List<BudgetAllocationEntity>)

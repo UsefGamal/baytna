@@ -83,6 +83,7 @@ Status: **Done** (built and tested), **Partial**, **Missing**.
 | JSON backup and restore | Done | PR #12; `BackupTest` |
 | Savings goals | Done | PR #6; `PlanningRepositoryTest` |
 | Recurring items and transfers | Done | PRs #6 and #9 |
+| Recurring bills status and Upcoming commitments on Home | Done | This change |
 | CSV import | Done | PR #12 |
 | Signed release APK and AAB | Done | `release.yml`, `docs/RELEASING.md`; v0.1.1 published |
 | Split transactions | Missing | Only mentioned in `docs/PRODUCT_REQUIREMENTS.md` and `docs/TEST_PLAN.md` |

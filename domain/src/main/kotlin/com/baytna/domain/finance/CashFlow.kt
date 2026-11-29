@@ -26,6 +26,15 @@ data class CashFlowSummary(
 }
 
 object CashFlowCalculator {
+    /**
+     * Entries that count toward spendable cash flow: income, expenses and refunds recorded on a savings
+     * account are dropped, because savings money is not for spending. Transfers stay (they never count
+     * as income or expense, but account activity still needs them).
+     */
+    fun spendable(entries: Iterable<LedgerEntry>, savingsAccountIds: Set<String>): List<LedgerEntry> =
+        if (savingsAccountIds.isEmpty()) entries.toList()
+        else entries.filter { it.type == TransactionType.TRANSFER || it.accountId !in savingsAccountIds }
+
     fun summarize(entries: Iterable<LedgerEntry>): CashFlowSummary {
         var income = 0L
         var expenses = 0L

@@ -72,7 +72,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
     val locale = currentLocale()
 
     val spending = remember(snapshot, month, state.settings.monthStartDay) {
-        CashFlowCalculator.spendingByCategory(snapshot.ledgerIn(Period.month(month, state.settings.monthStartDay)))
+        CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(Period.month(month, state.settings.monthStartDay)))
     }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

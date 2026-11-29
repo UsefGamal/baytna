@@ -105,6 +105,13 @@ data class HouseholdSnapshot(
     }
 
     fun ledgerIn(period: Period) = ledger.filter { period.contains(it.occurredAtEpochMs) }
+
+    /** Savings accounts are kept out of income, expense and budget figures (see CashFlowCalculator.spendable). */
+    val savingsAccountIds: Set<String> by lazy { accounts.filter { it.type == AccountType.SAVINGS }.map { it.id }.toSet() }
+    val spendableLedger: List<LedgerEntry> by lazy {
+        com.baytna.domain.finance.CashFlowCalculator.spendable(ledger, savingsAccountIds)
+    }
+    fun spendableLedgerIn(period: Period) = spendableLedger.filter { period.contains(it.occurredAtEpochMs) }
 }
 
 data class AccountSetup(val name: String, val type: AccountType, val openingMinor: Long)

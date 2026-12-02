@@ -261,6 +261,23 @@ class PlanningRepositoryTest {
 
     // ------------------------------------------------------------------ reminders
 
+    @Test fun monthlyRecapComparesTheMonthThatEnded() = runTest {
+        val ids = setup()
+        fun expense(day: LocalDate, minor: Long) = TransactionInput(type = TransactionType.EXPENSE, amount = Money(minor),
+            accountId = ids.cash, destinationAccountId = null, categoryId = ids.groceries, paidByUserId = ids.me,
+            ownership = Ownership.SHARED, personalOwnerUserId = null, occurredAt = noonCairo(day), note = "",
+            originalTransactionId = null, actorUserId = ids.me)
+        repo.saveTransaction(expense(LocalDate.of(2026, 1, 10), 800_00))
+        repo.saveTransaction(expense(LocalDate.of(2026, 2, 10), 1_000_00))
+        val reminders = Reminders(context, repo, SettingsStore(context))
+
+        val recap = reminders.compute(LocalDate.of(2026, 3, 2)).single { it.key.startsWith("recap:") }
+        assertEquals("recap:2026-02", recap.key)
+        assertTrue(recap.text, recap.text.contains("25% more"))
+        // Only offered on the first three days of the new month.
+        assertTrue(reminders.compute(LocalDate.of(2026, 3, 4)).none { it.key.startsWith("recap:") })
+    }
+
     @Test fun remindersCoverDueItemsAndBudgetsNearTheLimit() = runTest {
         val ids = setup()
         val today = LocalDate.now(com.baytna.domain.time.CAIRO)

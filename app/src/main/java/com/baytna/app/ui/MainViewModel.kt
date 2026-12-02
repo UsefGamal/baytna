@@ -177,6 +177,8 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
 
     fun setHideAmounts(hide: Boolean) = viewModelScope.launch { container.settings.setHideAmounts(hide) }
 
+    fun setAppLock(on: Boolean) = viewModelScope.launch { container.settings.setAppLock(on) }
+
     fun setMonthStartDay(day: Int) = launch { this.setMonthStartDay(day) }
 
     fun setMonth(m: YearMonth) {

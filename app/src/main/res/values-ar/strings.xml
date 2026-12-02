@@ -708,4 +708,47 @@
     <string name="reminder_gameya_pay">ادفع %1$s</string>
     <string name="reminder_gameya_turn">%1$s: جاء دورك</string>
     <string name="reminder_gameya_collect">استلم قبضك %1$s</string>
+    <!-- Phase 4: multi-currency and receipts -->
+    <string name="money_format_foreign">%1$s %2$s</string>
+    <string name="cur_usd">دولار</string>
+    <string name="cur_eur">يورو</string>
+    <string name="cur_sar">ريال</string>
+    <string name="cur_gold24">جم ٢٤</string>
+    <string name="cur_gold21">جم ٢١</string>
+    <string name="cur_gold18">جم ١٨</string>
+    <string name="cur_name_egp">جنيه مصري</string>
+    <string name="cur_name_usd">دولار أمريكي</string>
+    <string name="cur_name_eur">يورو</string>
+    <string name="cur_name_sar">ريال سعودي</string>
+    <string name="cur_name_gold24">ذهب عيار ٢٤ (جرام)</string>
+    <string name="cur_name_gold21">ذهب عيار ٢١ (جرام)</string>
+    <string name="cur_name_gold18">ذهب عيار ١٨ (جرام)</string>
+    <string name="approx_value">≈ %1$s</string>
+    <string name="approx_value_at_rate">≈ %1$s بسعر ١ %2$s = %3$s</string>
+    <string name="rate_missing_hint">حدد سعر %1$s من المزيد &gt; أسعار الصرف لتراه بالجنيه.</string>
+    <string name="account_currency">العملة</string>
+    <string name="account_currency_fixed">بعملة %1$s. الحساب يحتفظ بعملته.</string>
+    <string name="rate_for_one">بالجنيه مقابل ١ %1$s</string>
+    <string name="rate_hint">سعر اليوم كما تعرفه. الهاتفان يستخدمان نفس السعر. تغييره لاحقًا لا يغير المعاملات المحفوظة.</string>
+    <string name="err_missing_rate">حدد سعر صرف لهذه العملة أولًا، أو اكتب قيمتها بالجنيه.</string>
+    <string name="worth_in_egp">القيمة بالجنيه</string>
+    <string name="amount_received">المبلغ المستلم</string>
+    <string name="converted_hint">محسوب من سعر الصرف. غيّره لو كان الرقم الفعلي مختلفًا.</string>
+    <string name="rate_needed_hint">لا يوجد سعر صرف بعد: اكتب المبلغ، أو حدد سعرًا من المزيد &gt; أسعار الصرف.</string>
+    <string name="rates_title">أسعار الصرف</string>
+    <string name="rates_intro">يمكن أن تكون الحسابات بالدولار أو اليورو أو الريال أو الذهب. الإجماليات والميزانيات والتحليلات بالجنيه حسب الأسعار التي تحددها هنا. كل معاملة تحتفظ بقيمتها بالجنيه وقت حفظها.</string>
+    <string name="rate_not_set">غير محدد</string>
+    <string name="rate_updated">آخر تحديث %1$s</string>
+    <string name="rate_line">١ %1$s = %2$s</string>
+    <string name="ent_rate">سعر صرف</string>
+    <string name="receipts">الإيصالات</string>
+    <string name="receipt_take">التقاط صورة</string>
+    <string name="receipt_choose">اختيار صورة</string>
+    <string name="receipt_remove">حذف الإيصال</string>
+    <string name="receipt_remove_title">حذف هذا الإيصال؟</string>
+    <string name="receipt_remove_body">ستُحذف الصورة من هذا الهاتف. المعاملة تبقى.</string>
+    <string name="receipt_photo">صورة الإيصال</string>
+    <string name="receipt_phone_only">صور الإيصالات تبقى على هذا الهاتف. لا تتم مزامنتها ولا نسخها احتياطيًا.</string>
+    <string name="receipt_failed">تعذرت قراءة هذه الصورة. جرّب صورة أخرى.</string>
+    <string name="close">إغلاق</string>
 </resources>

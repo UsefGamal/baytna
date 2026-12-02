@@ -146,7 +146,8 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             items(due.take(3), key = { "due_" + it.id }) { r -> DueRow(vm, state, r, today) { confirming = r } }
         }
         item { MonthSelector(month, vm::setMonth, startDay = state.settings.monthStartDay) }
-        item { AccountCards(snapshot, monthLedger) { nav.navigate("accounts") } }
+        // Account cards show each account in its own currency.
+        item { AccountCards(snapshot, snapshot.nativeLedgerIn(period)) { nav.navigate("accounts") } }
         item {
             SectionCard(title = stringResource(R.string.cash_flow_this_month)) {
                 StatLine(stringResource(R.string.income), money(flow.income), finance.income)
@@ -316,6 +317,7 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
     val balance = snapshot.balances[account.id] ?: Money.ZERO
     val activity = remember(account.id, monthLedger) { AccountActivityCalculator.summarize(account.id, monthLedger) }
     val owner = account.ownerUserId?.let { snapshot.membersById[it]?.displayName }
+    val cur = account.currency
     SectionCard {
         Text(account.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
@@ -326,14 +328,15 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.account_balance), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(money(balance), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+        Text(money(balance, currency = cur), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
             color = if (balance.minor < 0) finance.expense else MaterialTheme.colorScheme.onSurface)
+        if (cur != snapshot.household.currency) ForeignValueLine(snapshot, account)
         if (account.type == AccountType.CREDIT_CARD) {
             // A card's balance is negative while money is owed; the limit minus what is owed is what can still be spent.
             val owed = if (balance.isNegative) -balance else Money.ZERO
-            StatLine(stringResource(R.string.card_owed), money(owed), finance.expense)
+            StatLine(stringResource(R.string.card_owed), money(owed, currency = cur), finance.expense)
             account.creditLimitMinor?.let { limit ->
-                StatLine(stringResource(R.string.card_available), money(Money(limit) - owed), MaterialTheme.colorScheme.onSurface)
+                StatLine(stringResource(R.string.card_available), money(Money(limit) - owed, currency = cur), MaterialTheme.colorScheme.onSurface)
             }
             account.paymentDueDay?.let { day ->
                 Text(stringResource(R.string.card_due_day, day), style = MaterialTheme.typography.bodySmall,
@@ -347,15 +350,15 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
         if (activity.count == 0) {
             Text(stringResource(R.string.account_no_activity), style = MaterialTheme.typography.bodyMedium)
         } else {
-            StatLine(stringResource(R.string.account_money_in), money(activity.moneyIn), finance.income)
-            StatLine(stringResource(R.string.account_money_out), money(activity.moneyOut), finance.expense)
+            StatLine(stringResource(R.string.account_money_in), money(activity.moneyIn, currency = cur), finance.income)
+            StatLine(stringResource(R.string.account_money_out), money(activity.moneyOut, currency = cur), finance.expense)
             if (activity.transfersIn.isPositive) {
-                StatLine(stringResource(R.string.account_transfers_in), money(activity.transfersIn), MaterialTheme.colorScheme.onSurface)
+                StatLine(stringResource(R.string.account_transfers_in), money(activity.transfersIn, currency = cur), MaterialTheme.colorScheme.onSurface)
             }
             if (activity.transfersOut.isPositive) {
-                StatLine(stringResource(R.string.account_transfers_out), money(activity.transfersOut), MaterialTheme.colorScheme.onSurface)
+                StatLine(stringResource(R.string.account_transfers_out), money(activity.transfersOut, currency = cur), MaterialTheme.colorScheme.onSurface)
             }
-            StatLine(stringResource(R.string.account_net_change), money(activity.net, signed = true), netColor(activity.net), bold = true)
+            StatLine(stringResource(R.string.account_net_change), money(activity.net, signed = true, currency = cur), netColor(activity.net), bold = true)
         }
     }
 }

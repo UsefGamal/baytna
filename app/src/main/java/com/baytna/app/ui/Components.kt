@@ -213,11 +213,23 @@ fun TransactionRow(tx: TransactionEntity, snapshot: HouseholdSnapshot, showDate:
             TransactionType.EXPENSE -> Money(-tx.amountMinor)
             TransactionType.TRANSFER -> Money(tx.amountMinor)
         }
-        Text(
-            money(sign, signed = tx.type != TransactionType.TRANSFER),
-            color = if (deleted) MaterialTheme.colorScheme.onSurfaceVariant else amountColor(tx.type),
-            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
-        )
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                money(sign, signed = tx.type != TransactionType.TRANSFER, currency = tx.currency),
+                color = if (deleted) MaterialTheme.colorScheme.onSurfaceVariant else amountColor(tx.type),
+                style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+            )
+            // Foreign-currency rows also show what they counted as in EGP, or what reached the other account.
+            val secondary = when {
+                tx.destinationAmountMinor != null && destination != null ->
+                    "→ " + money(Money(tx.destinationAmountMinor), currency = destination.currency)
+                tx.baseAmountMinor != null -> stringResource(R.string.approx_value, money(Money(tx.baseAmountMinor)))
+                else -> null
+            }
+            if (secondary != null) {
+                Text(secondary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
@@ -263,4 +275,5 @@ fun validationRes(e: ValidationError): Int = when (e) {
     ValidationError.INVALID_SPLIT -> R.string.err_invalid_split
     ValidationError.INVALID_GAMEYA -> R.string.err_gameya
     ValidationError.PAYMENT_EXCEEDS_REMAINING -> R.string.err_payment_exceeds
+    ValidationError.MISSING_RATE -> R.string.err_missing_rate
 }

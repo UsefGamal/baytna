@@ -29,19 +29,45 @@ fun currentLocale(): Locale {
 
 object Fmt {
     /** Formats minor units exactly (BigDecimal, no floating point) using the locale's digits and separators. */
-    fun money(context: Context, money: Money, locale: Locale, signed: Boolean = false): String {
+    fun money(context: Context, money: Money, locale: Locale, signed: Boolean = false, currency: String = CurrencyCode.BASE.name): String {
+        val code = CurrencyCode.of(currency) ?: CurrencyCode.BASE
         val nf = NumberFormat.getNumberInstance(locale).apply {
-            minimumFractionDigits = if (money.minor % CurrencyCode.EGP.minorPerMajor == 0L) 0 else 2
-            maximumFractionDigits = 2
+            minimumFractionDigits = if (money.minor % code.minorPerMajor == 0L) 0 else code.minorDigits
+            maximumFractionDigits = code.minorDigits
         }
-        val value = BigDecimal.valueOf(kotlin.math.abs(money.minor), CurrencyCode.EGP.minorDigits)
+        val value = BigDecimal.valueOf(kotlin.math.abs(money.minor), code.minorDigits)
         val number = nf.format(value)
         val sign = when {
             money.minor < 0 -> "−"
             signed && money.minor > 0 -> "+"
             else -> ""
         }
-        return context.getString(R.string.money_format, sign + number)
+        return withCurrency(context, sign + number, currency)
+    }
+
+    /** "1,250 EGP" for EGP; "1,250 USD" or "2.5 g 21K" for other currencies. */
+    fun withCurrency(context: Context, number: String, currency: String): String =
+        if (currency == CurrencyCode.BASE.name || CurrencyCode.of(currency) == null) context.getString(R.string.money_format, number)
+        else context.getString(R.string.money_format_foreign, number, context.getString(currencySymbolRes(currency)))
+
+    fun currencySymbolRes(currency: String): Int = when (CurrencyCode.of(currency)) {
+        CurrencyCode.USD -> R.string.cur_usd
+        CurrencyCode.EUR -> R.string.cur_eur
+        CurrencyCode.SAR -> R.string.cur_sar
+        CurrencyCode.GOLD24 -> R.string.cur_gold24
+        CurrencyCode.GOLD21 -> R.string.cur_gold21
+        CurrencyCode.GOLD18 -> R.string.cur_gold18
+        CurrencyCode.EGP, null -> R.string.currency_symbol
+    }
+
+    fun currencyNameRes(currency: String): Int = when (CurrencyCode.of(currency)) {
+        CurrencyCode.USD -> R.string.cur_name_usd
+        CurrencyCode.EUR -> R.string.cur_name_eur
+        CurrencyCode.SAR -> R.string.cur_name_sar
+        CurrencyCode.GOLD24 -> R.string.cur_name_gold24
+        CurrencyCode.GOLD21 -> R.string.cur_name_gold21
+        CurrencyCode.GOLD18 -> R.string.cur_name_gold18
+        CurrencyCode.EGP, null -> R.string.cur_name_egp
     }
 
     fun monthTitle(month: YearMonth, locale: Locale): String =
@@ -77,9 +103,16 @@ const val HIDDEN_AMOUNT = "••••"
  * a blur would hide the words around them too, and masking works on every Android version.
  */
 @Composable
-fun money(m: Money, signed: Boolean = false): String =
+fun money(m: Money, signed: Boolean = false, currency: String = CurrencyCode.BASE.name): String =
     if (LocalHideAmounts.current) {
-        LocalContext.current.getString(R.string.money_format, HIDDEN_AMOUNT)
+        Fmt.withCurrency(LocalContext.current, HIDDEN_AMOUNT, currency)
     } else {
-        Fmt.money(LocalContext.current, m, currentLocale(), signed)
+        Fmt.money(LocalContext.current, m, currentLocale(), signed, currency)
     }
+
+/** The symbol shown after an amount field for [currency]. */
+@Composable
+fun currencySymbol(currency: String): String = androidx.compose.ui.res.stringResource(Fmt.currencySymbolRes(currency))
+
+@Composable
+fun currencyName(currency: String): String = androidx.compose.ui.res.stringResource(Fmt.currencyNameRes(currency))

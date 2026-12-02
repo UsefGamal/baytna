@@ -31,6 +31,7 @@ class AppContainer(context: Context) {
     val captureHints = PrefsCaptureHints(context)
     val reminders = Reminders(context, repository, settings, debts)
     val backups = Backups(database)
+    val receipts = com.baytna.app.data.repo.ReceiptStore(context, database)
 
     private val firebase = FirebaseCloud.createOrNull(context)
     val sync = SyncManager(context, database, settings, firebase, firebase, appScope, AndroidHouseholdKeys(context))

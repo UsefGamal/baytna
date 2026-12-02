@@ -143,6 +143,13 @@ data class TransactionEntity(
     @ColumnInfo(defaultValue = "''") val splits: String = "",
     /** Free labels, see [com.baytna.domain.model.Tags]. Schema 6. */
     @ColumnInfo(defaultValue = "''") val tags: String = "",
+    /**
+     * Foreign-currency rows: what the amount was worth in EGP when it was entered, so past months keep their
+     * totals when rates change. Null for EGP rows. Schema 8.
+     */
+    val baseAmountMinor: Long? = null,
+    /** Transfers between accounts in different currencies: what reached the destination, in its currency. Schema 8. */
+    val destinationAmountMinor: Long? = null,
 )
 
 @Entity(
@@ -356,6 +363,39 @@ data class GameyaEntity(
     val updatedAt: Long,
     val version: Int = 1,
     val deletedAt: Long? = null,
+)
+
+/**
+ * A rate the household set by hand: [rateMinor] EGP piastres for one unit of [currency] (one dollar, one gram of gold).
+ * One row per currency, synced, so both phones convert alike. Schema 8.
+ */
+@Entity(
+    tableName = "exchange_rates",
+    foreignKeys = [ForeignKey(entity = HouseholdEntity::class, parentColumns = ["id"], childColumns = ["householdId"])],
+    indices = [Index("householdId")],
+)
+data class ExchangeRateEntity(
+    /** The currency code, so each currency has one row per household. */
+    @PrimaryKey val id: String,
+    val householdId: String,
+    val currency: String,
+    val rateMinor: Long,
+    val updatedBy: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val version: Int = 1,
+)
+
+/**
+ * Local-only (never synced or backed up): a receipt photo kept in the app's private storage on this phone.
+ * [fileName] is relative to the receipts folder. Schema 8.
+ */
+@Entity(tableName = "receipts", indices = [Index("transactionId")])
+data class ReceiptEntity(
+    @PrimaryKey val id: String,
+    val transactionId: String,
+    val fileName: String,
+    val createdAt: Long,
 )
 
 enum class DraftStatus { PENDING, CONFIRMED, DISMISSED }

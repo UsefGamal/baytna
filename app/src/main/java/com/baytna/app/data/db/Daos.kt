@@ -48,6 +48,9 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE id = :id")
     suspend fun get(id: String): AccountEntity?
 
+    @Query("SELECT * FROM accounts WHERE householdId = :householdId")
+    suspend fun getAll(householdId: String): List<AccountEntity>
+
     @Insert
     suspend fun insert(account: AccountEntity)
 
@@ -210,6 +213,7 @@ interface SyncDao {
     @Upsert suspend fun upsertDebt(row: DebtEntity)
     @Upsert suspend fun upsertDebtPayment(row: DebtPaymentEntity)
     @Upsert suspend fun upsertGameya(row: GameyaEntity)
+    @Upsert suspend fun upsertRate(row: ExchangeRateEntity)
 
     @Query("SELECT version FROM households WHERE id = :id") suspend fun householdVersion(id: String): Int?
     @Query("SELECT version FROM household_members WHERE id = :id") suspend fun memberVersion(id: String): Int?
@@ -225,6 +229,7 @@ interface SyncDao {
     @Query("SELECT version FROM debts WHERE id = :id") suspend fun debtVersion(id: String): Int?
     @Query("SELECT version FROM debt_payments WHERE id = :id") suspend fun debtPaymentVersion(id: String): Int?
     @Query("SELECT version FROM gameyas WHERE id = :id") suspend fun gameyaVersion(id: String): Int?
+    @Query("SELECT version FROM exchange_rates WHERE id = :id") suspend fun rateVersion(id: String): Int?
 
     @Query("SELECT * FROM households WHERE id = :id") suspend fun household(id: String): HouseholdEntity?
 
@@ -282,6 +287,7 @@ interface BackupDao {
     @Query("SELECT * FROM debts WHERE householdId = :h") suspend fun debts(h: String): List<DebtEntity>
     @Query("SELECT * FROM debt_payments WHERE householdId = :h") suspend fun debtPayments(h: String): List<DebtPaymentEntity>
     @Query("SELECT * FROM gameyas WHERE householdId = :h") suspend fun gameyas(h: String): List<GameyaEntity>
+    @Query("SELECT * FROM exchange_rates WHERE householdId = :h") suspend fun rates(h: String): List<ExchangeRateEntity>
 
     @Query("SELECT id FROM transactions") suspend fun transactionIds(): List<String>
 
@@ -292,6 +298,7 @@ interface BackupDao {
     @Query("DELETE FROM debt_payments") suspend fun wipeDebtPayments()
     @Query("DELETE FROM debts") suspend fun wipeDebts()
     @Query("DELETE FROM gameyas") suspend fun wipeGameyas()
+    @Query("DELETE FROM exchange_rates") suspend fun wipeRates()
     @Query("DELETE FROM activity_logs") suspend fun wipeActivity()
     @Query("DELETE FROM recurring_rules") suspend fun wipeRules()
     @Query("DELETE FROM goal_contributions") suspend fun wipeContributions()
@@ -360,4 +367,25 @@ interface CaptureDao {
     /** Resolved drafts are kept a while for duplicate checks, without their text, then removed. */
     @Query("DELETE FROM capture_drafts WHERE status != 'PENDING' AND createdAt < :before")
     suspend fun pruneResolved(before: Long)
+}
+
+@Dao
+interface CurrencyDao {
+    @Query("SELECT * FROM exchange_rates WHERE householdId = :householdId ORDER BY currency")
+    fun observeRates(householdId: String): Flow<List<ExchangeRateEntity>>
+
+    @Query("SELECT * FROM exchange_rates WHERE householdId = :householdId") suspend fun rateList(householdId: String): List<ExchangeRateEntity>
+    @Query("SELECT * FROM exchange_rates WHERE id = :id") suspend fun getRate(id: String): ExchangeRateEntity?
+    @Insert suspend fun insertRate(row: ExchangeRateEntity)
+    @Update suspend fun updateRate(row: ExchangeRateEntity)
+
+    @Query("SELECT * FROM receipts WHERE transactionId = :transactionId ORDER BY createdAt")
+    fun observeReceipts(transactionId: String): Flow<List<ReceiptEntity>>
+
+    @Query("SELECT * FROM receipts WHERE transactionId = :transactionId") suspend fun receiptsFor(transactionId: String): List<ReceiptEntity>
+    @Query("SELECT * FROM receipts") suspend fun allReceipts(): List<ReceiptEntity>
+    @Query("SELECT DISTINCT transactionId FROM receipts") fun observeTransactionsWithReceipts(): Flow<List<String>>
+    @Query("SELECT * FROM receipts WHERE id = :id") suspend fun getReceipt(id: String): ReceiptEntity?
+    @Insert suspend fun insertReceipt(row: ReceiptEntity)
+    @Query("DELETE FROM receipts WHERE id = :id") suspend fun deleteReceipt(id: String)
 }

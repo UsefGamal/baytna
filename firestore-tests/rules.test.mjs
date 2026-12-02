@@ -267,3 +267,57 @@ describe('invites', () => {
     await assertFails(updateDoc(doc(db('mallory'), 'invites', 'h3'), { revoked: true }));
   });
 });
+
+describe('end-to-end encryption', () => {
+  beforeEach(async () => { await createHousehold(db('alice'), 'alice'); });
+
+  const check = (uid, value = 'e1:Y2hlY2s=') => ({ value, createdBy: uid, createdAt: serverTimestamp() });
+  const keyCheckDoc = (fs) => doc(fs, 'households', HID, 'meta', 'keycheck');
+
+  test('a member sets the key check once; strangers cannot read or set it', async () => {
+    await assertFails(setDoc(keyCheckDoc(db('mallory')), check('mallory')));
+    await assertFails(setDoc(keyCheckDoc(db('alice')), check('alice', 'plain')));
+    await assertSucceeds(setDoc(keyCheckDoc(db('alice')), check('alice')));
+    await assertFails(setDoc(keyCheckDoc(db('alice')), check('alice', 'e1:b3RoZXI=')));
+    await assertSucceeds(getDoc(keyCheckDoc(db('alice'))));
+    await assertFails(getDoc(keyCheckDoc(db('mallory'))));
+    await assertFails(setDoc(doc(db('alice'), 'households', HID, 'meta', 'other'), check('alice')));
+  });
+
+  test('plain payloads are refused once the household is encrypted', async () => {
+    await assertSucceeds(pushOp(db('alice'), 'alice', 'op1'));
+    await assertSucceeds(pushOp(db('alice'), 'alice', 'a1', { type: 'activity', id: 'e1' }));
+    await setDoc(keyCheckDoc(db('alice')), check('alice'));
+    await assertFails(pushOp(db('alice'), 'alice', 'op2', { version: 2 }));
+    await assertSucceeds(pushOp(db('alice'), 'alice', 'op3', { version: 2, payload: 'e1:c2VhbGVk' }));
+    // An old activity entry may be encrypted once, and never edited after that.
+    await assertSucceeds(pushOp(db('alice'), 'alice', 'a2', { type: 'activity', id: 'e1', version: 2, payload: 'e1:c2VhbGVk' }));
+    await assertFails(pushOp(db('alice'), 'alice', 'a3', { type: 'activity', id: 'e1', version: 3, payload: 'e1:b3RoZXI=' }));
+  });
+
+  test('an invite carries a sealed key that is cleared when used or revoked', async () => {
+    await assertFails(setDoc(doc(db('alice'), 'invites', 'k0'), { ...invite('alice'), wrappedKey: 'raw-key' }));
+    await assertSucceeds(setDoc(doc(db('alice'), 'invites', 'k1'), { ...invite('alice'), wrappedKey: 'e1:a2V5' }));
+    await assertSucceeds(getDoc(doc(db('bob'), 'invites', 'k1')));
+    const fs = db('bob');
+    await assertSucceeds(runTransaction(fs, async (tx) => {
+      await tx.get(doc(fs, 'invites', 'k1'));
+      tx.set(doc(fs, 'households', HID, 'memberships', 'bob'), {
+        uid: 'bob', memberId: 'm-partner', role: 'MEMBER', status: 'ACTIVE', inviteId: 'k1', joinedAt: serverTimestamp(),
+      });
+      tx.update(doc(fs, 'invites', 'k1'), { usedBy: 'bob', usedAt: serverTimestamp(), wrappedKey: null });
+      tx.set(doc(fs, 'users', 'bob'), { householdId: HID, memberId: 'm-partner', updatedAt: serverTimestamp() });
+    }));
+    await setDoc(doc(db('alice'), 'invites', 'k2'), { ...invite('alice', { memberId: 'm-third' }), wrappedKey: 'e1:a2V5' });
+    await assertFails(updateDoc(doc(db('alice'), 'invites', 'k2'), { revoked: true, wrappedKey: 'e1:b3RoZXI=' }));
+    await assertSucceeds(updateDoc(doc(db('alice'), 'invites', 'k2'), { revoked: true, wrappedKey: null }));
+  });
+
+  test('a third member can join', async () => {
+    await setDoc(doc(db('alice'), 'invites', 'h1'), invite('alice'));
+    await setDoc(doc(db('alice'), 'invites', 'h3'), invite('alice', { memberId: 'm-third' }));
+    await assertSucceeds(join(db('bob'), 'bob', 'h1'));
+    await assertSucceeds(join(db('carol'), 'carol', 'h3', 'm-third'));
+    await assertSucceeds(pushOp(db('carol'), 'carol', 'op-carol'));
+  });
+});

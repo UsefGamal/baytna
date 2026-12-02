@@ -15,6 +15,8 @@ import com.baytna.app.BaytnaApp
 import com.baytna.app.data.db.BaytnaDatabase
 import com.baytna.app.data.db.SyncOutboxEntity
 import com.baytna.app.data.prefs.SettingsStore
+import com.baytna.domain.crypto.HouseholdCrypto
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,9 +55,14 @@ class SyncManager(
     val auth: CloudAuth?,
     private val backend: CloudBackend?,
     private val scope: CoroutineScope,
+    private val keys: HouseholdKeys,
 ) {
     val isConfigured: Boolean get() = auth != null && backend != null
-    private val engine = backend?.let { SyncEngine(db, it) }
+    /** Everything the engine reads and writes goes through encryption. */
+    private val sealedBackend = backend?.let { EncryptingBackend(it, keys) }
+    private val engine = sealedBackend?.let { SyncEngine(db, it) }
+    /** Households whose key on this phone was checked against the cloud since the app started. */
+    private val verifiedKeys = mutableSetOf<String>()
     private val mutex = Mutex()
 
     private val statusState = MutableStateFlow(SyncStatus())
@@ -121,6 +128,7 @@ class SyncManager(
         return mutex.withLock {
             statusState.value = statusState.value.copy(running = true)
             try {
+                ensureKey(uid, householdId)
                 engine.sync(uid, householdId)
                 settings.setLastSyncAt(System.currentTimeMillis())
                 statusState.value = SyncStatus(running = false, lastError = null)
@@ -172,6 +180,7 @@ class SyncManager(
                 if (others != null) backend.leaveHousehold(uid, link.householdId, erase = !others)
             }
             backend.deleteUserLink(uid)
+            link?.let { keys.remove(it.householdId) }
             settings.setLinkedHousehold(null)
         }
         auth.deleteUser()
@@ -193,7 +202,11 @@ class SyncManager(
             ?: throw CloudException(CloudError.NO_HOUSEHOLD)
         val link = backend.getUserLink(uid)
         when {
-            link == null -> backend.createHousehold(uid, household.id, memberId)
+            link == null -> {
+                backend.createHousehold(uid, household.id, memberId)
+                // A new cloud household has nothing unencrypted to re-upload.
+                keys.setMigrated(household.id)
+            }
             link.householdId != household.id -> throw CloudException(CloudError.OTHER_HOUSEHOLD)
         }
         settings.setLinkedHousehold(household.id)
@@ -204,7 +217,16 @@ class SyncManager(
     /** Joins with an invite code. Anything already on this phone is replaced by the shared household. */
     suspend fun join(code: String) {
         val normalized = InviteCodes.normalize(code) ?: throw CloudException(CloudError.INVALID_CODE)
-        val link = requireBackend().joinWithInvite(requireUid(), InviteCodes.hash(normalized))
+        val backend = requireBackend()
+        val hash = InviteCodes.hash(normalized)
+        // The household key travels inside the invite, sealed with a key only the code can rebuild.
+        val key = backend.getInvite(hash)?.wrappedKey
+            ?.let { runCatching { HouseholdCrypto.unwrapFromInvite(it, normalized) }.getOrNull() }
+        val link = backend.joinWithInvite(requireUid(), hash)
+        if (key != null) {
+            keys.put(link.householdId, key)
+            keys.setMigrated(link.householdId)
+        }
         download(link)
     }
 
@@ -217,6 +239,10 @@ class SyncManager(
     private suspend fun download(link: UserLink) {
         val engine = engine ?: throw CloudException(CloudError.NOT_CONFIGURED)
         mutex.withLock {
+            // Check before anything on this phone is replaced.
+            if (keys.get(link.householdId) == null && requireBackend().getKeyCheck(link.householdId) != null) {
+                throw CloudException(CloudError.KEY_NEEDED)
+            }
             settings.setLinkedHousehold(null)
             engine.downloadHousehold(link.householdId)
             settings.setCurrentMember(link.memberId)
@@ -235,10 +261,97 @@ class SyncManager(
         backend.listInvites(householdId)
             .filter { it.memberId == memberId && it.usedBy == null && !it.revoked }
             .forEach { backend.revokeInvite(it.tokenHash) }
+        val key = mutex.withLock {
+            ensureKey(uid, householdId)
+            keys.get(householdId) ?: throw CloudException(CloudError.KEY_NEEDED)
+        }
         val code = InviteCodes.generate()
+        val normalized = InviteCodes.normalize(code)!!
         val expires = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(InviteCodes.VALID_DAYS)
-        backend.createInvite(uid, RemoteInvite(InviteCodes.hash(InviteCodes.normalize(code)!!), householdId, memberId, expires, false, null))
+        backend.createInvite(
+            uid,
+            RemoteInvite(InviteCodes.hash(normalized), householdId, memberId, expires, false, null, HouseholdCrypto.wrapForInvite(key, normalized)),
+        )
         return code
+    }
+
+    // ------------------------------------------------------------------ encryption
+
+    /**
+     * Makes sure this phone holds the household's key. A household that is not encrypted yet gets a new key here
+     * (the first member's phone to update does this), and its existing cloud rows are re-uploaded encrypted.
+     * Throws KEY_NEEDED when the household is encrypted and this phone needs the recovery key.
+     */
+    private suspend fun ensureKey(uid: String, householdId: String) {
+        val backend = requireBackend()
+        val engine = engine ?: return
+        val stored = keys.get(householdId)
+        if (stored == null || householdId !in verifiedKeys) {
+            val check = backend.getKeyCheck(householdId)
+            when {
+                check == null -> {
+                    engine.requireMember(uid, householdId)
+                    // Saved before the check is created, so a crash in between cannot lose the only copy.
+                    val key = stored ?: HouseholdCrypto.newKey().also { keys.put(householdId, it) }
+                    if (!backend.createKeyCheck(uid, householdId, HouseholdCrypto.keyCheck(key, householdId))) {
+                        // Another member's phone encrypted the household a moment earlier.
+                        if (stored == null) keys.remove(householdId)
+                        return ensureKey(uid, householdId)
+                    }
+                }
+                stored == null -> throw CloudException(CloudError.KEY_NEEDED)
+                !HouseholdCrypto.verifyKeyCheck(stored, householdId, check) -> {
+                    keys.remove(householdId)
+                    throw CloudException(CloudError.KEY_NEEDED)
+                }
+            }
+            verifiedKeys += householdId
+        }
+        if (!keys.isMigrated(householdId)) {
+            engine.push(uid, householdId)
+            reencryptLegacy(uid, householdId)
+            keys.setMigrated(householdId)
+        }
+    }
+
+    /** Re-uploads, encrypted, every cloud row still stored in plain text from before encryption. One-time. */
+    private suspend fun reencryptLegacy(uid: String, householdId: String) {
+        val raw = requireBackend()
+        val sealed = sealedBackend ?: return
+        for (r in raw.pullSince(householdId, null)) {
+            if (HouseholdCrypto.isSealed(r.payload)) continue
+            val op = SyncOutboxEntity(
+                UUID.randomUUID().toString(), householdId, r.type, r.id,
+                if (r.deleted) SyncOutboxEntity.OP_DELETE else SyncOutboxEntity.OP_UPDATE,
+                r.payload, r.version, System.currentTimeMillis(),
+            )
+            // A conflict means someone changed the row since; their write is already encrypted.
+            sealed.push(uid, op, r.payload)
+        }
+    }
+
+    /** The household's recovery key, for showing to the member (null without a synced household or key). */
+    suspend fun recoveryKey(): String? {
+        val householdId = settings.settings.first().linkedHouseholdId ?: return null
+        return keys.get(householdId)?.let { HouseholdCrypto.formatRecoveryKey(HouseholdCrypto.toRecoveryKey(it)) }
+    }
+
+    /** Unlocks this phone with the recovery key shown on another member's phone (or written down). */
+    suspend fun unlock(recoveryKey: String) {
+        val backend = requireBackend()
+        val householdId = settings.settings.first().linkedHouseholdId
+            ?: cloudLink()?.householdId
+            ?: throw CloudException(CloudError.NO_HOUSEHOLD)
+        val key = HouseholdCrypto.fromRecoveryKey(recoveryKey) ?: throw CloudException(CloudError.WRONG_KEY)
+        val check = backend.getKeyCheck(householdId) ?: throw CloudException(CloudError.WRONG_KEY)
+        if (!HouseholdCrypto.verifyKeyCheck(key, householdId, check)) throw CloudException(CloudError.WRONG_KEY)
+        mutex.withLock {
+            keys.put(householdId, key)
+            keys.setMigrated(householdId)
+            verifiedKeys += householdId
+        }
+        statusState.value = statusState.value.copy(lastError = null)
+        if (settings.settings.first().linkedHouseholdId != null) runSync() else cloudLink()?.let { download(it) }
     }
 
     suspend fun openInvites(): List<RemoteInvite> {

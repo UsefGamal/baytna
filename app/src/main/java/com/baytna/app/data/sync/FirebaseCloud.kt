@@ -37,7 +37,10 @@ import java.util.Date
  *   households/{hid}/memberships/{uid}            -> {uid, memberId, role, status, inviteId, joinedAt}
  *   households/{hid}/entities/{type_id}           -> {type, id, householdId, version, deleted, payload, updatedBy, serverUpdatedAt, lastOpId}
  *   households/{hid}/ops/{operationId}            -> {entityKey, by, at}   (processed operations, for idempotency)
- *   invites/{sha256(code)}                        -> {householdId, memberId, createdBy, createdAt, expiresAt, revoked, usedBy, usedAt}
+ *   households/{hid}/meta/keycheck                -> {value, createdBy, createdAt}   (present once the household is encrypted)
+ *   invites/{sha256(code)}                        -> {householdId, memberId, createdBy, createdAt, expiresAt, revoked, usedBy, usedAt, wrappedKey}
+ *
+ * Entity payloads are sealed by [EncryptingBackend] before they get here.
  */
 class FirebaseCloud private constructor(
     private val auth: FirebaseAuth,
@@ -151,28 +154,54 @@ class FirebaseCloud private constructor(
             mapOf(
                 "householdId" to invite.householdId, "memberId" to invite.memberId, "createdBy" to uid,
                 "createdAt" to FieldValue.serverTimestamp(), "expiresAt" to Timestamp(Date(invite.expiresAtMs)),
-                "revoked" to false, "usedBy" to null, "usedAt" to null,
+                "revoked" to false, "usedBy" to null, "usedAt" to null, "wrappedKey" to invite.wrappedKey,
             ),
         ).await()
         Unit
     }
 
     override suspend fun listInvites(householdId: String): List<RemoteInvite> = firestoreCall {
-        fs.collection("invites").whereEqualTo("householdId", householdId).get(Source.SERVER).await().documents.mapNotNull { d ->
-            RemoteInvite(
-                tokenHash = d.id,
-                householdId = d.getString("householdId") ?: return@mapNotNull null,
-                memberId = d.getString("memberId") ?: return@mapNotNull null,
-                expiresAtMs = d.getTimestamp("expiresAt")?.toDate()?.time ?: 0L,
-                revoked = d.getBoolean("revoked") ?: false,
-                usedBy = d.getString("usedBy"),
-            )
-        }
+        fs.collection("invites").whereEqualTo("householdId", householdId).get(Source.SERVER).await().documents.mapNotNull(::toInvite)
+    }
+
+    override suspend fun getInvite(tokenHash: String): RemoteInvite? = firestoreCall {
+        toInvite(invite(tokenHash).get(Source.SERVER).await())
+    }
+
+    private fun toInvite(d: DocumentSnapshot): RemoteInvite? {
+        if (!d.exists()) return null
+        return RemoteInvite(
+            tokenHash = d.id,
+            householdId = d.getString("householdId") ?: return null,
+            memberId = d.getString("memberId") ?: return null,
+            expiresAtMs = d.getTimestamp("expiresAt")?.toDate()?.time ?: 0L,
+            revoked = d.getBoolean("revoked") ?: false,
+            usedBy = d.getString("usedBy"),
+            wrappedKey = d.getString("wrappedKey"),
+        )
     }
 
     override suspend fun revokeInvite(tokenHash: String) = firestoreCall {
-        invite(tokenHash).update("revoked", true).await()
+        invite(tokenHash).update(mapOf("revoked" to true, "wrappedKey" to null)).await()
         Unit
+    }
+
+    private fun keyCheck(householdId: String) = household(householdId).collection("meta").document("keycheck")
+
+    override suspend fun getKeyCheck(householdId: String): String? = firestoreCall {
+        keyCheck(householdId).get(Source.SERVER).await().getString("value")
+    }
+
+    override suspend fun createKeyCheck(uid: String, householdId: String, check: String): Boolean = firestoreCall {
+        val ref = keyCheck(householdId)
+        fs.runTransaction(Transaction.Function<Boolean> { tx ->
+            if (tx.get(ref).exists()) {
+                false
+            } else {
+                tx.set(ref, mapOf("value" to check, "createdBy" to uid, "createdAt" to FieldValue.serverTimestamp()))
+                true
+            }
+        }).await()
     }
 
     private sealed interface JoinOutcome {
@@ -195,7 +224,7 @@ class FirebaseCloud private constructor(
                     expires <= System.currentTimeMillis() -> JoinOutcome.Refused(CloudError.INVITE_EXPIRED)
                     else -> {
                         tx.set(household(hid).collection("memberships").document(uid), membership(uid, mid, "MEMBER", tokenHash))
-                        tx.update(ref, mapOf("usedBy" to uid, "usedAt" to FieldValue.serverTimestamp()))
+                        tx.update(ref, mapOf("usedBy" to uid, "usedAt" to FieldValue.serverTimestamp(), "wrappedKey" to null))
                         tx.set(userDoc(uid), userLink(hid, mid))
                         JoinOutcome.Joined(UserLink(hid, mid))
                     }
@@ -225,6 +254,7 @@ class FirebaseCloud private constructor(
             // Children first: the rules check membership and the household document on every delete.
             deleteAll(hh.collection("entities"))
             deleteAll(hh.collection("ops"))
+            deleteAll(hh.collection("meta"))
             val invites = fs.collection("invites").whereEqualTo("householdId", householdId).get(Source.SERVER).await().documents
             invites.chunked(DELETE_BATCH).forEach { page -> fs.batch().apply { page.forEach { delete(it.reference) } }.commit().await() }
             hh.delete().await()

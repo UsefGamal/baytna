@@ -82,6 +82,8 @@ fun CloudScreen(
     val memberships by vm.memberships.collectAsStateWithLifecycle()
     val invites by vm.invites.collectAsStateWithLifecycle()
     val fresh by vm.freshInvite.collectAsStateWithLifecycle()
+    val needsKey by vm.needsKey.collectAsStateWithLifecycle()
+    val recoveryKey by vm.recoveryKey.collectAsStateWithLifecycle()
 
     LaunchedEffect(vm) { vm.errors.collect { Toast.makeText(context, cloudErrorText(context, it), Toast.LENGTH_LONG).show() } }
     LaunchedEffect(vm) { vm.info.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() } }
@@ -117,6 +119,9 @@ fun CloudScreen(
                     }
                 }
             }
+            if (needsKey || status.lastError == CloudError.KEY_NEEDED) {
+                item { UnlockCard(busy, vm::unlock) }
+            }
             if (linked) {
                 item {
                     SectionCard(title = stringResource(R.string.sync_status)) {
@@ -131,6 +136,7 @@ fun CloudScreen(
                         }
                     }
                 }
+                item { EncryptionCard(recoveryKey, vm::showRecoveryKey, vm::hideRecoveryKey) }
                 item {
                     SectionCard(title = stringResource(R.string.invite_title)) {
                         Text(stringResource(R.string.invite_body), style = MaterialTheme.typography.bodySmall,
@@ -254,6 +260,44 @@ private fun JoinCard(busy: Boolean, onJoin: (String) -> Unit) {
     }
 }
 
+/** Shown when the household is encrypted and this phone does not have the key yet. */
+@Composable
+private fun UnlockCard(busy: Boolean, onUnlock: (String) -> Unit) {
+    var key by rememberSaveable { mutableStateOf("") }
+    SectionCard(title = stringResource(R.string.unlock_title)) {
+        Text(stringResource(R.string.unlock_body), style = MaterialTheme.typography.bodyMedium)
+        OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.recovery_key)) },
+            singleLine = true, textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii))
+        Button(onClick = { onUnlock(key) }, enabled = key.isNotBlank() && !busy) { Text(stringResource(R.string.unlock)) }
+    }
+}
+
+/** Explains the end-to-end encryption and shows the recovery key on request. */
+@Composable
+private fun EncryptionCard(recoveryKey: String?, onShow: () -> Unit, onHide: () -> Unit) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    SectionCard(title = stringResource(R.string.encryption_title)) {
+        Text(stringResource(R.string.encryption_body), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (recoveryKey == null) {
+            OutlinedButton(onClick = onShow) { Text(stringResource(R.string.show_recovery_key)) }
+        } else {
+            Text(recoveryKey, style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace))
+            Text(stringResource(R.string.recovery_key_warning), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    clipboard.setText(AnnotatedString(recoveryKey))
+                    Toast.makeText(context, R.string.copied, Toast.LENGTH_SHORT).show()
+                }) { Text(stringResource(R.string.copy)) }
+                TextButton(onClick = onHide) { Text(stringResource(R.string.hide_recovery_key)) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun FreshCode(name: String, code: String) {
     val context = LocalContext.current
@@ -335,6 +379,8 @@ fun cloudErrorText(context: android.content.Context, e: CloudError): String = co
         CloudError.INVITE_EXPIRED -> R.string.err_invite_expired
         CloudError.INVITE_USED -> R.string.err_invite_used
         CloudError.INVITE_REVOKED -> R.string.err_invite_revoked
+        CloudError.KEY_NEEDED -> R.string.err_key_needed
+        CloudError.WRONG_KEY -> R.string.err_wrong_key
         CloudError.UNKNOWN -> R.string.err_cloud_unknown
     },
 )

@@ -5,6 +5,7 @@ import com.baytna.app.data.backup.Backups
 import com.baytna.app.data.db.BaytnaDatabase
 import com.baytna.app.data.prefs.SettingsStore
 import com.baytna.app.data.repo.BaytnaRepository
+import com.baytna.app.data.sync.AndroidHouseholdKeys
 import com.baytna.app.data.sync.FirebaseCloud
 import com.baytna.app.data.sync.SyncManager
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +27,7 @@ class AppContainer(context: Context) {
     val backups = Backups(database)
 
     private val firebase = FirebaseCloud.createOrNull(context)
-    val sync = SyncManager(context, database, settings, firebase, firebase, appScope)
+    val sync = SyncManager(context, database, settings, firebase, firebase, appScope, AndroidHouseholdKeys(context))
 
     /** Month selected on Home/Transactions/Budgets/Insights, shared across tabs. */
     val selectedMonth = MutableStateFlow(YearMonth.now(CAIRO))

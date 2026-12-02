@@ -11,7 +11,10 @@ data class UserLink(val householdId: String, val memberId: String)
 
 data class RemoteMembership(val uid: String, val memberId: String, val role: String, val status: String)
 
-/** An invitation. Only the SHA-256 hash of the code is stored in the cloud; the code itself is shown once. */
+/**
+ * An invitation. Only the SHA-256 hash of the code is stored in the cloud; the code itself is shown once.
+ * [wrappedKey] is the household's encryption key sealed with a key derived from the code (cleared once used).
+ */
 data class RemoteInvite(
     val tokenHash: String,
     val householdId: String,
@@ -19,6 +22,7 @@ data class RemoteInvite(
     val expiresAtMs: Long,
     val revoked: Boolean,
     val usedBy: String?,
+    val wrappedKey: String? = null,
 )
 
 /** One synced row as stored in the cloud: an envelope with a version and the row's JSON payload. */
@@ -42,7 +46,12 @@ sealed interface PushResult {
 
 enum class CloudError {
     NOT_CONFIGURED, NOT_SIGNED_IN, NETWORK, INVALID_CREDENTIALS, EMAIL_IN_USE, WEAK_PASSWORD, INVALID_EMAIL, TOO_MANY_REQUESTS,
-    NO_HOUSEHOLD, OTHER_HOUSEHOLD, NOT_MEMBER, INVALID_CODE, INVITE_NOT_FOUND, INVITE_EXPIRED, INVITE_USED, INVITE_REVOKED, UNKNOWN,
+    NO_HOUSEHOLD, OTHER_HOUSEHOLD, NOT_MEMBER, INVALID_CODE, INVITE_NOT_FOUND, INVITE_EXPIRED, INVITE_USED, INVITE_REVOKED,
+    /** The household is end-to-end encrypted and this phone does not have its key yet. */
+    KEY_NEEDED,
+    /** The recovery key or code given does not open this household. */
+    WRONG_KEY,
+    UNKNOWN,
 }
 
 class CloudException(val error: CloudError, cause: Throwable? = null) : Exception(error.name, cause)
@@ -74,6 +83,15 @@ interface CloudBackend {
     suspend fun createInvite(uid: String, invite: RemoteInvite)
     suspend fun listInvites(householdId: String): List<RemoteInvite>
     suspend fun revokeInvite(tokenHash: String)
+
+    /** Reads one invite by the hash of its code (anyone signed in who knows the code can). */
+    suspend fun getInvite(tokenHash: String): RemoteInvite?
+
+    /** The household's sealed key check, or null while the household is not encrypted yet. */
+    suspend fun getKeyCheck(householdId: String): String?
+
+    /** Stores the key check once. Returns false if another member already set one. */
+    suspend fun createKeyCheck(uid: String, householdId: String, check: String): Boolean
 
     /** Consumes the invite atomically and adds [uid] as a member. Throws [CloudException] with an INVITE_* error. */
     suspend fun joinWithInvite(uid: String, tokenHash: String): UserLink

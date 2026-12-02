@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Play Store build only: SMS capture of bank and wallet alerts. Asked for only when the user turns it on. -->
+<!-- Play Store build only: SMS and notification capture of bank and wallet alerts, both opt-in. Play Protect blocks
+     sideloaded apps that declare either, so the sideload build has neither and keeps share/paste capture. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
@@ -7,6 +8,16 @@
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <application>
+        <service
+            android:name=".capture.CaptureListener"
+            android:exported="false"
+            android:label="@string/capture_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".capture.SmsCaptureReceiver"
             android:exported="true"

@@ -15,10 +15,14 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** The app's color palette. Evergreen is the default; Nile is the deep-blue alternative. */
+enum class AppPalette { EVERGREEN, NILE }
+
 data class Settings(
     /** Which household member is using this phone. Set from the cloud membership once the phone is linked. */
     val currentMemberId: String? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val palette: AppPalette = AppPalette.EVERGREEN,
     /** The household this phone syncs with the cloud, once sync is turned on or the phone joined one. */
     val linkedHouseholdId: String? = null,
     val lastSyncAt: Long? = null,
@@ -41,6 +45,7 @@ private val Context.dataStore by preferencesDataStore(name = "baytna_settings")
 class SettingsStore(private val context: Context) {
     private val memberKey = stringPreferencesKey("current_member_id")
     private val themeKey = stringPreferencesKey("theme_mode")
+    private val paletteKey = stringPreferencesKey("palette")
     private val linkedKey = stringPreferencesKey("linked_household_id")
     private val lastSyncKey = longPreferencesKey("last_sync_at")
     private val remindersKey = booleanPreferencesKey("reminders_enabled")
@@ -54,6 +59,7 @@ class SettingsStore(private val context: Context) {
         Settings(
             currentMemberId = p[memberKey],
             themeMode = p[themeKey]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+            palette = p[paletteKey]?.let { runCatching { AppPalette.valueOf(it) }.getOrNull() } ?: AppPalette.EVERGREEN,
             linkedHouseholdId = p[linkedKey],
             lastSyncAt = p[lastSyncKey],
             remindersEnabled = p[remindersKey] ?: false,
@@ -76,6 +82,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.dataStore.edit { it[themeKey] = mode.name }
+    }
+
+    suspend fun setPalette(palette: AppPalette) {
+        context.dataStore.edit { it[paletteKey] = palette.name }
     }
 
     suspend fun setLinkedHousehold(id: String?) {

@@ -62,7 +62,7 @@ class MainActivity : AppCompatActivity() {
                 // Keep balances out of the recent-apps preview while the lock is on.
                 if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!s.appLock)
             }
-            BaytnaTheme(darkTheme = dark) {
+            BaytnaTheme(darkTheme = dark, palette = s.palette) {
                 when {
                     // Settings not read yet: show nothing, so nothing flashes before the lock.
                     settings == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))

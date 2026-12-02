@@ -184,6 +184,9 @@
     <string name="theme_system">حسب النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
+    <string name="color_theme">ألوان التطبيق</string>
+    <string name="palette_evergreen">أخضر</string>
+    <string name="palette_nile">أزرق النيل</string>
     <string name="add_account">إضافة حساب</string>
     <string name="edit_account">تعديل الحساب</string>
     <string name="edit">تعديل</string>

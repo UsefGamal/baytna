@@ -184,6 +184,9 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="color_theme">Color theme</string>
+    <string name="palette_evergreen">Evergreen</string>
+    <string name="palette_nile">Nile blue</string>
     <string name="add_account">Add account</string>
     <string name="edit_account">Edit account</string>
     <string name="edit">Edit</string>

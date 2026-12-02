@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.navigation.NavController
 import com.baytna.app.R
+import com.baytna.app.data.prefs.AppPalette
 import com.baytna.app.data.prefs.ThemeMode
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.MainViewModel
@@ -171,6 +172,12 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     FilterChip(mode == ThemeMode.SYSTEM, { vm.setTheme(ThemeMode.SYSTEM) }, label = { Text(stringResource(R.string.theme_system)) })
                     FilterChip(mode == ThemeMode.LIGHT, { vm.setTheme(ThemeMode.LIGHT) }, label = { Text(stringResource(R.string.theme_light)) })
                     FilterChip(mode == ThemeMode.DARK, { vm.setTheme(ThemeMode.DARK) }, label = { Text(stringResource(R.string.theme_dark)) })
+                }
+                Text(stringResource(R.string.color_theme), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val palette = state.settings.palette
+                ChipRow {
+                    FilterChip(palette == AppPalette.EVERGREEN, { vm.setPalette(AppPalette.EVERGREEN) }, label = { Text(stringResource(R.string.palette_evergreen)) })
+                    FilterChip(palette == AppPalette.NILE, { vm.setPalette(AppPalette.NILE) }, label = { Text(stringResource(R.string.palette_nile)) })
                 }
             }
         }

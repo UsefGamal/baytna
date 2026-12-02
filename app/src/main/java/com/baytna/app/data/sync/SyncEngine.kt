@@ -178,6 +178,7 @@ class SyncEngine(
                 Records.DEBT -> dao.upsertDebt(Records.debt(j))
                 Records.DEBT_PAYMENT -> dao.upsertDebtPayment(Records.debtPayment(j))
                 Records.GAMEYA -> dao.upsertGameya(Records.gameya(j))
+                Records.RATE -> dao.upsertRate(Records.rate(j))
                 else -> return Outcome.SKIPPED
             }
             Outcome.APPLIED

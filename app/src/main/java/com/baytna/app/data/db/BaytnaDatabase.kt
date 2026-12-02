@@ -24,8 +24,10 @@ import androidx.room.RoomDatabase
         DebtPaymentEntity::class,
         GameyaEntity::class,
         CaptureDraftEntity::class,
+        ExchangeRateEntity::class,
+        ReceiptEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class BaytnaDatabase : RoomDatabase() {
@@ -41,6 +43,7 @@ abstract class BaytnaDatabase : RoomDatabase() {
     abstract fun backupDao(): BackupDao
     abstract fun debtDao(): DebtDao
     abstract fun captureDao(): CaptureDao
+    abstract fun currencyDao(): CurrencyDao
 
     companion object {
         const val NAME = "baytna.db"

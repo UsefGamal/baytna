@@ -232,6 +232,7 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
     fun setCurrentMember(id: String) = viewModelScope.launch { container.settings.setCurrentMember(id) }
 
     fun setTheme(mode: com.baytna.app.data.prefs.ThemeMode) = viewModelScope.launch { container.settings.setThemeMode(mode) }
+    fun setPalette(palette: com.baytna.app.data.prefs.AppPalette) = viewModelScope.launch { container.settings.setPalette(palette) }
 }
 
 private const val STEP_SHARED_MONTH_START = "shared_month_start"

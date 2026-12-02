@@ -74,11 +74,14 @@ import com.baytna.app.ui.resolvedColor
 import com.baytna.app.ui.theme.CategoryPalette
 import com.baytna.app.ui.displayName
 import com.baytna.app.ui.money
+import com.baytna.app.ui.currencyName
+import com.baytna.app.ui.currencySymbol
 import com.baytna.domain.model.AccountType
 import com.baytna.domain.model.CategoryType
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
 import com.baytna.domain.money.MoneyParser
+import com.baytna.domain.money.CurrencyCode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,7 +133,17 @@ fun AccountsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                             if (!a.isActive) stringResource(R.string.archived) else null,
                         ).joinToString(" · "))
                     },
-                    trailingContent = { Text(money(snapshot.balances[a.id] ?: Money.ZERO), fontWeight = FontWeight.SemiBold) },
+                    trailingContent = {
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(money(snapshot.balances[a.id] ?: Money.ZERO, currency = a.currency), fontWeight = FontWeight.SemiBold)
+                            if (a.currency != snapshot.household.currency) {
+                                snapshot.balanceInBase(a.id)?.let {
+                                    Text(stringResource(R.string.approx_value, money(it)), style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    },
                     modifier = Modifier.clickable { nav.navigate(Routes.account(a.id)) },
                 )
             }
@@ -153,9 +166,10 @@ fun AccountDetailScreen(vm: MainViewModel, state: AppState.Ready, accountId: Str
         LazyColumn {
             item {
                 SectionCard(Modifier.padding(16.dp), title = stringResource(R.string.balance)) {
-                    Text(money(snapshot.balances[accountId] ?: Money.ZERO), style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.opening_balance_value, money(Money(account.openingBalanceMinor))),
+                    Text(money(snapshot.balances[accountId] ?: Money.ZERO, currency = account.currency),
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    if (account.currency != snapshot.household.currency) ForeignValueLine(snapshot, account)
+                    Text(stringResource(R.string.opening_balance_value, money(Money(account.openingBalanceMinor), currency = account.currency)),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -175,6 +189,17 @@ fun AccountDetailScreen(vm: MainViewModel, state: AppState.Ready, accountId: Str
     if (editing) AccountDialog(vm, state, account, onDismiss = { editing = false })
 }
 
+/** "≈ 48,500 EGP at 1 USD = 48.50 EGP", or a prompt to set the rate when there is none. */
+@Composable
+fun ForeignValueLine(snapshot: com.baytna.app.data.repo.HouseholdSnapshot, account: AccountEntity) {
+    val base = snapshot.balanceInBase(account.id)
+    val rate = snapshot.rates.rate(account.currency)
+    val text = if (base != null && rate != null) {
+        stringResource(R.string.approx_value_at_rate, money(base), currencySymbol(account.currency), money(Money(rate)))
+    } else stringResource(R.string.rate_missing_hint, currencyName(account.currency))
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
 @Composable
 private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: AccountEntity?, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
@@ -189,6 +214,16 @@ private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: Ac
     val dueDayValue = dueDay.toIntOrNull()?.takeIf { it in 1..28 }
     val isCard = type == AccountType.CREDIT_CARD
     val cardOk = !isCard || ((limit.isBlank() || limitMinor != null) && (dueDay.isBlank() || dueDayValue != null))
+    // Currency is chosen once, when the account is created; foreign accounts need the household's rate.
+    val base = state.snapshot.household.currency
+    var currency by remember { mutableStateOf(existing?.currency ?: base) }
+    val foreign = currency != base
+    var rate by remember(currency) {
+        mutableStateOf(state.snapshot.rates.rate(currency)?.takeIf { foreign }?.let { MoneyParser.toEditable(Money(it)) } ?: "")
+    }
+    val rateMinor = MoneyParser.parse(rate)?.minor?.takeIf { it > 0 }
+    val rateOk = !foreign || rateMinor != null
+    val symbol = currencySymbol(currency)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (existing == null) R.string.add_account else R.string.edit_account)) },
@@ -198,17 +233,35 @@ private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: Ac
                 FlowChips {
                     AccountType.entries.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(accountTypeLabel(t)) }) }
                 }
+                if (existing == null) {
+                    Text(stringResource(R.string.account_currency), style = MaterialTheme.typography.labelLarge)
+                    FlowChips {
+                        CurrencyCode.entries.forEach { c ->
+                            FilterChip(currency == c.name, { currency = c.name }, label = { Text(currencyName(c.name)) })
+                        }
+                    }
+                } else if (foreign) {
+                    Text(stringResource(R.string.account_currency_fixed, currencyName(currency)), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (foreign) {
+                    OutlinedTextField(rate, { rate = it }, singleLine = true, isError = rate.isNotBlank() && rateMinor == null,
+                        label = { Text(stringResource(R.string.rate_for_one, symbol)) },
+                        supportingText = { Text(stringResource(R.string.rate_hint)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        suffix = { Text(stringResource(R.string.currency_symbol)) })
+                }
                 OutlinedTextField(opening, { opening = it }, singleLine = true, isError = openingMinor == null,
                     label = { Text(stringResource(R.string.opening_balance)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    suffix = { Text(stringResource(R.string.currency_symbol)) })
+                    suffix = { Text(symbol) })
                 if (isCard) {
                     Text(stringResource(R.string.credit_card_opening_hint), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(limit, { limit = it }, singleLine = true, isError = limit.isNotBlank() && limitMinor == null,
                         label = { Text(stringResource(R.string.credit_limit)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        suffix = { Text(stringResource(R.string.currency_symbol)) })
+                        suffix = { Text(symbol) })
                     OutlinedTextField(dueDay, { dueDay = it.filter(Char::isDigit).take(2) }, singleLine = true,
                         isError = dueDay.isNotBlank() && dueDayValue == null,
                         label = { Text(stringResource(R.string.payment_due_day)) },
@@ -224,11 +277,13 @@ private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: Ac
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank() && openingMinor != null && cardOk, onClick = {
+            TextButton(enabled = name.isNotBlank() && openingMinor != null && cardOk && rateOk, onClick = {
                 onDismiss()
                 vm.launch {
-                    saveAccount(state.snapshot.household.id, existing?.id, existing?.version, name, type, openingMinor ?: 0L, shared, ownerId,
-                        creditLimitMinor = limitMinor, paymentDueDay = dueDayValue)
+                    val h = state.snapshot.household.id
+                    if (foreign && rateMinor != null) setExchangeRate(h, currency, rateMinor)
+                    saveAccount(h, existing?.id, existing?.version, name, type, openingMinor ?: 0L, shared, ownerId,
+                        creditLimitMinor = limitMinor, paymentDueDay = dueDayValue, currency = currency)
                 }
             }) { Text(stringResource(R.string.save)) }
         },

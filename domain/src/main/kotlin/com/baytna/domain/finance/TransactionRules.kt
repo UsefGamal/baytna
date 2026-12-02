@@ -37,6 +37,8 @@ enum class ValidationError {
     INVALID_GAMEYA,
     /** A repayment cannot be more than what is still owed. */
     PAYMENT_EXCEEDS_REMAINING,
+    /** A foreign-currency amount needs the household's rate for that currency (or its EGP value typed in). */
+    MISSING_RATE,
 }
 
 /** A command to create or update a transaction, before persistence. */

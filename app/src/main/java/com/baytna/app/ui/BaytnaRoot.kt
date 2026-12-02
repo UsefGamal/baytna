@@ -63,6 +63,7 @@ import com.baytna.app.R
 import com.baytna.app.ui.screens.CapturedScreen
 import com.baytna.app.ui.screens.DebtDetailScreen
 import com.baytna.app.ui.screens.DebtsScreen
+import com.baytna.app.ui.screens.RatesScreen
 import com.baytna.app.ui.screens.GameyaDetailScreen
 import com.baytna.app.ui.screens.GameyasScreen
 import com.baytna.app.ui.screens.AccountDetailScreen
@@ -296,6 +297,7 @@ private fun MainScaffold(
             composable("recurring") { RecurringScreen(vm, state, nav) }
             composable("captured") { CapturedScreen(vm, state, nav) }
             composable("debts") { DebtsScreen(vm, state, nav) }
+            composable("rates") { RatesScreen(vm, state, nav) }
             composable("debt/{id}") { entry -> DebtDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
             composable("gameyas") { GameyasScreen(vm, state, nav) }
             composable("gameya/{id}") { entry -> GameyaDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }

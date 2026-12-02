@@ -20,11 +20,22 @@ value class Money(val minor: Long) : Comparable<Money> {
 
 fun Iterable<Money>.sum(): Money = fold(Money.ZERO) { acc, m -> acc + m }
 
-/** ISO 4217 currency with its minor-unit exponent. */
-enum class CurrencyCode(val minorDigits: Int) {
-    EGP(2);
+/**
+ * Currencies an account can hold, with their minor-unit exponent. EGP is the household's base currency; the others
+ * are shown in EGP using rates the household sets itself (see [Fx]). Gold is held in grams with two decimals, by
+ * karat, because 24K and 21K are priced differently in Egypt.
+ */
+enum class CurrencyCode(val minorDigits: Int, val isGold: Boolean = false) {
+    EGP(2), USD(2), EUR(2), SAR(2), GOLD24(2, isGold = true), GOLD21(2, isGold = true), GOLD18(2, isGold = true);
 
     val minorPerMajor: Long get() = pow10(minorDigits)
+
+    companion object {
+        val BASE = EGP
+
+        /** Unknown codes (for example from a newer app version) are null rather than an error. */
+        fun of(code: String?): CurrencyCode? = entries.firstOrNull { it.name == code }
+    }
 }
 
 internal fun pow10(n: Int): Long {

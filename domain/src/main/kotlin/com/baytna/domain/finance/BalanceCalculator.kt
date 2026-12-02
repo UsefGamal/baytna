@@ -21,7 +21,7 @@ object BalanceCalculator {
                     if (e.accountId == accountId) minor = Math.subtractExact(minor, amt)
                 TransactionType.TRANSFER -> {
                     if (e.accountId == accountId) minor = Math.subtractExact(minor, amt)
-                    if (e.destinationAccountId == accountId) minor = Math.addExact(minor, amt)
+                    if (e.destinationAccountId == accountId) minor = Math.addExact(minor, (e.destinationAmount ?: e.amount).minor)
                 }
             }
         }

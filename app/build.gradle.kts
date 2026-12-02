@@ -60,6 +60,15 @@ android {
         }
     }
 
+    // Two builds of the same app. "sideload" (CI debug APK and the GitHub Release APK) leaves out the SMS
+    // permissions, which Play Protect blocks outside the Play Store; it captures alerts from notifications and
+    // share/paste. "play" (the Play Store bundle) adds SMS capture, which needs Play's SMS permissions declaration.
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("sideload") { dimension = "distribution"; isDefault = true }
+        create("play") { dimension = "distribution" }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

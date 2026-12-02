@@ -96,6 +96,7 @@ fun CapturedScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         tick++
         onPauseOrDispose { }
     }
+    val smsSupported = remember { Capture.smsSupported(context) }
     val smsOn = remember(tick) { Capture.hasSmsPermission(context) }
     val listenerOn = remember(tick) { Capture.hasNotificationAccess(context) }
     var pasted by remember { mutableStateOf("") }
@@ -115,7 +116,7 @@ fun CapturedScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 SectionCard(title = stringResource(R.string.capture_sources)) {
-                    SourceRow(stringResource(R.string.capture_sms), stringResource(R.string.capture_sms_hint), smsOn) {
+                    if (smsSupported) SourceRow(stringResource(R.string.capture_sms), stringResource(R.string.capture_sms_hint), smsOn) {
                         if (smsOn) scan() else smsLauncher.launch(arrayOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS))
                     }
                     SourceRow(stringResource(R.string.capture_notifications), stringResource(R.string.capture_notifications_hint), listenerOn) {

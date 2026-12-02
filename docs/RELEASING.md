@@ -1,7 +1,7 @@
 # Releasing Baytna
 
 Releases are built and signed on GitHub Actions (`.github/workflows/release.yml`) and published as a
-GitHub Release with a signed APK (to install directly) and AAB (to upload to Google Play).
+GitHub Release with a signed APK (to install directly; the `sideload` build, without SMS permissions) and AAB (to upload to Google Play; the `play` build, with SMS capture).
 
 ## One-time setup
 

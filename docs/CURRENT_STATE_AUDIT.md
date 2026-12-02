@@ -12,7 +12,7 @@ README was stale and is fixed in the same change as this file.
 |---|---|---|
 | `firestore-tests` (`npm ci && npm test`, Firestore emulator) | cloud session | 23 of 23 pass |
 | `./gradlew :domain:test` | cloud session | not run: Maven Central returned HTTP 429 and `dl.google.com` is blocked by the session proxy |
-| `:domain:test`, `:app:testDebugUnitTest`, `:app:assembleDebug` | GitHub Actions (`.github/workflows/android.yml`) | run on every push and pull request; see the PR checks |
+| `:domain:test`, `:app:testSideloadDebugUnitTest`, `:app:assembleSideloadDebug` | GitHub Actions (`.github/workflows/android.yml`) | run on every push and pull request; see the PR checks |
 
 Test counts in the tree: domain 53 (`domain/src/test/kotlin/com/baytna/domain/`), app 49 Robolectric
 tests (`app/src/test/java/com/baytna/app/data/`), rules 23 (`firestore-tests/rules.test.mjs`).

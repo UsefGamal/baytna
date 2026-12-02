@@ -32,6 +32,13 @@ object Capture {
     const val CHANNEL = "capture"
     private const val NOTIFICATION_ID = 7301
 
+    /** False in the sideload build, which leaves the SMS permissions out of its manifest (see app/build.gradle.kts). */
+    fun smsSupported(context: Context): Boolean = runCatching {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+            .requestedPermissions.orEmpty().contains(Manifest.permission.RECEIVE_SMS)
+    }.getOrDefault(false)
+
     fun hasSmsPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED
 

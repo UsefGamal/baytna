@@ -40,16 +40,18 @@ jobs:
         run: ./gradlew :domain:test --stacktrace
 
       - name: App unit tests (Room repository via Robolectric)
-        run: ./gradlew :app:testDebugUnitTest --stacktrace
+        run: ./gradlew :app:testSideloadDebugUnitTest --stacktrace
 
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      # The sideload build has no SMS permissions, so Play Protect lets it install. The Play build is compiled too,
+      # to keep its SMS manifest and code building.
+      - name: Build debug APKs
+        run: ./gradlew :app:assembleSideloadDebug :app:assemblePlayDebug --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: baytna-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/sideload/debug/*.apk
           if-no-files-found: error
 
       - name: Upload test reports

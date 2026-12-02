@@ -61,8 +61,8 @@ android {
     }
 
     // Two builds of the same app. "sideload" (CI debug APK and the GitHub Release APK) leaves out the SMS
-    // permissions, which Play Protect blocks outside the Play Store; it captures alerts from notifications and
-    // share/paste. "play" (the Play Store bundle) adds SMS capture, which needs Play's SMS permissions declaration.
+    // permissions and the notification listener, which Play Protect blocks outside the Play Store; it captures
+    // alerts by share/paste only. "play" (the Play Store bundle) adds both from src/play/AndroidManifest.xml.
     flavorDimensions += "distribution"
     productFlavors {
         create("sideload") { dimension = "distribution"; isDefault = true }

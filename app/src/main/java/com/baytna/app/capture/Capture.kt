@@ -45,6 +45,11 @@ object Capture {
     fun canReadSms(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
 
+    /** False in the sideload build, which leaves the notification listener out of its manifest. */
+    fun notificationCaptureSupported(context: Context): Boolean = runCatching {
+        context.packageManager.getServiceInfo(ComponentName(context, CaptureListener::class.java), 0)
+    }.isSuccess
+
     fun hasNotificationAccess(context: Context): Boolean {
         val enabled = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners") ?: return false
         val me = ComponentName(context, CaptureListener::class.java)

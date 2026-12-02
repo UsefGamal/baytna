@@ -35,7 +35,7 @@
     <string name="tour_accounts_title">Accounts and credit cards</string>
     <string name="tour_accounts_body">More &gt; Accounts holds cash, bank, wallet, savings and credit card accounts. Savings accounts stay out of spending figures. A credit card shows its limit and available credit; enter what you owe as a negative opening balance.</string>
     <string name="tour_fx_title">Other currencies and gold</string>
-    <string name="tour_fx_body">An account can be in EGP, USD, EUR, SAR or gold grams. Set exchange rates for the household; each foreign transaction keeps its EGP value from the day you saved it, so past months never shift.</string>
+    <string name="tour_fx_body">An account can be in EGP, USD, EUR, SAR or gold grams. Set exchange rates for the household in More &gt; Exchange rates; each foreign transaction keeps its EGP value from the day you saved it, so past months never shift.</string>
     <string name="tour_recurring_title">Recurring bills and installments</string>
     <string name="tour_recurring_body">More &gt; Recurring adds rent, salary, bills or a monthly transfer to savings. Set a number of payments for installment plans and Baytna counts them down.</string>
     <string name="tour_goals_title">Savings goals</string>
@@ -53,7 +53,9 @@
     <string name="tour_data_title">Backup and import</string>
     <string name="tour_data_body">More &gt; Backup and data saves a backup file, restores one, imports transactions from CSV, or deletes your data.</string>
     <string name="tour_settings_title">Settings</string>
-    <string name="tour_settings_body">At the bottom of More: the day your budget month starts (say the 25th if your salary comes then), App lock with fingerprint or screen lock, daily reminders, light or dark theme and English or Arabic.</string>
+    <string name="tour_settings_body">At the bottom of More: the day your budget month starts (say the 25th if your salary comes then), App lock with fingerprint or screen lock, daily reminders and English or Arabic.</string>
+    <string name="tour_theme_title">Appearance and color theme</string>
+    <string name="tour_theme_body">More &gt; Appearance switches between System, Light and Dark, and between the Evergreen and Nile blue color themes.</string>
     <string name="tour_widget_title">Quick-add widget</string>
     <string name="tour_widget_body">Long-press your home screen, choose Widgets and add Baytna quick add. One tap opens a new expense or income.</string>
     <string name="tour_end_title">You are all set</string>

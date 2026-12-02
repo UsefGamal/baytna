@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Settings
@@ -81,7 +82,7 @@ val tourSteps: List<TourStep> = listOf(
     TourStep(Icons.Filled.Insights, R.string.tour_insights_title, R.string.tour_insights_body, "insights"),
     TourStep(Icons.Filled.Assessment, R.string.tour_reports_title, R.string.tour_reports_body, "reports"),
     TourStep(Icons.Filled.AccountBalanceWallet, R.string.tour_accounts_title, R.string.tour_accounts_body, "accounts"),
-    TourStep(Icons.Filled.CurrencyExchange, R.string.tour_fx_title, R.string.tour_fx_body, "accounts"),
+    TourStep(Icons.Filled.CurrencyExchange, R.string.tour_fx_title, R.string.tour_fx_body, "rates"),
     TourStep(Icons.Filled.Autorenew, R.string.tour_recurring_title, R.string.tour_recurring_body, "recurring"),
     TourStep(Icons.Filled.Savings, R.string.tour_goals_title, R.string.tour_goals_body, "savings"),
     TourStep(Icons.Filled.Handshake, R.string.tour_debts_title, R.string.tour_debts_body, "debts"),
@@ -91,6 +92,7 @@ val tourSteps: List<TourStep> = listOf(
     TourStep(Icons.Filled.Cloud, R.string.tour_cloud_title, R.string.tour_cloud_body, "cloud"),
     TourStep(Icons.Filled.Backup, R.string.tour_data_title, R.string.tour_data_body, "data"),
     TourStep(Icons.Filled.Settings, R.string.tour_settings_title, R.string.tour_settings_body, "more"),
+    TourStep(Icons.Filled.Palette, R.string.tour_theme_title, R.string.tour_theme_body, "more"),
     TourStep(Icons.Filled.Widgets, R.string.tour_widget_title, R.string.tour_widget_body),
     TourStep(Icons.Filled.CheckCircle, R.string.tour_end_title, R.string.tour_end_body),
 )

@@ -21,6 +21,8 @@ Data is encrypted in transit. Google processes it as our service provider under 
 
 If you turn it on, Baytna reads SMS messages and app notifications from CIB, NBE, Banque Misr, QNB, InstaPay and Vodafone Cash to suggest transactions. Messages from other senders and notifications from other apps are ignored and not stored. A matching alert is kept only on your phone, as a draft, until you confirm or dismiss it; its text is then erased. The alert text is never uploaded. Only a transaction you confirm is saved, and with sync on it is uploaded encrypted like any other entry. You can turn this off at any time by removing Baytna's SMS permission or notification access in Android settings.
 
+Receipt photos you attach to a transaction are kept only on your phone, in Baytna's private storage. They are never uploaded, synced to other members or included in backups, and they are deleted when you remove them or uninstall the app. Baytna does not ask for camera permission: photos are taken with your camera app.
+
 ## Notifications
 
 Reminders are optional and are worked out on your phone. No push server is involved.

@@ -4,6 +4,7 @@ import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.ActivityEntity
 import com.baytna.app.data.db.DebtEntity
 import com.baytna.app.data.db.DebtPaymentEntity
+import com.baytna.app.data.db.ExchangeRateEntity
 import com.baytna.app.data.db.GameyaEntity
 import com.baytna.app.data.db.GoalContributionEntity
 import com.baytna.app.data.db.RecurringRuleEntity
@@ -58,6 +59,7 @@ internal object Payloads {
         "originalTransactionId" to t.originalTransactionId, "createdBy" to t.createdBy,
         "createdAt" to t.createdAt, "updatedAt" to t.updatedAt, "version" to t.version, "deletedAt" to t.deletedAt,
         "splits" to t.splits, "tags" to t.tags,
+        "baseAmountMinor" to t.baseAmountMinor, "destinationAmountMinor" to t.destinationAmountMinor,
     )
 
     fun of(b: BudgetEntity) = obj(
@@ -120,5 +122,10 @@ internal object Payloads {
         "startDate" to g.startDate, "paidRounds" to g.paidRounds, "payoutReceived" to g.payoutReceived,
         "ownerUserId" to g.ownerUserId, "note" to g.note, "createdAt" to g.createdAt, "updatedAt" to g.updatedAt,
         "version" to g.version, "deletedAt" to g.deletedAt,
+    )
+
+    fun of(r: ExchangeRateEntity) = obj(
+        "id" to r.id, "householdId" to r.householdId, "currency" to r.currency, "rateMinor" to r.rateMinor,
+        "updatedBy" to r.updatedBy, "createdAt" to r.createdAt, "updatedAt" to r.updatedAt, "version" to r.version,
     )
 }

@@ -131,4 +131,35 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+/**
+ * Schema 8 (Phase 4): multi-currency and receipts in one step. Transactions get their EGP value at entry time and,
+ * for transfers between currencies, the amount that reached the destination; household exchange rates (synced);
+ * receipt photos kept on this phone only.
+ */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        fun add(table: String, column: String, definition: String) {
+            val exists = db.query("PRAGMA table_info(`$table`)").use { c ->
+                val nameIndex = c.getColumnIndex("name")
+                generateSequence { if (c.moveToNext()) c.getString(nameIndex) else null }.any { it == column }
+            }
+            if (!exists) db.execSQL("ALTER TABLE `$table` ADD COLUMN `$column` $definition")
+        }
+        add("transactions", "baseAmountMinor", "INTEGER")
+        add("transactions", "destinationAmountMinor", "INTEGER")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `exchange_rates` (`id` TEXT NOT NULL, `householdId` TEXT NOT NULL, `currency` TEXT NOT NULL, " +
+                "`rateMinor` INTEGER NOT NULL, `updatedBy` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                "`version` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+                "FOREIGN KEY(`householdId`) REFERENCES `households`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_exchange_rates_householdId` ON `exchange_rates` (`householdId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `receipts` (`id` TEXT NOT NULL, `transactionId` TEXT NOT NULL, `fileName` TEXT NOT NULL, " +
+                "`createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_receipts_transactionId` ON `receipts` (`transactionId`)")
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)

@@ -54,10 +54,15 @@ import org.json.JSONObject
 import java.time.YearMonth
 import java.util.UUID
 
+/**
+ * The transaction in its account's own currency, for balances and refund checks. A transfer between currencies
+ * carries what reached the destination in [LedgerEntry.destinationAmount].
+ */
 fun TransactionEntity.toLedger() = LedgerEntry(
     id = id,
     type = type,
     amount = Money(amountMinor),
+    destinationAmount = destinationAmountMinor?.let(::Money),
     accountId = accountId,
     destinationAccountId = destinationAccountId,
     categoryId = categoryId,
@@ -80,6 +85,28 @@ fun TransactionEntity.toLedgerEntries(): List<LedgerEntry> {
     return lines.map { whole.copy(amount = it.amount, categoryId = it.categoryId) }
 }
 
+/** EGP value of the row: its value when entered for foreign currencies, the amount itself for EGP. */
+val TransactionEntity.baseMinor: Long get() = baseAmountMinor ?: amountMinor
+
+/**
+ * The same rows in EGP, for every household figure (income, spending, budgets, insights, goals). Foreign-currency
+ * rows use their EGP value from when they were entered, so past months do not move when rates change. Split shares
+ * are scaled to the EGP value, with any rounding left on the last share.
+ */
+fun TransactionEntity.toBaseLedgerEntries(): List<LedgerEntry> {
+    val native = toLedgerEntries().map { it.copy(destinationAmount = null) }
+    if (baseAmountMinor == null || baseAmountMinor == amountMinor) return native
+    if (native.size == 1) return listOf(native[0].copy(amount = Money(baseAmountMinor)))
+    var left = baseAmountMinor
+    return native.mapIndexed { i, e ->
+        val share = if (i == native.lastIndex) left else
+            java.math.BigDecimal.valueOf(e.amount.minor).multiply(java.math.BigDecimal.valueOf(baseAmountMinor))
+                .divide(java.math.BigDecimal.valueOf(amountMinor), 0, java.math.RoundingMode.HALF_EVEN).toLong()
+        left -= share
+        e.copy(amount = Money(share))
+    }
+}
+
 fun BudgetAllocationEntity.toAllocation() = Allocation(
     id = id,
     type = allocationType,
@@ -97,25 +124,41 @@ data class HouseholdSnapshot(
     val categories: List<CategoryEntity>,
     /** All transactions, including soft-deleted ones, newest first. */
     val transactions: List<TransactionEntity>,
+    /** The household's own exchange rates, by currency code (EGP piastres per unit). */
+    val rateRows: List<com.baytna.app.data.db.ExchangeRateEntity> = emptyList(),
 ) {
     val active: List<TransactionEntity> by lazy { transactions.filter { it.deletedAt == null } }
-    val ledger: List<LedgerEntry> by lazy { active.flatMap { it.toLedgerEntries() } }
+    /** Household figures, all in EGP (see [toBaseLedgerEntries]). */
+    val ledger: List<LedgerEntry> by lazy { active.flatMap { it.toBaseLedgerEntries() } }
+    /** Each account's own currency, for balances and account cards. */
+    val nativeLedger: List<LedgerEntry> by lazy { active.flatMap { it.toLedgerEntries() } }
+    val rates: com.baytna.domain.money.Rates by lazy { com.baytna.domain.money.Rates(rateRows.associate { it.currency to it.rateMinor }) }
+    val hasForeignAccounts: Boolean by lazy { accounts.any { it.currency != household.currency } }
     val accountsById by lazy { accounts.associateBy { it.id } }
     val categoriesById by lazy { categories.associateBy { it.id } }
     val membersById by lazy { members.associateBy { it.id } }
 
+    /** Each account's balance in its own currency. */
     val balances: Map<String, Money> by lazy {
         com.baytna.domain.finance.BalanceCalculator.balances(
-            accounts.associate { it.id to Money(it.openingBalanceMinor) }, ledger,
+            accounts.associate { it.id to Money(it.openingBalanceMinor) }, nativeLedger,
         )
     }
 
-    /** Household balance across active accounts. */
+    /** An account's balance in EGP at the household's current rate; null when the rate is not set. */
+    fun balanceInBase(accountId: String): Money? {
+        val a = accountsById[accountId] ?: return null
+        val native = balances[accountId] ?: Money.ZERO
+        return rates.toBase(native.minor, a.currency)?.let(::Money)
+    }
+
+    /** Household balance across active accounts, in EGP (accounts without a rate are left out). */
     val totalBalance: Money by lazy {
-        Money(accounts.filter { it.isActive }.sumOf { balances[it.id]?.minor ?: 0L })
+        Money(accounts.filter { it.isActive }.sumOf { balanceInBase(it.id)?.minor ?: 0L })
     }
 
     fun ledgerIn(period: Period) = ledger.filter { period.contains(it.occurredAtEpochMs) }
+    fun nativeLedgerIn(period: Period) = nativeLedger.filter { period.contains(it.occurredAtEpochMs) }
 
     /** Savings accounts are kept out of income, expense and budget figures (see CashFlowCalculator.spendable). */
     val savingsAccountIds: Set<String> by lazy { accounts.filter { it.type == AccountType.SAVINGS }.map { it.id }.toSet() }
@@ -155,6 +198,10 @@ data class TransactionInput(
     /** Category shares of an expense or income; empty = one category. The first line's category becomes [categoryId]. */
     val splits: List<com.baytna.domain.model.SplitLine> = emptyList(),
     val tags: List<String> = emptyList(),
+    /** Foreign-currency accounts: the EGP value the user confirmed. Null = convert at the household's current rate. */
+    val baseAmount: Money? = null,
+    /** Transfers between currencies: what reached the destination. Null = convert at the household's current rates. */
+    val destinationAmount: Money? = null,
 )
 
 data class RecurringInput(
@@ -214,7 +261,8 @@ class BaytnaRepository(
             accounts.observeAccounts(h.id),
             categories.observeCategories(h.id),
             transactions.observeAll(h.id),
-        ) { m, a, c, t -> HouseholdSnapshot(h, m, a, c, t) }
+            db.currencyDao().observeRates(h.id),
+        ) { m, a, c, t, r -> HouseholdSnapshot(h, m, a, c, t, r) }
     }
 
     fun observeMonthlyBudget(householdId: String, month: YearMonth): Flow<BudgetEntity?> =
@@ -344,14 +392,17 @@ class BaytnaRepository(
         ownerUserId: String?,
         creditLimitMinor: Long? = null,
         paymentDueDay: Int? = null,
+        /** Only used for a new account: an account keeps its currency for life, so its history stays consistent. */
+        currency: String = CurrencyCode.EGP.name,
     ): String = db.withTransaction {
         if (name.isBlank()) throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+        if (CurrencyCode.of(currency) == null) throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
         val t = now()
         val isCard = type == AccountType.CREDIT_CARD
         val limit = creditLimitMinor?.takeIf { isCard && it > 0 }
         val dueDay = paymentDueDay?.takeIf { isCard }?.coerceIn(1, 28)
         if (id == null) {
-            val a = AccountEntity(newId(), householdId, name.trim(), type, CurrencyCode.EGP.name, openingMinor,
+            val a = AccountEntity(newId(), householdId, name.trim(), type, currency, openingMinor,
                 if (isShared) null else ownerUserId, isShared, true, t, t, creditLimitMinor = limit, paymentDueDay = dueDay)
             accounts.insert(a)
             enqueue(householdId, "account", a.id, SyncOutboxEntity.OP_CREATE, Payloads.of(a), null)
@@ -365,6 +416,29 @@ class BaytnaRepository(
             accounts.update(u)
             enqueue(householdId, "account", id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), a.version)
             id
+        }
+    }
+
+    /**
+     * Sets the household's rate for [currency]: [rateMinor] EGP piastres for one unit (one dollar, one gram).
+     * Only changes how balances are shown in EGP from now on; saved transactions keep their EGP value.
+     */
+    suspend fun setExchangeRate(householdId: String, currency: String, rateMinor: Long) = db.withTransaction {
+        if (CurrencyCode.of(currency) == null || currency == CurrencyCode.EGP.name || rateMinor <= 0) {
+            throw ValidationException(listOf(ValidationError.AMOUNT_NOT_POSITIVE))
+        }
+        val dao = db.currencyDao()
+        val t = now()
+        val actor = runCatching { actor() }.getOrNull()
+        val existing = dao.getRate(currency)
+        if (existing == null) {
+            val r = com.baytna.app.data.db.ExchangeRateEntity(currency, householdId, currency, rateMinor, actor, t, t)
+            dao.insertRate(r)
+            enqueue(householdId, "exchange_rate", r.id, SyncOutboxEntity.OP_CREATE, Payloads.of(r), null)
+        } else if (existing.rateMinor != rateMinor) {
+            val u = existing.copy(rateMinor = rateMinor, updatedBy = actor, updatedAt = t, version = existing.version + 1)
+            dao.updateRate(u)
+            enqueue(householdId, "exchange_rate", u.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), existing.version)
         }
     }
 
@@ -512,6 +586,16 @@ class BaytnaRepository(
                 errors += ValidationError.HAS_ACTIVE_REFUNDS
             }
         }
+        // Multi-currency: the row is in its account's currency, with its EGP value (and, for transfers between
+        // currencies, what reached the destination) fixed when it is saved.
+        val rates = com.baytna.domain.money.Rates(db.currencyDao().rateList(household.id).associate { it.currency to it.rateMinor })
+        val currency = account?.currency ?: household.currency
+        val baseMinor: Long? = if (currency == household.currency) null else
+            input.baseAmount?.minor?.takeIf { it > 0 } ?: rates.toBase(input.amount.minor, currency)
+        if (currency != household.currency && baseMinor == null) errors += ValidationError.MISSING_RATE
+        val destinationMinor: Long? = if (destination == null || destination.currency == currency) null else
+            input.destinationAmount?.minor?.takeIf { it > 0 } ?: rates.convert(input.amount.minor, currency, destination.currency)
+        if (destination != null && destination.currency != currency && destinationMinor == null) errors += ValidationError.MISSING_RATE
         if (errors.isNotEmpty()) throw ValidationException(errors.distinct())
 
         val t = now()
@@ -525,7 +609,7 @@ class BaytnaRepository(
                 categoryId = categoryId,
                 type = input.type,
                 amountMinor = input.amount.minor,
-                currency = household.currency,
+                currency = currency,
                 paidByUserId = input.paidByUserId,
                 ownership = ownership,
                 personalOwnerUserId = personalOwner,
@@ -538,6 +622,8 @@ class BaytnaRepository(
                 updatedAt = t,
                 splits = splitsText,
                 tags = tagsText,
+                baseAmountMinor = baseMinor,
+                destinationAmountMinor = destinationMinor,
             )
             transactions.insert(row)
             enqueue(household.id, "transaction", id, SyncOutboxEntity.OP_CREATE, Payloads.of(row), null)
@@ -549,6 +635,7 @@ class BaytnaRepository(
                 categoryId = categoryId,
                 type = input.type,
                 amountMinor = input.amount.minor,
+                currency = currency,
                 paidByUserId = input.paidByUserId,
                 ownership = ownership,
                 personalOwnerUserId = personalOwner,
@@ -561,6 +648,8 @@ class BaytnaRepository(
                 syncState = SyncState.PENDING,
                 splits = splitsText,
                 tags = tagsText,
+                baseAmountMinor = baseMinor,
+                destinationAmountMinor = destinationMinor,
             )
             transactions.update(row)
             enqueue(household.id, "transaction", row.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(row), existing.version)
@@ -633,8 +722,14 @@ class BaytnaRepository(
             val prevAllocations = budgets.getAllocations(previous.id)
             val rollovers: Map<String, Money> = if (previous.rolloverEnabled) {
                 val prevPeriod = Period.month(month.minusMonths(1), startDay)
+                // Same figures as the Budgets screen: EGP values, with Savings accounts left out.
+                val savingsIds = accounts.getAll(householdId).filter { it.type == AccountType.SAVINGS }.map { it.id }.toSet()
                 val spending = CashFlowCalculator.spendingByCategory(
-                    transactions.getAll(householdId).filter { it.deletedAt == null && prevPeriod.contains(it.occurredAt) }.flatMap { it.toLedgerEntries() },
+                    CashFlowCalculator.spendable(
+                        transactions.getAll(householdId).filter { it.deletedAt == null && prevPeriod.contains(it.occurredAt) }
+                            .flatMap { it.toBaseLedgerEntries() },
+                        savingsIds,
+                    ),
                 )
                 BudgetMath.report(Money(previous.planningIncomeMinor), prevAllocations.map { it.toAllocation() }, spending)
                     .lines.associate { it.allocation.id to BudgetMath.rolloverFrom(it, true) }

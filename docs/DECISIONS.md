@@ -69,3 +69,14 @@
 | Debts | `debts` and `debt_payments` (schema 7), synced and encrypted like goals. People outside the household, lent or borrowed, optional due date with reminders (two days before, then weekly while late). Repayments cannot exceed what is owed. No effect on account balances. | Lending is not spending. |
 | Gam'eya | `gameyas` (schema 7): payment per round, number of people (= rounds), our turn, monthly or weekly, paid rounds and payout received kept on the row. Reminders for unpaid rounds due and for our turn. No effect on account balances. | Keeps the record simple and in one synced row. |
 
+
+# Decisions for Phase 4 (multi-currency, receipts, rollover)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Currencies | An account holds one currency for life: EGP, USD, EUR, SAR, or gold 24K/21K/18K in grams (two decimals). Its transactions, balance and opening balance are in that currency. EGP stays the household's base. | Gold and dollar savings are common in Egyptian households; changing an account's currency would rewrite its history. |
+| Rates | The household types its own rates (`exchange_rates`, schema 8, one synced and encrypted row per currency): EGP piastres for one unit. More > Exchange rates, or the account editor. A foreign account needs a rate before it is created. | No rate service on the free plan, and the market and bank rates differ anyway. |
+| EGP value of a transaction | Foreign-currency rows store `baseAmountMinor`, their EGP value when saved (from the rate, or typed by the user), and every household figure (cash flow, budgets, insights, reports, goals) uses it. Transfers between currencies store `destinationAmountMinor`, what reached the other account. Changing a rate only changes how balances are shown in EGP. | Past months must not move when a rate changes. |
+| Balances | Account cards and lists show the native balance and "≈ EGP" at the current rate. Accounts are never summed on Home (see PR #14); the EGP total exists only for internal use. | Keeps the never-sum rule. |
+| Receipts | Photos are taken with the camera app or picked from the gallery, shrunk to 1600 px JPEG, and kept in the app's private storage (`receipts`, local-only table, schema 8). Not synced, not in backups, not uploaded; Android backup stays off. | Free plan has no Storage bucket; receipts are personal. |
+| Rollover | Already in place before Phase 4. Its carried amounts now use EGP values and leave Savings accounts out, like the Budgets screen. | The rollover must match the numbers shown. |

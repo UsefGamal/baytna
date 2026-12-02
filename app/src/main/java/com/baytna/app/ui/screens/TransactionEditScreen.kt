@@ -70,6 +70,8 @@ import com.baytna.app.ui.Routes
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
 import com.baytna.app.ui.money
+import com.baytna.app.ui.currencySymbol
+import androidx.compose.runtime.collectAsState
 import com.baytna.app.ui.typeLabel
 import com.baytna.domain.finance.TransactionRules
 import androidx.compose.ui.Alignment
@@ -160,6 +162,34 @@ fun TransactionEditScreen(
     LaunchedEffect(Unit) { if (editId == null && draft == null) runCatching { amountFocus.requestFocus() } }
 
     val parsedAmount = MoneyParser.parse(amountText)
+
+    // Multi-currency: the amount is in the account's currency. A foreign amount also records its EGP value (and a
+    // transfer between currencies what reached the other account), worked out from the household's rates unless typed.
+    val baseCurrency = snapshot.household.currency
+    val currency = snapshot.accountsById[accountId]?.currency ?: baseCurrency
+    val destinationCurrency = destinationId?.let { snapshot.accountsById[it]?.currency }
+    val foreign = currency != baseCurrency
+    val crossTransfer = type == TransactionType.TRANSFER && destinationCurrency != null && destinationCurrency != currency
+    var baseText by rememberSaveable { mutableStateOf(template?.baseAmountMinor?.let { MoneyParser.toEditable(Money(it)) } ?: "") }
+    var baseTyped by rememberSaveable { mutableStateOf(template?.baseAmountMinor != null) }
+    var receivedText by rememberSaveable { mutableStateOf(template?.destinationAmountMinor?.let { MoneyParser.toEditable(Money(it)) } ?: "") }
+    var receivedTyped by rememberSaveable { mutableStateOf(template?.destinationAmountMinor != null) }
+    val suggestedBase = parsedAmount?.let { snapshot.rates.toBase(it.minor, currency) }?.let(::Money)
+    val suggestedReceived = if (crossTransfer) parsedAmount?.let { snapshot.rates.convert(it.minor, currency, destinationCurrency!!) }?.let(::Money) else null
+    val typedBase = MoneyParser.parse(baseText)?.takeIf { it.isPositive }
+    val typedReceived = MoneyParser.parse(receivedText)?.takeIf { it.isPositive }
+    val baseAmount = if (!foreign) null else if (baseTyped) typedBase else suggestedBase
+    val receivedAmount = if (!crossTransfer) null else if (receivedTyped) typedReceived else suggestedReceived
+    val currencyReady = (!foreign || baseAmount != null) && (!crossTransfer || receivedAmount != null)
+    // Changing the amount or account makes a typed EGP value stale, so go back to the rate.
+    fun resetConversion() { baseTyped = false; receivedTyped = false }
+
+    // Receipt photos: on this phone only. Saved receipts of the row being edited, plus photos picked on this screen.
+    val receiptStore = vm.container.receipts
+    val savedReceipts by remember(existing?.id) {
+        existing?.id?.let { receiptStore.observe(it) } ?: kotlinx.coroutines.flow.flowOf(emptyList())
+    }.collectAsState(initial = emptyList())
+    val stagedReceipts = remember { mutableStateListOf<java.io.File>() }
     val date = LocalDate.ofEpochDay(dateEpochDay)
     val categoryType = if (type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
     val categories = snapshot.categories.filter { it.type == categoryType && (it.isActive || it.id == categoryId) }
@@ -213,9 +243,13 @@ fun TransactionEditScreen(
             actorUserId = state.me.id,
             splits = if (useSplit) parsedSplits.map { SplitLine(it.first!!, it.second!!) } else emptyList(),
             tags = Tags.parse(tagsText),
+            baseAmount = baseAmount,
+            destinationAmount = receivedAmount,
         )
+        val staged = stagedReceipts.toList()
         vm.launch(onSuccess = { saving = false; nav.popBackStack() }, onFailure = { saving = false }) {
             val savedId = saveTransaction(input)
+            if (staged.isNotEmpty()) receiptStore.attach(savedId, staged)
             if (draft != null) {
                 vm.container.capture.confirm(draft.id, savedId)
                 accountId?.let { hints.remember(draft.source, draft.last4, it, draft.counterparty, input.categoryId) }
@@ -272,14 +306,14 @@ fun TransactionEditScreen(
 
             OutlinedTextField(
                 value = amountText,
-                onValueChange = { amountText = it },
+                onValueChange = { amountText = it; resetConversion() },
                 modifier = Modifier.fillMaxWidth().focusRequester(amountFocus),
                 label = { Text(stringResource(R.string.amount)) },
                 singleLine = true,
                 isError = amountText.isNotEmpty() && (parsedAmount == null || !parsedAmount.isPositive),
                 textStyle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.SemiBold),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                suffix = { Text(stringResource(R.string.currency_symbol)) },
+                suffix = { Text(currencySymbol(currency)) },
             )
 
             if (type == TransactionType.REFUND) {
@@ -299,8 +333,8 @@ fun TransactionEditScreen(
                         },
                         label = {
                             Text(
-                                listOfNotNull(cat?.displayName(), Fmt.date(tx.occurredAt, locale), money(Money(tx.amountMinor)),
-                                    stringResource(R.string.refundable, money(remaining))).joinToString(" · "),
+                                listOfNotNull(cat?.displayName(), Fmt.date(tx.occurredAt, locale), money(Money(tx.amountMinor), currency = tx.currency),
+                                    stringResource(R.string.refundable, money(remaining, currency = tx.currency))).joinToString(" · "),
                             )
                         },
                     )
@@ -312,15 +346,32 @@ fun TransactionEditScreen(
                 activeAccounts.forEach { a ->
                     // The destination list hides the source account, so a destination equal to the new source would
                     // stay selected out of sight and fail on save.
-                    FilterChip(accountId == a.id, { accountId = a.id; if (destinationId == a.id) destinationId = null }, label = { Text(a.name) })
+                    FilterChip(accountId == a.id, {
+                        accountId = a.id; resetConversion()
+                        if (destinationId == a.id) destinationId = null
+                    }, label = { Text(accountChipLabel(a, baseCurrency)) })
                 }
             }
             if (type == TransactionType.TRANSFER) {
                 Label(stringResource(R.string.to_account))
                 ChipRow {
                     activeAccounts.filter { it.id != accountId }.forEach { a ->
-                        FilterChip(destinationId == a.id, { destinationId = a.id }, label = { Text(a.name) })
+                        FilterChip(destinationId == a.id, { destinationId = a.id; receivedTyped = false },
+                            label = { Text(accountChipLabel(a, baseCurrency)) })
                     }
+                }
+                if (crossTransfer) {
+                    OutlinedTextField(
+                        value = if (receivedTyped) receivedText else suggestedReceived?.let { MoneyParser.toEditable(it) } ?: "",
+                        onValueChange = { receivedText = it; receivedTyped = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(stringResource(R.string.amount_received)) },
+                        singleLine = true,
+                        isError = receivedTyped && typedReceived == null,
+                        supportingText = { Text(stringResource(if (suggestedReceived == null) R.string.rate_needed_hint else R.string.converted_hint)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        suffix = { Text(currencySymbol(destinationCurrency!!)) },
+                    )
                 }
             } else if (useSplit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -339,7 +390,7 @@ fun TransactionEditScreen(
                                 singleLine = true,
                                 isError = text.isNotEmpty() && MoneyParser.parse(text)?.isPositive != true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                suffix = { Text(stringResource(R.string.currency_symbol)) },
+                                suffix = { Text(currencySymbol(currency)) },
                             )
                             if (splitLines.size > 2) {
                                 IconButton(onClick = { splitLines.removeAt(i) }) {
@@ -358,8 +409,8 @@ fun TransactionEditScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         when {
-                            splitRemaining > 0 -> stringResource(R.string.split_left_to_assign, money(Money(splitRemaining)))
-                            splitRemaining < 0 -> stringResource(R.string.split_over_by, money(Money(-splitRemaining)))
+                            splitRemaining > 0 -> stringResource(R.string.split_left_to_assign, money(Money(splitRemaining), currency = currency))
+                            splitRemaining < 0 -> stringResource(R.string.split_over_by, money(Money(-splitRemaining), currency = currency))
                             else -> stringResource(R.string.split_balanced)
                         },
                         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
@@ -405,6 +456,20 @@ fun TransactionEditScreen(
                 }
             }
 
+            if (foreign) {
+                OutlinedTextField(
+                    value = if (baseTyped) baseText else suggestedBase?.let { MoneyParser.toEditable(it) } ?: "",
+                    onValueChange = { baseText = it; baseTyped = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.worth_in_egp)) },
+                    singleLine = true,
+                    isError = baseTyped && typedBase == null,
+                    supportingText = { Text(stringResource(if (suggestedBase == null) R.string.rate_needed_hint else R.string.converted_hint)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    suffix = { Text(stringResource(R.string.currency_symbol)) },
+                )
+            }
+
             Label(stringResource(R.string.paid_by_label))
             ChipRow {
                 snapshot.members.forEach { m -> FilterChip(paidBy == m.id, { paidBy = m.id }, label = { Text(m.displayName) }) }
@@ -446,12 +511,18 @@ fun TransactionEditScreen(
                     }
                 }
             }
+            ReceiptsSection(
+                store = receiptStore,
+                saved = savedReceipts,
+                staged = stagedReceipts,
+                onRemoveSaved = { r -> vm.launch { receiptStore.remove(r.id) } },
+            )
             Spacer(Modifier.height(8.dp))
         }
 
         Button(
             onClick = { save() },
-            enabled = !saving && parsedAmount != null && parsedAmount.isPositive && splitReady,
+            enabled = !saving && parsedAmount != null && parsedAmount.isPositive && splitReady && currencyReady,
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(52.dp),
         ) { Text(stringResource(R.string.save)) }
     }
@@ -482,7 +553,7 @@ fun TransactionEditScreen(
                     live.type == TransactionType.TRANSFER -> typeLabel(live.type)
                     else -> live.categoryId?.let { snapshot.categoriesById[it] }?.displayName() ?: typeLabel(live.type)
                 }
-                Text(stringResource(R.string.delete_transaction_named, what, money(Money(live.amountMinor))))
+                Text(stringResource(R.string.delete_transaction_named, what, money(Money(live.amountMinor), currency = live.currency)))
             },
             text = { Text(stringResource(R.string.delete_transaction_body)) },
             confirmButton = {
@@ -514,3 +585,8 @@ fun FlowChips(content: @Composable () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) { content() }
 }
+
+/** Account chip text: the name, plus the currency when it is not EGP ("Dollars · USD"). */
+@Composable
+private fun accountChipLabel(a: com.baytna.app.data.db.AccountEntity, baseCurrency: String): String =
+    if (a.currency == baseCurrency) a.name else "${a.name} · ${currencySymbol(a.currency)}"

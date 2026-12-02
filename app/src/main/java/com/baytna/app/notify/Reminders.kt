@@ -114,7 +114,42 @@ class Reminders(
                 out += Reminder("bud:$month:${line.allocation.id}:$level", title, text)
             }
         }
+        recap(h.id, today, startDay, locale)?.let { out += it }
         return out
+    }
+
+    /**
+     * Short recap of the budget month that just ended, offered on the first three days of the new one so a
+     * missed daily run still delivers it. Skipped when that month had no spending.
+     */
+    private suspend fun recap(householdId: String, today: LocalDate, startDay: Int, locale: java.util.Locale): Reminder? {
+        val month = budgetMonthOf(today, startDay)
+        val start = Period.month(month, startDay).startDate
+        if (today.isAfter(start.plusDays(2))) return null
+        val snapshot = repo.observeSnapshot().first() ?: return null
+        if (snapshot.household.id != householdId) return null
+        val last = month.minusMonths(1)
+        fun spent(ym: java.time.YearMonth): Pair<Money, Map<String?, Money>> {
+            val byCategory = CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(Period.month(ym, startDay)))
+            return Money(byCategory.values.sumOf { it.minor }) to byCategory
+        }
+        val (total, byCategory) = spent(last)
+        if (total.minor <= 0) return null
+        val (before, _) = spent(last.minusMonths(1))
+        val parts = mutableListOf(context.getString(R.string.recap_spent, Fmt.money(context, total, locale)))
+        if (before.minor > 0) {
+            val change = ((total.minor - before.minor) * 100 / before.minor).toInt()
+            parts += when {
+                change >= 5 -> context.getString(R.string.recap_more, change)
+                change <= -5 -> context.getString(R.string.recap_less, -change)
+                else -> context.getString(R.string.recap_same)
+            }
+        }
+        val categories = snapshot.categories.associateBy { it.id }
+        byCategory.entries.filter { it.key != null && it.value.minor > 0 }.maxByOrNull { it.value.minor }
+            ?.let { top -> categories[top.key]?.displayName(context) }
+            ?.let { parts += context.getString(R.string.recap_top, it) }
+        return Reminder("recap:$last", context.getString(R.string.recap_title, Fmt.monthTitle(last, locale)), parts.joinToString(" "))
     }
 
     /** Shows reminders not shown before. Returns how many were posted. */
@@ -137,6 +172,7 @@ class Reminders(
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(r.title)
                 .setContentText(r.text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(r.text))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)

@@ -45,6 +45,8 @@ import com.baytna.app.ui.AppState
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.SwitchRow
+import com.baytna.app.ui.lock.AppLock
+import com.baytna.app.ui.lock.findFragmentActivity
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.Fmt
 import com.baytna.domain.time.MAX_MONTH_START_DAY
@@ -129,6 +131,20 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                         Fmt.periodRange(Period.month(example, day), currentLocale())),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+        item {
+            SectionCard(title = stringResource(R.string.app_lock)) {
+                SwitchRow(stringResource(R.string.app_lock_hint), state.settings.appLock, { on ->
+                    val activity = context.findFragmentActivity()
+                    when {
+                        activity == null -> Unit
+                        !AppLock.isAvailable(context) ->
+                            Toast.makeText(context, R.string.app_lock_unavailable, Toast.LENGTH_LONG).show()
+                        // Ask once before changing it, so someone holding an unlocked phone cannot just switch it off.
+                        else -> AppLock.prompt(activity) { vm.setAppLock(on) }
+                    }
+                }, style = MaterialTheme.typography.bodyMedium)
             }
         }
         item {

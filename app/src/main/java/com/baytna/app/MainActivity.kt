@@ -3,6 +3,8 @@ package com.baytna.app
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.os.SystemClock
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -33,6 +35,9 @@ class MainActivity : AppCompatActivity() {
     /** Transaction type the quick-add widget asked for, until the app has opened the editor. */
     private var quickAdd by mutableStateOf<String?>(null)
 
+    /** Opens the captured-transactions inbox (after sharing an alert into the app, or tapping its notification). */
+    private var reviewCaptured by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -40,8 +45,11 @@ class MainActivity : AppCompatActivity() {
             locked = savedInstanceState.getBoolean(KEY_LOCKED, true)
             backgroundAt = savedInstanceState.getLong(KEY_BACKGROUND_AT, 0L)
         }
-        if (savedInstanceState == null) quickAdd = quickAddType(intent)
         val container = (application as BaytnaApp).container
+        if (savedInstanceState == null) {
+            quickAdd = quickAddType(intent)
+            handleCapture(intent)
+        }
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
             val s = settings ?: Settings()
@@ -60,7 +68,7 @@ class MainActivity : AppCompatActivity() {
                     settings == null -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
                     // A phone whose screen lock was removed cannot be asked, so it is let in rather than locked out.
                     s.appLock && locked && AppLock.isAvailable(this) -> LockScreen { AppLock.prompt(this) { locked = false } }
-                    else -> BaytnaRoot(container, quickAdd) { quickAdd = null }
+                    else -> BaytnaRoot(container, quickAdd, { quickAdd = null }, reviewCaptured) { reviewCaptured = false }
                 }
             }
         }
@@ -69,6 +77,24 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         quickAddType(intent)?.let { quickAdd = it }
+        handleCapture(intent)
+    }
+
+    private fun handleCapture(intent: Intent?) {
+        when (intent?.action) {
+            ACTION_REVIEW_CAPTURED -> reviewCaptured = true
+            Intent.ACTION_SEND -> {
+                val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() } ?: return
+                val container = (application as BaytnaApp).container
+                lifecycleScope.launch {
+                    val id = runCatching { container.capture.capture(text, com.baytna.app.data.repo.CaptureChannel.SHARE) }.getOrNull()
+                    if (id == null) {
+                        android.widget.Toast.makeText(this@MainActivity, R.string.capture_not_read, android.widget.Toast.LENGTH_LONG).show()
+                    }
+                    reviewCaptured = true
+                }
+            }
+        }
     }
 
     override fun onStart() {
@@ -95,6 +121,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val ACTION_QUICK_ADD = "com.baytna.app.action.QUICK_ADD"
+        const val ACTION_REVIEW_CAPTURED = "com.baytna.app.action.REVIEW_CAPTURED"
         const val EXTRA_TYPE = "type"
         private const val KEY_LOCKED = "app_locked"
         private const val KEY_BACKGROUND_AT = "background_at"

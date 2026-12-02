@@ -175,6 +175,9 @@ class SyncEngine(
                 Records.CONTRIBUTION -> dao.upsertContribution(Records.contribution(j))
                 Records.RULE -> dao.upsertRule(Records.rule(j))
                 Records.ACTIVITY -> dao.upsertActivity(Records.activity(j))
+                Records.DEBT -> dao.upsertDebt(Records.debt(j))
+                Records.DEBT_PAYMENT -> dao.upsertDebtPayment(Records.debtPayment(j))
+                Records.GAMEYA -> dao.upsertGameya(Records.gameya(j))
                 else -> return Outcome.SKIPPED
             }
             Outcome.APPLIED
@@ -239,7 +242,9 @@ class SyncEngine(
 
     companion object {
         const val PROVIDER = "firebase"
-        private val SOFT_DELETED_TYPES = setOf(Records.TRANSACTION, Records.GOAL, Records.CONTRIBUTION, Records.RULE)
+        private val SOFT_DELETED_TYPES = setOf(
+            Records.TRANSACTION, Records.GOAL, Records.CONTRIBUTION, Records.RULE, Records.DEBT, Records.DEBT_PAYMENT, Records.GAMEYA,
+        )
         /** Re-read a short window before the cursor; applying is idempotent, so overlap is harmless. */
         const val OVERLAP_MS = 60_000L
     }

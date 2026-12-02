@@ -2,6 +2,9 @@ package com.baytna.app.data.repo
 
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.ActivityEntity
+import com.baytna.app.data.db.DebtEntity
+import com.baytna.app.data.db.DebtPaymentEntity
+import com.baytna.app.data.db.GameyaEntity
 import com.baytna.app.data.db.GoalContributionEntity
 import com.baytna.app.data.db.RecurringRuleEntity
 import com.baytna.app.data.db.SavingsGoalEntity
@@ -96,5 +99,26 @@ internal object Payloads {
         "id" to a.id, "householdId" to a.householdId, "actorMemberId" to a.actorMemberId, "entityType" to a.entityType,
         "entityId" to a.entityId, "action" to a.action, "detail" to a.detail, "amountMinor" to a.amountMinor,
         "label" to a.label, "createdAt" to a.createdAt, "version" to a.version,
+    )
+
+    fun of(d: DebtEntity) = obj(
+        "id" to d.id, "householdId" to d.householdId, "personName" to d.personName, "direction" to d.direction.name,
+        "amountMinor" to d.amountMinor, "currency" to d.currency, "ownerUserId" to d.ownerUserId, "note" to d.note,
+        "startDate" to d.startDate, "dueDate" to d.dueDate, "createdAt" to d.createdAt, "updatedAt" to d.updatedAt,
+        "version" to d.version, "deletedAt" to d.deletedAt,
+    )
+
+    fun of(p: DebtPaymentEntity) = obj(
+        "id" to p.id, "householdId" to p.householdId, "debtId" to p.debtId, "amountMinor" to p.amountMinor,
+        "memberId" to p.memberId, "note" to p.note, "occurredAt" to p.occurredAt, "createdAt" to p.createdAt,
+        "updatedAt" to p.updatedAt, "version" to p.version, "deletedAt" to p.deletedAt,
+    )
+
+    fun of(g: GameyaEntity) = obj(
+        "id" to g.id, "householdId" to g.householdId, "name" to g.name, "contributionMinor" to g.contributionMinor,
+        "currency" to g.currency, "members" to g.members, "myTurn" to g.myTurn, "frequency" to g.frequency.name,
+        "startDate" to g.startDate, "paidRounds" to g.paidRounds, "payoutReceived" to g.payoutReceived,
+        "ownerUserId" to g.ownerUserId, "note" to g.note, "createdAt" to g.createdAt, "updatedAt" to g.updatedAt,
+        "version" to g.version, "deletedAt" to g.deletedAt,
     )
 }

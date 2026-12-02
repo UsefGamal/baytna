@@ -13,6 +13,7 @@ import com.baytna.domain.model.MemberRole
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.planning.ContributionType
+import com.baytna.domain.planning.DebtDirection
 import com.baytna.domain.planning.Frequency
 
 /** Local sync state of a transaction row: PENDING until its outbox operations are acknowledged by the cloud. */
@@ -276,6 +277,113 @@ data class RecurringRuleEntity(
     val destinationAccountId: String? = null,
     /** ISO date of the last occurrence, for installment plans with a set number of payments; null = no end. Schema 6. */
     val endDate: String? = null,
+)
+
+/** Money lent to or borrowed from someone outside the household (schema 7). A planning record: balances are not touched. */
+@Entity(
+    tableName = "debts",
+    foreignKeys = [ForeignKey(entity = HouseholdEntity::class, parentColumns = ["id"], childColumns = ["householdId"])],
+    indices = [Index("householdId")],
+)
+data class DebtEntity(
+    @PrimaryKey val id: String,
+    val householdId: String,
+    /** Who the money is with: a friend, relative or shop. */
+    val personName: String,
+    val direction: DebtDirection,
+    val amountMinor: Long,
+    val currency: String,
+    /** Member who lent or borrowed; null = the household. */
+    val ownerUserId: String?,
+    val note: String,
+    /** ISO local dates. */
+    val startDate: String,
+    val dueDate: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val version: Int = 1,
+    val deletedAt: Long? = null,
+)
+
+/** A repayment against a debt, in either direction (schema 7). */
+@Entity(
+    tableName = "debt_payments",
+    foreignKeys = [ForeignKey(entity = DebtEntity::class, parentColumns = ["id"], childColumns = ["debtId"])],
+    indices = [Index("debtId")],
+)
+data class DebtPaymentEntity(
+    @PrimaryKey val id: String,
+    val householdId: String,
+    val debtId: String,
+    val amountMinor: Long,
+    val memberId: String,
+    val note: String,
+    /** UTC epoch millis. */
+    val occurredAt: Long,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val version: Int = 1,
+    val deletedAt: Long? = null,
+)
+
+/** A gam'eya (rotating savings circle), see [com.baytna.domain.planning.Gameyas] (schema 7). */
+@Entity(
+    tableName = "gameyas",
+    foreignKeys = [ForeignKey(entity = HouseholdEntity::class, parentColumns = ["id"], childColumns = ["householdId"])],
+    indices = [Index("householdId")],
+)
+data class GameyaEntity(
+    @PrimaryKey val id: String,
+    val householdId: String,
+    val name: String,
+    /** What we pay each round, in minor units. */
+    val contributionMinor: Long,
+    val currency: String,
+    /** Number of people, which is also the number of rounds. */
+    val members: Int,
+    /** Our round (1-based), when we take the pot. */
+    val myTurn: Int,
+    val frequency: Frequency,
+    /** ISO local date of round 1. */
+    val startDate: String,
+    /** Rounds we have paid, "1,2,3". */
+    val paidRounds: String,
+    val payoutReceived: Boolean,
+    /** Member taking part; null = the household. */
+    val ownerUserId: String?,
+    val note: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val version: Int = 1,
+    val deletedAt: Long? = null,
+)
+
+enum class DraftStatus { PENDING, CONFIRMED, DISMISSED }
+
+/**
+ * Local-only (never synced): a transaction suggested by a bank or wallet alert, waiting for the user to confirm or
+ * dismiss it. The alert text is kept only while the draft is pending and is erased once it is resolved.
+ */
+@Entity(tableName = "capture_drafts", indices = [Index(value = ["householdId", "status"])])
+data class CaptureDraftEntity(
+    @PrimaryKey val id: String,
+    val householdId: String,
+    /** [com.baytna.domain.capture.CaptureSource] name. */
+    val source: String,
+    /** How it arrived: SMS, NOTIFICATION or SHARE. */
+    val channel: String,
+    /** [com.baytna.domain.capture.AlertDirection] name. */
+    val direction: String,
+    val amountMinor: Long,
+    val currency: String,
+    val counterparty: String?,
+    val last4: String?,
+    val rawText: String?,
+    val receivedAt: Long,
+    val status: DraftStatus,
+    /** The transaction it became, once confirmed. */
+    val transactionId: String? = null,
+    val createdAt: Long,
 )
 
 /** Who changed what. Written with every local change and synced, never edited. */

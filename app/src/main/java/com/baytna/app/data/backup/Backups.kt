@@ -3,6 +3,9 @@ package com.baytna.app.data.backup
 import androidx.room.withTransaction
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.ActivityEntity
+import com.baytna.app.data.db.DebtEntity
+import com.baytna.app.data.db.DebtPaymentEntity
+import com.baytna.app.data.db.GameyaEntity
 import com.baytna.app.data.db.BaytnaDatabase
 import com.baytna.app.data.db.BudgetAllocationEntity
 import com.baytna.app.data.db.BudgetEntity
@@ -58,6 +61,9 @@ class ParsedBackup internal constructor(
     internal val contributions: List<GoalContributionEntity>,
     internal val rules: List<RecurringRuleEntity>,
     internal val activity: List<ActivityEntity>,
+    internal val debts: List<DebtEntity> = emptyList(),
+    internal val debtPayments: List<DebtPaymentEntity> = emptyList(),
+    internal val gameyas: List<GameyaEntity> = emptyList(),
 )
 
 /**
@@ -87,6 +93,9 @@ class Backups(
             .put(Records.CONTRIBUTION, arr(dao.contributions(h.id), Payloads::of))
             .put(Records.RULE, arr(dao.rules(h.id), Payloads::of))
             .put(Records.ACTIVITY, arr(dao.activity(h.id), Payloads::of))
+            .put(Records.DEBT, arr(dao.debts(h.id), Payloads::of))
+            .put(Records.DEBT_PAYMENT, arr(dao.debtPayments(h.id), Payloads::of))
+            .put(Records.GAMEYA, arr(dao.gameyas(h.id), Payloads::of))
         JSONObject()
             .put("format", FORMAT)
             .put("formatVersion", FORMAT_VERSION)
@@ -128,11 +137,15 @@ class Backups(
         val contributions = rows(Records.CONTRIBUTION, Records::contribution)
         val rules = rows(Records.RULE, Records::rule)
         val activity = rows(Records.ACTIVITY, Records::activity)
+        val debts = rows(Records.DEBT, Records::debt)
+        val debtPayments = rows(Records.DEBT_PAYMENT, Records::debtPayment)
+        val gameyas = rows(Records.GAMEYA, Records::gameya)
 
         // Everything belongs to the one household, and every reference points at a row in the file.
         val owned = members.map { it.householdId } + accounts.map { it.householdId } + categories.map { it.householdId } +
             transactions.map { it.householdId } + budgets.map { it.householdId } + goals.map { it.householdId } +
-            contributions.map { it.householdId } + rules.map { it.householdId } + activity.map { it.householdId }
+            contributions.map { it.householdId } + rules.map { it.householdId } + activity.map { it.householdId } +
+            debts.map { it.householdId } + debtPayments.map { it.householdId } + gameyas.map { it.householdId }
         require(owned.all { it == h.id }) { "foreign rows" }
         val accountIds = accounts.map { it.id }.toSet()
         val categoryIds = categories.map { it.id }.toSet()
@@ -142,15 +155,19 @@ class Backups(
         require(transactions.all { it.accountId in accountIds && ok(it.destinationAccountId, accountIds) && ok(it.categoryId, categoryIds) })
         require(allocations.all { it.budgetId in budgetIds && ok(it.categoryId, categoryIds) })
         require(contributions.all { it.goalId in goalIds })
+        val debtIds = debts.map { it.id }.toSet()
+        require(debtPayments.all { it.debtId in debtIds })
         require(rules.all { it.accountId in accountIds && ok(it.categoryId, categoryIds) })
-        listOf(members, accounts, categories, transactions, budgets, allocations, goals, contributions, rules, activity).forEach { list ->
-            val ids = list.map { row -> idOf(row) }
-            require(ids.size == ids.toSet().size) { "duplicate ids" }
-        }
+        listOf(members, accounts, categories, transactions, budgets, allocations, goals, contributions, rules, activity, debts, debtPayments, gameyas)
+            .forEach { list ->
+                val ids = list.map { row -> idOf(row) }
+                require(ids.size == ids.toSet().size) { "duplicate ids" }
+            }
 
         return ParsedBackup(
             BackupSummary(h.name, root.optLong("exportedAt", 0L), members.size, accounts.size, transactions.count { it.deletedAt == null }),
             h, members, accounts, categories, transactions, budgets, allocations, goals, contributions, rules, activity,
+            debts, debtPayments, gameyas,
         )
     }
 
@@ -165,6 +182,9 @@ class Backups(
         is GoalContributionEntity -> row.id
         is RecurringRuleEntity -> row.id
         is ActivityEntity -> row.id
+        is DebtEntity -> row.id
+        is DebtPaymentEntity -> row.id
+        is GameyaEntity -> row.id
         else -> error("unknown row")
     }
 
@@ -178,7 +198,8 @@ class Backups(
         val b = backup
         try {
             db.withTransaction {
-                dao.wipeOutbox(); dao.wipeCursors(); dao.wipeActivity(); dao.wipeRules(); dao.wipeContributions(); dao.wipeGoals()
+                dao.wipeOutbox(); dao.wipeCursors(); dao.wipeDrafts(); dao.wipeDebtPayments(); dao.wipeDebts(); dao.wipeGameyas()
+                dao.wipeActivity(); dao.wipeRules(); dao.wipeContributions(); dao.wipeGoals()
                 dao.wipeAllocations(); dao.wipeTransactions(); dao.wipeBudgets(); dao.wipeCategories(); dao.wipeAccounts()
                 dao.wipeMembers(); dao.wipeHouseholds()
 
@@ -198,6 +219,9 @@ class Backups(
                 b.contributions.forEach { sync.upsertContribution(it); queue(Records.CONTRIBUTION, it.id, Payloads.of(it)) }
                 b.rules.forEach { sync.upsertRule(it); queue(Records.RULE, it.id, Payloads.of(it)) }
                 b.activity.forEach { sync.upsertActivity(it); queue(Records.ACTIVITY, it.id, Payloads.of(it)) }
+                b.debts.forEach { sync.upsertDebt(it); queue(Records.DEBT, it.id, Payloads.of(it)) }
+                b.debtPayments.forEach { sync.upsertDebtPayment(it); queue(Records.DEBT_PAYMENT, it.id, Payloads.of(it)) }
+                b.gameyas.forEach { sync.upsertGameya(it); queue(Records.GAMEYA, it.id, Payloads.of(it)) }
             }
         } catch (e: android.database.sqlite.SQLiteConstraintException) {
             throw BackupException(BackupError.DAMAGED)

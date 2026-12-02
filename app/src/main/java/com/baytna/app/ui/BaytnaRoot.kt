@@ -60,6 +60,11 @@ import androidx.navigation.NavController
 import androidx.navigation.navArgument
 import com.baytna.app.AppContainer
 import com.baytna.app.R
+import com.baytna.app.ui.screens.CapturedScreen
+import com.baytna.app.ui.screens.DebtDetailScreen
+import com.baytna.app.ui.screens.DebtsScreen
+import com.baytna.app.ui.screens.GameyaDetailScreen
+import com.baytna.app.ui.screens.GameyasScreen
 import com.baytna.app.ui.screens.AccountDetailScreen
 import com.baytna.app.ui.screens.ActivityScreen
 import com.baytna.app.ui.screens.GoalDetailScreen
@@ -90,8 +95,8 @@ private val tabs = listOf(
 )
 
 object Routes {
-    fun editTransaction(id: String? = null, duplicateOf: String? = null, type: String? = null): String {
-        val q = listOfNotNull(id?.let { "id=$it" }, duplicateOf?.let { "dup=$it" }, type?.let { "type=$it" })
+    fun editTransaction(id: String? = null, duplicateOf: String? = null, type: String? = null, draft: String? = null): String {
+        val q = listOfNotNull(id?.let { "id=$it" }, duplicateOf?.let { "dup=$it" }, type?.let { "type=$it" }, draft?.let { "draft=$it" })
         return "tx" + if (q.isEmpty()) "" else "?" + q.joinToString("&")
     }
     fun account(id: String) = "account/$id"
@@ -119,18 +124,31 @@ fun NavController.navigateTabRoute(route: String) {
 }
 
 @Composable
-fun BaytnaRoot(container: AppContainer, quickAdd: String? = null, onQuickAddOpened: () -> Unit = {}) {
+fun BaytnaRoot(
+    container: AppContainer,
+    quickAdd: String? = null,
+    onQuickAddOpened: () -> Unit = {},
+    reviewCaptured: Boolean = false,
+    onReviewOpened: () -> Unit = {},
+) {
     val vm: MainViewModel = viewModel(factory = viewModelFactory { initializer { MainViewModel(container) } })
     val state by vm.state.collectAsStateWithLifecycle()
     when (val s = state) {
         AppState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         AppState.NeedsOnboarding -> OnboardingScreen(vm)
-        is AppState.Ready -> CompositionLocalProvider(LocalHideAmounts provides s.settings.hideAmounts) { MainScaffold(vm, s, quickAdd, onQuickAddOpened) }
+        is AppState.Ready -> CompositionLocalProvider(LocalHideAmounts provides s.settings.hideAmounts) { MainScaffold(vm, s, quickAdd, onQuickAddOpened, reviewCaptured, onReviewOpened) }
     }
 }
 
 @Composable
-private fun MainScaffold(vm: MainViewModel, state: AppState.Ready, quickAdd: String?, onQuickAddOpened: () -> Unit) {
+private fun MainScaffold(
+    vm: MainViewModel,
+    state: AppState.Ready,
+    quickAdd: String?,
+    onQuickAddOpened: () -> Unit,
+    reviewCaptured: Boolean,
+    onReviewOpened: () -> Unit,
+) {
     val nav = rememberNavController()
     // The home-screen widget opens the transaction editor straight away.
     LaunchedEffect(quickAdd) {
@@ -138,6 +156,14 @@ private fun MainScaffold(vm: MainViewModel, state: AppState.Ready, quickAdd: Str
             nav.currentBackStackEntryFlow.first() // wait until the nav graph is set
             nav.navigate(Routes.editTransaction(type = quickAdd)) { launchSingleTop = true }
             onQuickAddOpened()
+        }
+    }
+    // A shared alert or the "to review" notification opens the captured inbox.
+    LaunchedEffect(reviewCaptured) {
+        if (reviewCaptured) {
+            nav.currentBackStackEntryFlow.first()
+            nav.navigate("captured") { launchSingleTop = true }
+            onReviewOpened()
         }
     }
     val snackbar = remember { SnackbarHostState() }
@@ -221,13 +247,17 @@ private fun MainScaffold(vm: MainViewModel, state: AppState.Ready, quickAdd: Str
             }
             composable("more") { MoreScreen(vm, state, nav) }
             composable(
-                "tx?id={id}&dup={dup}&type={type}",
+                "tx?id={id}&dup={dup}&type={type}&draft={draft}",
                 arguments = listOf(
                     navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null },
                     navArgument("dup") { type = NavType.StringType; nullable = true; defaultValue = null },
                     navArgument("type") { type = NavType.StringType; nullable = true; defaultValue = null },
+                    navArgument("draft") { type = NavType.StringType; nullable = true; defaultValue = null },
                 ),
             ) { entry ->
+                val draftId = entry.arguments?.getString("draft")
+                val extras by vm.extras.collectAsStateWithLifecycle()
+                val draft = remember(draftId) { draftId?.let { id -> extras.drafts.firstOrNull { it.id == id } } }
                 TransactionEditScreen(
                     vm = vm,
                     state = state,
@@ -235,6 +265,7 @@ private fun MainScaffold(vm: MainViewModel, state: AppState.Ready, quickAdd: Str
                     duplicateOf = entry.arguments?.getString("dup"),
                     initialType = entry.arguments?.getString("type"),
                     nav = nav,
+                    draft = draft,
                 )
             }
             composable("accounts") { AccountsScreen(vm, state, nav) }
@@ -244,6 +275,11 @@ private fun MainScaffold(vm: MainViewModel, state: AppState.Ready, quickAdd: Str
             composable("savings") { SavingsScreen(vm, state, nav) }
             composable("goal/{id}") { entry -> GoalDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
             composable("recurring") { RecurringScreen(vm, state, nav) }
+            composable("captured") { CapturedScreen(vm, state, nav) }
+            composable("debts") { DebtsScreen(vm, state, nav) }
+            composable("debt/{id}") { entry -> DebtDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
+            composable("gameyas") { GameyasScreen(vm, state, nav) }
+            composable("gameya/{id}") { entry -> GameyaDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
             composable("activity") { ActivityScreen(vm, state, nav) }
             composable("reports") { ReportsScreen(vm, state, nav) }
             composable("data") { DataScreen(vm, state, nav) }

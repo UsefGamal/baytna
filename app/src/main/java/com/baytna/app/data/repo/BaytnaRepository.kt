@@ -189,8 +189,8 @@ fun recurringTransactionId(ruleId: String, due: LocalDate) = "rec_${ruleId}_$due
 @OptIn(ExperimentalCoroutinesApi::class)
 class BaytnaRepository(
     private val db: BaytnaDatabase,
-    private val now: () -> Long = System::currentTimeMillis,
-    private val newId: () -> String = { UUID.randomUUID().toString() },
+    internal val now: () -> Long = System::currentTimeMillis,
+    internal val newId: () -> String = { UUID.randomUUID().toString() },
     /** Member using this phone, recorded in the activity log. Falls back to the household's first member. */
     private val actor: suspend () -> String? = { null },
 ) {
@@ -231,7 +231,7 @@ class BaytnaRepository(
      * Queues a change for upload. Unless [log] is false, also records who made it in the activity log (itself synced),
      * so the activity feed covers every write without each command having to remember it.
      */
-    private suspend fun enqueue(
+    internal suspend fun enqueue(
         householdId: String,
         entityType: String,
         entityId: String,
@@ -268,16 +268,16 @@ class BaytnaRepository(
             entityType = entityType,
             entityId = entityId,
             action = action,
-            detail = text("type") ?: text("allocationType"),
-            amountMinor = long("amountMinor") ?: long("allocatedMinor") ?: long("targetMinor"),
-            label = text("name") ?: text("displayName") ?: text("label") ?: text("note"),
+            detail = text("type") ?: text("allocationType") ?: text("direction"),
+            amountMinor = long("amountMinor") ?: long("allocatedMinor") ?: long("targetMinor") ?: long("contributionMinor"),
+            label = text("name") ?: text("personName") ?: text("displayName") ?: text("label") ?: text("note"),
             createdAt = now(),
         )
         planning.insertActivity(row)
         enqueue(householdId, ACTIVITY, row.id, SyncOutboxEntity.OP_CREATE, Payloads.of(row), null, log = false)
     }
 
-    private fun checkVersion(entity: String, id: String, actual: Int, expected: Int?) {
+    internal fun checkVersion(entity: String, id: String, actual: Int, expected: Int?) {
         if (expected != null && actual != expected) throw VersionConflictException(entity, id)
     }
 

@@ -99,18 +99,18 @@ import java.time.YearMonth
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-private fun today(): LocalDate = LocalDate.now(CAIRO)
+internal fun today(): LocalDate = LocalDate.now(CAIRO)
 
 @Composable
-private fun dateText(d: LocalDate): String = Fmt.date(noonCairo(d), currentLocale())
+internal fun dateText(d: LocalDate): String = Fmt.date(noonCairo(d), currentLocale())
 
 @Composable
-private fun Muted(text: String) {
+internal fun Muted(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun AmountField(value: String, onChange: (String) -> Unit, label: String) {
+internal fun AmountField(value: String, onChange: (String) -> Unit, label: String) {
     val parsed = if (value.isBlank()) null else MoneyParser.parse(value)
     OutlinedTextField(
         value, onChange, singleLine = true, isError = value.isNotBlank() && parsed == null,
@@ -124,7 +124,7 @@ private fun AmountField(value: String, onChange: (String) -> Unit, label: String
 /** A button that opens a date picker. With [onClear], the date is optional. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DateField(label: String, date: LocalDate?, onChange: (LocalDate) -> Unit, onClear: (() -> Unit)? = null) {
+internal fun DateField(label: String, date: LocalDate?, onChange: (LocalDate) -> Unit, onClear: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
@@ -154,7 +154,7 @@ private fun DateField(label: String, date: LocalDate?, onChange: (LocalDate) -> 
 }
 
 @Composable
-private fun ConfirmDelete(title: String, body: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun ConfirmDelete(title: String, body: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -767,6 +767,9 @@ private fun entityLabel(a: ActivityEntity): String {
         "budget_allocation" -> stringResource(R.string.ent_budget_line)
         "member" -> stringResource(R.string.ent_member)
         "household" -> stringResource(R.string.ent_household)
+        "debt" -> stringResource(R.string.ent_debt)
+        "debt_payment" -> stringResource(R.string.debt_payment)
+        "gameya" -> stringResource(R.string.ent_gameya)
         else -> a.entityType
     }
 }

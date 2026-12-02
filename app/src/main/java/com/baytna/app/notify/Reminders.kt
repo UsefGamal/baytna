@@ -22,6 +22,7 @@ import com.baytna.app.MainActivity
 import com.baytna.app.R
 import com.baytna.app.data.prefs.SettingsStore
 import com.baytna.app.data.repo.BaytnaRepository
+import com.baytna.app.data.repo.plan
 import com.baytna.app.data.repo.toAllocation
 import com.baytna.app.data.repo.toLedgerEntries
 import com.baytna.app.ui.Fmt
@@ -52,6 +53,7 @@ class Reminders(
     private val context: Context,
     private val repo: BaytnaRepository,
     private val settings: SettingsStore,
+    private val debts: com.baytna.app.data.repo.DebtRepository? = null,
 ) {
     fun hasPermission(): Boolean = Build.VERSION.SDK_INT < 33 ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -116,6 +118,59 @@ class Reminders(
         }
         recap(h.id, today, startDay, locale)?.let { out += it }
         out += cardPayments(today, locale)
+        debts?.let { out += debtReminders(it, h.id, today, locale) }
+        return out
+    }
+
+    /**
+     * Debts due within two days (once) and late ones (once a week), gam'eya rounds due today or tomorrow that are not
+     * marked paid, and our gam'eya turn until the payout is marked received.
+     */
+    private suspend fun debtReminders(
+        debts: com.baytna.app.data.repo.DebtRepository, householdId: String, today: LocalDate, locale: java.util.Locale,
+    ): List<Reminder> {
+        val out = mutableListOf<Reminder>()
+        for ((d, paid) in debts.activeDebts(householdId)) {
+            val due = d.dueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val status = com.baytna.domain.planning.Debts.status(Money(d.amountMinor), listOf(paid), due, today)
+            if (!com.baytna.domain.planning.Debts.needsReminder(status)) continue
+            val days = status.daysToDue ?: continue
+            val amount = Fmt.money(context, status.remaining, locale)
+            val title = context.getString(
+                if (d.direction == com.baytna.domain.planning.DebtDirection.LENT) R.string.reminder_debt_owes_you else R.string.reminder_debt_you_owe,
+                d.personName, amount,
+            )
+            val text = when {
+                days < 0 -> context.getString(R.string.reminder_debt_late, (-days).toInt())
+                days == 0L -> context.getString(R.string.reminder_debt_due_today)
+                else -> context.getString(R.string.reminder_debt_due_in, days.toInt())
+            }
+            val key = if (days < 0) "debt:${d.id}:late:${-days / 7}" else "debt:${d.id}:due:${d.dueDate}"
+            out += Reminder(key, title, text)
+        }
+        for (g in debts.activeGameyas(householdId)) {
+            val plan = runCatching { g.plan() }.getOrNull() ?: continue
+            val status = com.baytna.domain.planning.Gameyas.status(
+                plan, com.baytna.domain.planning.Gameyas.decodeRounds(g.paidRounds), g.payoutReceived, today.plusDays(1),
+            )
+            val contribution = Fmt.money(context, Money(g.contributionMinor), locale)
+            for (round in status.unpaidDue) {
+                val date = com.baytna.domain.planning.Gameyas.roundDate(plan, round)
+                if (date.isBefore(today.minusDays(3))) continue
+                out += Reminder(
+                    "gam:${g.id}:round:$round",
+                    context.getString(R.string.reminder_gameya_round, g.name, round),
+                    context.getString(R.string.reminder_gameya_pay, contribution),
+                )
+            }
+            if (!g.payoutReceived && !status.myTurnDate.isAfter(today.plusDays(1))) {
+                out += Reminder(
+                    "gam:${g.id}:turn",
+                    context.getString(R.string.reminder_gameya_turn, g.name),
+                    context.getString(R.string.reminder_gameya_collect, Fmt.money(context, status.payout, locale)),
+                )
+            }
+        }
         return out
     }
 

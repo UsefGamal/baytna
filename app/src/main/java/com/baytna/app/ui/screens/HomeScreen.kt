@@ -99,6 +99,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val recent = remember(snapshot, period) { snapshot.active.filter { period.contains(it.occurredAt) }.take(5) }
     val finance = LocalFinanceColors.current
     val planning by vm.planning.collectAsStateWithLifecycle()
+    val extras by vm.extras.collectAsStateWithLifecycle()
     val today = java.time.LocalDate.now(com.baytna.domain.time.CAIRO)
     val due = remember(planning, today) { planning.dueBy(today.plusDays(3)) }
     val bills = remember(planning, snapshot, period, today) { planning.bills(snapshot, period, today) }
@@ -122,6 +123,16 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     )
                 }
                 SyncChip(state.pendingSync, linked = state.settings.linkedHouseholdId == state.snapshot.household.id) { nav.navigate("cloud") }
+            }
+        }
+        if (extras.drafts.isNotEmpty()) {
+            item(key = "captured") {
+                SectionCard(Modifier.clickable { nav.navigate("captured") }) {
+                    Text(stringResource(R.string.capture_home_banner, extras.drafts.size), style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.capture_home_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         if (due.isNotEmpty()) {

@@ -33,6 +33,10 @@ enum class ValidationError {
     GOAL_FOLLOWS_ACCOUNT,
     /** Split lines must be two or more different categories, each positive, adding up to the total. */
     INVALID_SPLIT,
+    /** A gam'eya needs 2 or more members and a turn between 1 and the number of members. */
+    INVALID_GAMEYA,
+    /** A repayment cannot be more than what is still owed. */
+    PAYMENT_EXCEEDS_REMAINING,
 }
 
 /** A command to create or update a transaction, before persistence. */

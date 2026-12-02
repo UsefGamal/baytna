@@ -41,7 +41,7 @@ object AccountActivityCalculator {
                     val out = e.accountId == accountId
                     val into = e.destinationAccountId == accountId
                     if (out) tOut = Math.addExact(tOut, amt)
-                    if (into) tIn = Math.addExact(tIn, amt)
+                    if (into) tIn = Math.addExact(tIn, (e.destinationAmount ?: e.amount).minor)
                     out || into
                 }
             }

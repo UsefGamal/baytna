@@ -34,7 +34,7 @@ class MigrationTest {
         BaytnaRepository(v2).createHousehold(HouseholdSetup("Home", "Yusuf", "Mariam", listOf(AccountSetup("Cash", AccountType.CASH, 1_00)), "en"))
         v2.openHelper.writableDatabase.apply {
             execSQL("DELETE FROM sync_outbox WHERE entityType = 'activity'")
-            listOf("capture_drafts", "gameyas", "debt_payments", "debts", "activity_logs", "recurring_rules", "goal_contributions", "savings_goals").forEach { execSQL("DROP TABLE `$it`") }
+            listOf("receipts", "exchange_rates", "capture_drafts", "gameyas", "debt_payments", "debts", "activity_logs", "recurring_rules", "goal_contributions", "savings_goals").forEach { execSQL("DROP TABLE `$it`") }
             // Schema 5 added households.monthStartDay: rebuild the table without it.
             execSQL("PRAGMA foreign_keys=OFF")
             execSQL("CREATE TABLE `households_old` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `currency` TEXT NOT NULL, " +
@@ -56,7 +56,7 @@ class MigrationTest {
         assertEquals(2, snapshot.members.size)
         repo.saveGoal(snapshot.household.id, null, null, "Trip", 1_000_00, null, null)
         assertEquals(1, repo.observeGoals(snapshot.household.id).first().size)
-        assertEquals(7, upgraded.openHelper.readableDatabase.version)
+        assertEquals(8, upgraded.openHelper.readableDatabase.version)
         upgraded.close()
         context.deleteDatabase(name)
     }

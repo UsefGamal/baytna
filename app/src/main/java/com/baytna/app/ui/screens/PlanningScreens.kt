@@ -770,6 +770,7 @@ private fun entityLabel(a: ActivityEntity): String {
         "debt" -> stringResource(R.string.ent_debt)
         "debt_payment" -> stringResource(R.string.debt_payment)
         "gameya" -> stringResource(R.string.ent_gameya)
+        "exchange_rate" -> stringResource(R.string.ent_rate)
         else -> a.entityType
     }
 }
@@ -805,6 +806,7 @@ fun ActivityScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                         "transaction" -> snapshot.transactions.firstOrNull { it.id == a.entityId }?.categoryId
                             ?.let { snapshot.categoriesById[it]?.displayName() }
                         "category" -> snapshot.categoriesById[a.entityId]?.displayName()
+                        "exchange_rate" -> com.baytna.app.ui.currencyName(a.entityId)
                         else -> null
                     }
                     ListItem(

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the receipt staging folder in the cache is shared, so the camera app can write a new photo there. -->
+<paths>
+    <cache-path name="receipt_staging" path="receipt-staging/" />
+</paths>

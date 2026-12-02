@@ -4,6 +4,7 @@ import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.ActivityEntity
 import com.baytna.app.data.db.DebtEntity
 import com.baytna.app.data.db.DebtPaymentEntity
+import com.baytna.app.data.db.ExchangeRateEntity
 import com.baytna.app.data.db.GameyaEntity
 import com.baytna.app.data.db.GoalContributionEntity
 import com.baytna.app.data.db.RecurringRuleEntity
@@ -46,9 +47,10 @@ internal object Records {
     const val DEBT = "debt"
     const val DEBT_PAYMENT = "debt_payment"
     const val GAMEYA = "gameya"
+    const val RATE = "exchange_rate"
 
     /** Parents before children, so foreign keys hold when a batch is applied. */
-    val APPLY_ORDER = listOf(HOUSEHOLD, MEMBER, ACCOUNT, CATEGORY, BUDGET, TRANSACTION, ALLOCATION, GOAL, CONTRIBUTION, RULE, DEBT, DEBT_PAYMENT, GAMEYA, ACTIVITY)
+    val APPLY_ORDER = listOf(HOUSEHOLD, MEMBER, ACCOUNT, CATEGORY, BUDGET, TRANSACTION, ALLOCATION, GOAL, CONTRIBUTION, RULE, DEBT, DEBT_PAYMENT, GAMEYA, RATE, ACTIVITY)
 
     private fun JSONObject.str(k: String): String? = if (!has(k) || isNull(k)) null else getString(k)
     private fun JSONObject.long(k: String, fallback: Long): Long = if (!has(k) || isNull(k)) fallback else getLong(k)
@@ -96,6 +98,7 @@ internal object Records {
         createdBy = j.getString("createdBy"), createdAt = j.getLong("createdAt"), updatedAt = j.getLong("updatedAt"),
         version = j.getInt("version"), deletedAt = j.longOrNull("deletedAt"), syncState = SyncState.SYNCED,
         splits = j.optString("splits", ""), tags = j.optString("tags", ""),
+        baseAmountMinor = j.longOrNull("baseAmountMinor"), destinationAmountMinor = j.longOrNull("destinationAmountMinor"),
     )
 
     fun budget(j: JSONObject) = BudgetEntity(
@@ -176,6 +179,12 @@ internal object Records {
         deletedAt = j.longOrNull("deletedAt"),
     )
 
+    fun rate(j: JSONObject) = ExchangeRateEntity(
+        id = j.getString("id"), householdId = j.getString("householdId"), currency = j.getString("currency"),
+        rateMinor = j.getLong("rateMinor"), updatedBy = j.str("updatedBy"),
+        createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
+    )
+
     /** The current local row as a payload, or null if it does not exist (for example a deleted allocation). */
     suspend fun currentPayload(db: BaytnaDatabase, type: String, id: String): String? = when (type) {
         HOUSEHOLD -> db.syncDao().household(id)?.let(Payloads::of)
@@ -192,6 +201,7 @@ internal object Records {
         DEBT -> db.debtDao().getDebt(id)?.let(Payloads::of)
         DEBT_PAYMENT -> db.debtDao().getPayment(id)?.let(Payloads::of)
         GAMEYA -> db.debtDao().getGameya(id)?.let(Payloads::of)
+        RATE -> db.currencyDao().getRate(id)?.let(Payloads::of)
         else -> null
     }
 
@@ -212,6 +222,7 @@ internal object Records {
             DEBT -> dao.debtVersion(id)
             DEBT_PAYMENT -> dao.debtPaymentVersion(id)
             GAMEYA -> dao.gameyaVersion(id)
+            RATE -> dao.rateVersion(id)
             else -> null
         }
     }

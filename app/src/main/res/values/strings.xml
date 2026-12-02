@@ -711,4 +711,47 @@
     <string name="reminder_gameya_pay">Pay %1$s</string>
     <string name="reminder_gameya_turn">%1$s: it\'s your turn</string>
     <string name="reminder_gameya_collect">Collect your payout of %1$s</string>
+    <!-- Phase 4: multi-currency and receipts -->
+    <string name="money_format_foreign">%1$s %2$s</string>
+    <string name="cur_usd">USD</string>
+    <string name="cur_eur">EUR</string>
+    <string name="cur_sar">SAR</string>
+    <string name="cur_gold24">g 24K</string>
+    <string name="cur_gold21">g 21K</string>
+    <string name="cur_gold18">g 18K</string>
+    <string name="cur_name_egp">Egyptian pound</string>
+    <string name="cur_name_usd">US dollar</string>
+    <string name="cur_name_eur">Euro</string>
+    <string name="cur_name_sar">Saudi riyal</string>
+    <string name="cur_name_gold24">Gold 24K (grams)</string>
+    <string name="cur_name_gold21">Gold 21K (grams)</string>
+    <string name="cur_name_gold18">Gold 18K (grams)</string>
+    <string name="approx_value">≈ %1$s</string>
+    <string name="approx_value_at_rate">≈ %1$s at 1 %2$s = %3$s</string>
+    <string name="rate_missing_hint">Set a rate for %1$s in More &gt; Exchange rates to see this in EGP.</string>
+    <string name="account_currency">Currency</string>
+    <string name="account_currency_fixed">Held in %1$s. An account keeps its currency.</string>
+    <string name="rate_for_one">EGP for 1 %1$s</string>
+    <string name="rate_hint">Today\'s price, as you know it. Both phones use the same rate. Changing it later does not change saved transactions.</string>
+    <string name="err_missing_rate">Set an exchange rate for this currency first, or type what it was worth in EGP.</string>
+    <string name="worth_in_egp">Worth in EGP</string>
+    <string name="amount_received">Amount received</string>
+    <string name="converted_hint">Worked out from your exchange rate. Change it if the real figure was different.</string>
+    <string name="rate_needed_hint">No exchange rate yet: type the amount, or set a rate in More &gt; Exchange rates.</string>
+    <string name="rates_title">Exchange rates</string>
+    <string name="rates_intro">Accounts can be held in dollars, euros, riyals or gold. Totals, budgets and insights are in EGP, using the rates you set here. Each transaction keeps the EGP value it had when you saved it.</string>
+    <string name="rate_not_set">Not set</string>
+    <string name="rate_updated">Updated %1$s</string>
+    <string name="rate_line">1 %1$s = %2$s</string>
+    <string name="ent_rate">exchange rate</string>
+    <string name="receipts">Receipts</string>
+    <string name="receipt_take">Take photo</string>
+    <string name="receipt_choose">Choose photo</string>
+    <string name="receipt_remove">Remove receipt</string>
+    <string name="receipt_remove_title">Remove this receipt?</string>
+    <string name="receipt_remove_body">The photo is deleted from this phone. The transaction stays.</string>
+    <string name="receipt_photo">Receipt photo</string>
+    <string name="receipt_phone_only">Receipt photos stay on this phone. They are not synced or backed up.</string>
+    <string name="receipt_failed">That photo could not be read. Try another one.</string>
+    <string name="close">Close</string>
 </resources>

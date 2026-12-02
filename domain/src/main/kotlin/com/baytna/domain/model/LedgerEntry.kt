@@ -19,4 +19,9 @@ data class LedgerEntry(
     val occurredAtEpochMs: Long,
     val originalTransactionId: String? = null,
     val deleted: Boolean = false,
+    /**
+     * Transfers between accounts in different currencies: what reached the destination, in its currency.
+     * Null when it equals [amount].
+     */
+    val destinationAmount: Money? = null,
 )

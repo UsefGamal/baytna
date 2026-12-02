@@ -185,7 +185,7 @@ class Reminders(
             Reminder(
                 "card:${card.id}:$due",
                 context.getString(if (due == today) R.string.reminder_card_due_today else R.string.reminder_card_due, card.name, day),
-                context.getString(R.string.reminder_card_owed, Fmt.money(context, owed, locale)),
+                context.getString(R.string.reminder_card_owed, Fmt.money(context, owed, locale, currency = card.currency)),
             )
         }
     }

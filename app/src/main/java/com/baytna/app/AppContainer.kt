@@ -5,6 +5,9 @@ import com.baytna.app.data.backup.Backups
 import com.baytna.app.data.db.BaytnaDatabase
 import com.baytna.app.data.prefs.SettingsStore
 import com.baytna.app.data.repo.BaytnaRepository
+import com.baytna.app.data.repo.CaptureRepository
+import com.baytna.app.data.repo.DebtRepository
+import com.baytna.app.data.prefs.PrefsCaptureHints
 import com.baytna.app.data.sync.AndroidHouseholdKeys
 import com.baytna.app.data.sync.FirebaseCloud
 import com.baytna.app.data.sync.SyncManager
@@ -23,7 +26,10 @@ class AppContainer(context: Context) {
     val database = BaytnaDatabase.build(context)
     val settings = SettingsStore(context)
     val repository = BaytnaRepository(database, actor = { settings.settings.first().currentMemberId })
-    val reminders = Reminders(context, repository, settings)
+    val debts = DebtRepository(database, repository)
+    val capture = CaptureRepository(database)
+    val captureHints = PrefsCaptureHints(context)
+    val reminders = Reminders(context, repository, settings, debts)
     val backups = Backups(database)
 
     private val firebase = FirebaseCloud.createOrNull(context)

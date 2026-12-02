@@ -121,7 +121,8 @@ service cloud.firestore {
           return d.keys().hasOnly(['type', 'id', 'householdId', 'version', 'deleted', 'payload', 'updatedBy', 'serverUpdatedAt', 'lastOpId'])
             && d.keys().hasAll(['type', 'id', 'householdId', 'version', 'deleted', 'payload', 'updatedBy', 'serverUpdatedAt', 'lastOpId'])
             && d.type in ['household', 'member', 'account', 'category', 'transaction', 'budget', 'budget_allocation',
-                          'savings_goal', 'goal_contribution', 'recurring_rule', 'activity']
+                          'savings_goal', 'goal_contribution', 'recurring_rule', 'activity',
+                          'debt', 'debt_payment', 'gameya']
             && d.id is string && key == d.type + '_' + d.id
             && (d.type != 'household' || d.id == hid)
             && d.householdId == hid

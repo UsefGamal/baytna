@@ -17,6 +17,10 @@ If you turn on sync, Baytna uses Google Firebase:
 
 Data is encrypted in transit. Google processes it as our service provider under the [Firebase terms](https://firebase.google.com/terms/data-processing-terms). We do not sell or share your data, show ads, or use analytics or tracking.
 
+## Auto-capture of bank and wallet alerts (optional)
+
+If you turn it on, Baytna reads SMS messages and app notifications from CIB, NBE, Banque Misr, QNB, InstaPay and Vodafone Cash to suggest transactions. Messages from other senders and notifications from other apps are ignored and not stored. A matching alert is kept only on your phone, as a draft, until you confirm or dismiss it; its text is then erased. The alert text is never uploaded. Only a transaction you confirm is saved, and with sync on it is uploaded encrypted like any other entry. You can turn this off at any time by removing Baytna's SMS permission or notification access in Android settings.
+
 ## Notifications
 
 Reminders are optional and are worked out on your phone. No push server is involved.

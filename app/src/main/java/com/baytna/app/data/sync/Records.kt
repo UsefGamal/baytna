@@ -2,6 +2,9 @@ package com.baytna.app.data.sync
 
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.ActivityEntity
+import com.baytna.app.data.db.DebtEntity
+import com.baytna.app.data.db.DebtPaymentEntity
+import com.baytna.app.data.db.GameyaEntity
 import com.baytna.app.data.db.GoalContributionEntity
 import com.baytna.app.data.db.RecurringRuleEntity
 import com.baytna.app.data.db.SavingsGoalEntity
@@ -23,6 +26,7 @@ import com.baytna.domain.model.MemberRole
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.planning.ContributionType
+import com.baytna.domain.planning.DebtDirection
 import com.baytna.domain.planning.Frequency
 import org.json.JSONObject
 
@@ -39,9 +43,12 @@ internal object Records {
     const val CONTRIBUTION = "goal_contribution"
     const val RULE = "recurring_rule"
     const val ACTIVITY = "activity"
+    const val DEBT = "debt"
+    const val DEBT_PAYMENT = "debt_payment"
+    const val GAMEYA = "gameya"
 
     /** Parents before children, so foreign keys hold when a batch is applied. */
-    val APPLY_ORDER = listOf(HOUSEHOLD, MEMBER, ACCOUNT, CATEGORY, BUDGET, TRANSACTION, ALLOCATION, GOAL, CONTRIBUTION, RULE, ACTIVITY)
+    val APPLY_ORDER = listOf(HOUSEHOLD, MEMBER, ACCOUNT, CATEGORY, BUDGET, TRANSACTION, ALLOCATION, GOAL, CONTRIBUTION, RULE, DEBT, DEBT_PAYMENT, GAMEYA, ACTIVITY)
 
     private fun JSONObject.str(k: String): String? = if (!has(k) || isNull(k)) null else getString(k)
     private fun JSONObject.long(k: String, fallback: Long): Long = if (!has(k) || isNull(k)) fallback else getLong(k)
@@ -143,6 +150,32 @@ internal object Records {
         createdAt = j.getLong("createdAt"), version = j.getInt("version"),
     )
 
+    fun debt(j: JSONObject) = DebtEntity(
+        id = j.getString("id"), householdId = j.getString("householdId"), personName = j.getString("personName"),
+        direction = DebtDirection.valueOf(j.getString("direction")), amountMinor = j.getLong("amountMinor"),
+        currency = j.optString("currency", "EGP"), ownerUserId = j.str("ownerUserId"), note = j.optString("note", ""),
+        startDate = j.getString("startDate"), dueDate = j.str("dueDate"),
+        createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
+        deletedAt = j.longOrNull("deletedAt"),
+    )
+
+    fun debtPayment(j: JSONObject) = DebtPaymentEntity(
+        id = j.getString("id"), householdId = j.getString("householdId"), debtId = j.getString("debtId"),
+        amountMinor = j.getLong("amountMinor"), memberId = j.getString("memberId"), note = j.optString("note", ""),
+        occurredAt = j.getLong("occurredAt"), createdAt = j.long("createdAt", j.getLong("updatedAt")),
+        updatedAt = j.getLong("updatedAt"), version = j.getInt("version"), deletedAt = j.longOrNull("deletedAt"),
+    )
+
+    fun gameya(j: JSONObject) = GameyaEntity(
+        id = j.getString("id"), householdId = j.getString("householdId"), name = j.getString("name"),
+        contributionMinor = j.getLong("contributionMinor"), currency = j.optString("currency", "EGP"),
+        members = j.getInt("members"), myTurn = j.getInt("myTurn"), frequency = Frequency.valueOf(j.getString("frequency")),
+        startDate = j.getString("startDate"), paidRounds = j.optString("paidRounds", ""),
+        payoutReceived = j.optBoolean("payoutReceived", false), ownerUserId = j.str("ownerUserId"), note = j.optString("note", ""),
+        createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
+        deletedAt = j.longOrNull("deletedAt"),
+    )
+
     /** The current local row as a payload, or null if it does not exist (for example a deleted allocation). */
     suspend fun currentPayload(db: BaytnaDatabase, type: String, id: String): String? = when (type) {
         HOUSEHOLD -> db.syncDao().household(id)?.let(Payloads::of)
@@ -156,6 +189,9 @@ internal object Records {
         CONTRIBUTION -> db.planningDao().getContribution(id)?.let(Payloads::of)
         RULE -> db.planningDao().getRule(id)?.let(Payloads::of)
         ACTIVITY -> db.planningDao().getActivity(id)?.let(Payloads::of)
+        DEBT -> db.debtDao().getDebt(id)?.let(Payloads::of)
+        DEBT_PAYMENT -> db.debtDao().getPayment(id)?.let(Payloads::of)
+        GAMEYA -> db.debtDao().getGameya(id)?.let(Payloads::of)
         else -> null
     }
 
@@ -173,6 +209,9 @@ internal object Records {
             CONTRIBUTION -> dao.contributionVersion(id)
             RULE -> dao.ruleVersion(id)
             ACTIVITY -> dao.activityVersion(id)
+            DEBT -> dao.debtVersion(id)
+            DEBT_PAYMENT -> dao.debtPaymentVersion(id)
+            GAMEYA -> dao.gameyaVersion(id)
             else -> null
         }
     }

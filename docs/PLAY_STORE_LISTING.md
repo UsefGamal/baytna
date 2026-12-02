@@ -127,7 +127,8 @@ Answers match the current build (Firebase Auth and Firestore only; no analytics,
 - **Financial features:** "Budgeting or expense tracking" only. No loans, payments, crypto, banking or investing.
 - **App access:** Everything works without signing in. For review of sync, give reviewers a test email and password for a household with sample data.
 - **Government / health / news apps:** No.
-- **Permissions:** `POST_NOTIFICATIONS` (opt-in reminders), `INTERNET` (sync). No sensitive permissions.
+- **Permissions:** `POST_NOTIFICATIONS` (opt-in reminders), `INTERNET` (sync), `RECEIVE_SMS` and `READ_SMS` (opt-in auto-capture of bank and wallet alerts), notification listener (opt-in, same purpose).
+- **SMS and Call Log permissions declaration:** core functionality "SMS-based money management" (the permitted exception for budgeting apps that read financial transaction messages). Only messages from the supported bank and wallet senders are parsed; nothing leaves the phone except transactions the user confirms. Needs a short demo video in Play Console showing the SMS permission prompt and a captured draft being confirmed. Until the declaration is approved, the SMS part can be shipped behind a build that removes the two permissions; share/paste and notification capture need no declaration.
 
 ## Account deletion
 

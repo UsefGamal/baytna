@@ -19,6 +19,9 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,6 +86,9 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             SectionCard(title = stringResource(R.string.planning)) {
                 NavRow(Icons.Filled.Savings, stringResource(R.string.savings_goals)) { nav.navigate("savings") }
                 NavRow(Icons.Filled.Autorenew, stringResource(R.string.recurring)) { nav.navigate("recurring") }
+                NavRow(Icons.Filled.Handshake, stringResource(R.string.debts_title)) { nav.navigate("debts") }
+                NavRow(Icons.Filled.Groups, stringResource(R.string.gameya_title)) { nav.navigate("gameyas") }
+                NavRow(Icons.Filled.Sms, stringResource(R.string.captured_title)) { nav.navigate("captured") }
             }
         }
         item {

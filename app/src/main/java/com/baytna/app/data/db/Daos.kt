@@ -207,6 +207,9 @@ interface SyncDao {
     @Upsert suspend fun upsertContribution(row: GoalContributionEntity)
     @Upsert suspend fun upsertRule(row: RecurringRuleEntity)
     @Upsert suspend fun upsertActivity(row: ActivityEntity)
+    @Upsert suspend fun upsertDebt(row: DebtEntity)
+    @Upsert suspend fun upsertDebtPayment(row: DebtPaymentEntity)
+    @Upsert suspend fun upsertGameya(row: GameyaEntity)
 
     @Query("SELECT version FROM households WHERE id = :id") suspend fun householdVersion(id: String): Int?
     @Query("SELECT version FROM household_members WHERE id = :id") suspend fun memberVersion(id: String): Int?
@@ -219,6 +222,9 @@ interface SyncDao {
     @Query("SELECT version FROM goal_contributions WHERE id = :id") suspend fun contributionVersion(id: String): Int?
     @Query("SELECT version FROM recurring_rules WHERE id = :id") suspend fun ruleVersion(id: String): Int?
     @Query("SELECT version FROM activity_logs WHERE id = :id") suspend fun activityVersion(id: String): Int?
+    @Query("SELECT version FROM debts WHERE id = :id") suspend fun debtVersion(id: String): Int?
+    @Query("SELECT version FROM debt_payments WHERE id = :id") suspend fun debtPaymentVersion(id: String): Int?
+    @Query("SELECT version FROM gameyas WHERE id = :id") suspend fun gameyaVersion(id: String): Int?
 
     @Query("SELECT * FROM households WHERE id = :id") suspend fun household(id: String): HouseholdEntity?
 
@@ -273,12 +279,19 @@ interface BackupDao {
     @Query("SELECT * FROM goal_contributions WHERE householdId = :h") suspend fun contributions(h: String): List<GoalContributionEntity>
     @Query("SELECT * FROM recurring_rules WHERE householdId = :h") suspend fun rules(h: String): List<RecurringRuleEntity>
     @Query("SELECT * FROM activity_logs WHERE householdId = :h") suspend fun activity(h: String): List<ActivityEntity>
+    @Query("SELECT * FROM debts WHERE householdId = :h") suspend fun debts(h: String): List<DebtEntity>
+    @Query("SELECT * FROM debt_payments WHERE householdId = :h") suspend fun debtPayments(h: String): List<DebtPaymentEntity>
+    @Query("SELECT * FROM gameyas WHERE householdId = :h") suspend fun gameyas(h: String): List<GameyaEntity>
 
     @Query("SELECT id FROM transactions") suspend fun transactionIds(): List<String>
 
     // Children before parents, so foreign keys hold while the phone is emptied.
     @Query("DELETE FROM sync_outbox") suspend fun wipeOutbox()
     @Query("DELETE FROM sync_cursors") suspend fun wipeCursors()
+    @Query("DELETE FROM capture_drafts") suspend fun wipeDrafts()
+    @Query("DELETE FROM debt_payments") suspend fun wipeDebtPayments()
+    @Query("DELETE FROM debts") suspend fun wipeDebts()
+    @Query("DELETE FROM gameyas") suspend fun wipeGameyas()
     @Query("DELETE FROM activity_logs") suspend fun wipeActivity()
     @Query("DELETE FROM recurring_rules") suspend fun wipeRules()
     @Query("DELETE FROM goal_contributions") suspend fun wipeContributions()
@@ -290,4 +303,61 @@ interface BackupDao {
     @Query("DELETE FROM accounts") suspend fun wipeAccounts()
     @Query("DELETE FROM household_members") suspend fun wipeMembers()
     @Query("DELETE FROM households") suspend fun wipeHouseholds()
+}
+
+/** Debts with people outside the household, their repayments, and gam'eyas (all synced). */
+@Dao
+interface DebtDao {
+    @Query("SELECT * FROM debts WHERE householdId = :householdId AND deletedAt IS NULL ORDER BY createdAt DESC")
+    fun observeDebts(householdId: String): Flow<List<DebtEntity>>
+
+    @Query("SELECT * FROM debts WHERE householdId = :householdId AND deletedAt IS NULL")
+    suspend fun activeDebts(householdId: String): List<DebtEntity>
+
+    @Query("SELECT * FROM debts WHERE id = :id") suspend fun getDebt(id: String): DebtEntity?
+    @Insert suspend fun insertDebt(row: DebtEntity)
+    @Update suspend fun updateDebt(row: DebtEntity)
+
+    @Query("SELECT * FROM debt_payments WHERE householdId = :householdId AND deletedAt IS NULL ORDER BY occurredAt DESC, createdAt DESC")
+    fun observePayments(householdId: String): Flow<List<DebtPaymentEntity>>
+
+    @Query("SELECT * FROM debt_payments WHERE debtId = :debtId AND deletedAt IS NULL")
+    suspend fun activePayments(debtId: String): List<DebtPaymentEntity>
+
+    @Query("SELECT * FROM debt_payments WHERE id = :id") suspend fun getPayment(id: String): DebtPaymentEntity?
+    @Insert suspend fun insertPayment(row: DebtPaymentEntity)
+    @Update suspend fun updatePayment(row: DebtPaymentEntity)
+
+    @Query("SELECT * FROM gameyas WHERE householdId = :householdId AND deletedAt IS NULL ORDER BY createdAt DESC")
+    fun observeGameyas(householdId: String): Flow<List<GameyaEntity>>
+
+    @Query("SELECT * FROM gameyas WHERE householdId = :householdId AND deletedAt IS NULL")
+    suspend fun activeGameyas(householdId: String): List<GameyaEntity>
+
+    @Query("SELECT * FROM gameyas WHERE id = :id") suspend fun getGameya(id: String): GameyaEntity?
+    @Insert suspend fun insertGameya(row: GameyaEntity)
+    @Update suspend fun updateGameya(row: GameyaEntity)
+}
+
+/** Local-only drafts from captured alerts. */
+@Dao
+interface CaptureDao {
+    @Query("SELECT * FROM capture_drafts WHERE householdId = :householdId AND status = 'PENDING' ORDER BY receivedAt DESC")
+    fun observePending(householdId: String): Flow<List<CaptureDraftEntity>>
+
+    @Query("SELECT * FROM capture_drafts WHERE id = :id") suspend fun get(id: String): CaptureDraftEntity?
+
+    /** Same alert seen twice (as an SMS and as its notification, or shared again) within the window. */
+    @Query(
+        "SELECT COUNT(*) FROM capture_drafts WHERE householdId = :householdId AND amountMinor = :amountMinor " +
+            "AND direction = :direction AND source = :source AND receivedAt BETWEEN :from AND :to",
+    )
+    suspend fun similar(householdId: String, source: String, direction: String, amountMinor: Long, from: Long, to: Long): Int
+
+    @Insert suspend fun insert(row: CaptureDraftEntity)
+    @Update suspend fun update(row: CaptureDraftEntity)
+
+    /** Resolved drafts are kept a while for duplicate checks, without their text, then removed. */
+    @Query("DELETE FROM capture_drafts WHERE status != 'PENDING' AND createdAt < :before")
+    suspend fun pruneResolved(before: Long)
 }

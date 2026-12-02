@@ -261,4 +261,6 @@ fun validationRes(e: ValidationError): Int = when (e) {
     ValidationError.GOAL_ACCOUNT_INVALID -> R.string.err_goal_account
     ValidationError.GOAL_FOLLOWS_ACCOUNT -> R.string.err_goal_follows_account
     ValidationError.INVALID_SPLIT -> R.string.err_invalid_split
+    ValidationError.INVALID_GAMEYA -> R.string.err_gameya
+    ValidationError.PAYMENT_EXCEEDS_REMAINING -> R.string.err_payment_exceeds
 }

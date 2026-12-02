@@ -97,6 +97,21 @@ data class PlanningState(
     }
 }
 
+/** Debts, gam'eyas and captured drafts waiting for review. */
+data class ExtrasState(
+    val debts: List<com.baytna.app.data.db.DebtEntity> = emptyList(),
+    val payments: List<com.baytna.app.data.db.DebtPaymentEntity> = emptyList(),
+    val gameyas: List<com.baytna.app.data.db.GameyaEntity> = emptyList(),
+    val drafts: List<com.baytna.app.data.db.CaptureDraftEntity> = emptyList(),
+) {
+    val paymentsByDebt by lazy { payments.groupBy { it.debtId } }
+
+    fun debtStatus(d: com.baytna.app.data.db.DebtEntity, today: LocalDate) = com.baytna.domain.planning.Debts.status(
+        Money(d.amountMinor), paymentsByDebt[d.id].orEmpty().map { Money(it.amountMinor) },
+        d.dueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }, today,
+    )
+}
+
 data class BudgetState(val budget: BudgetEntity, val allocations: List<BudgetAllocationEntity>)
 
 /** Activity-scoped view model: every screen reads the same Room-backed snapshot. */
@@ -142,6 +157,18 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
             ) { g, c, r, a -> PlanningState(g, c, r, a) }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, PlanningState())
+
+    val extras: StateFlow<ExtrasState> = repo.observeHousehold()
+        .flatMapLatest { h ->
+            if (h == null) flowOf(ExtrasState())
+            else combine(
+                container.debts.observeDebts(h.id),
+                container.debts.observePayments(h.id),
+                container.debts.observeGameyas(h.id),
+                container.capture.observePending(h.id),
+            ) { d, p, g, c -> ExtrasState(d, p, g, c) }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ExtrasState())
 
     /** Turns daily reminders on or off; when turning on, shows anything already due right away. */
     fun setReminders(enabled: Boolean) = viewModelScope.launch {

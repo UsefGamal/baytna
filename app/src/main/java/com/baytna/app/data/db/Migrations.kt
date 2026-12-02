@@ -90,4 +90,45 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+/**
+ * Schema 7 (Phase 3): debts with people outside the household and their repayments, gam'eyas, and local-only drafts
+ * from captured bank and wallet alerts. Adds tables only.
+ */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        val noAction = "ON UPDATE NO ACTION ON DELETE NO ACTION"
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `debts` (`id` TEXT NOT NULL, `householdId` TEXT NOT NULL, `personName` TEXT NOT NULL, " +
+                "`direction` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `ownerUserId` TEXT, " +
+                "`note` TEXT NOT NULL, `startDate` TEXT NOT NULL, `dueDate` TEXT, `createdAt` INTEGER NOT NULL, " +
+                "`updatedAt` INTEGER NOT NULL, `version` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`), " +
+                "FOREIGN KEY(`householdId`) REFERENCES `households`(`id`) $noAction)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_debts_householdId` ON `debts` (`householdId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `debt_payments` (`id` TEXT NOT NULL, `householdId` TEXT NOT NULL, `debtId` TEXT NOT NULL, " +
+                "`amountMinor` INTEGER NOT NULL, `memberId` TEXT NOT NULL, `note` TEXT NOT NULL, `occurredAt` INTEGER NOT NULL, " +
+                "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `version` INTEGER NOT NULL, `deletedAt` INTEGER, " +
+                "PRIMARY KEY(`id`), FOREIGN KEY(`debtId`) REFERENCES `debts`(`id`) $noAction)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_debt_payments_debtId` ON `debt_payments` (`debtId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `gameyas` (`id` TEXT NOT NULL, `householdId` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                "`contributionMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, `members` INTEGER NOT NULL, `myTurn` INTEGER NOT NULL, " +
+                "`frequency` TEXT NOT NULL, `startDate` TEXT NOT NULL, `paidRounds` TEXT NOT NULL, `payoutReceived` INTEGER NOT NULL, " +
+                "`ownerUserId` TEXT, `note` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                "`version` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`), " +
+                "FOREIGN KEY(`householdId`) REFERENCES `households`(`id`) $noAction)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_gameyas_householdId` ON `gameyas` (`householdId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `capture_drafts` (`id` TEXT NOT NULL, `householdId` TEXT NOT NULL, `source` TEXT NOT NULL, " +
+                "`channel` TEXT NOT NULL, `direction` TEXT NOT NULL, `amountMinor` INTEGER NOT NULL, `currency` TEXT NOT NULL, " +
+                "`counterparty` TEXT, `last4` TEXT, `rawText` TEXT, `receivedAt` INTEGER NOT NULL, `status` TEXT NOT NULL, " +
+                "`transactionId` TEXT, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_capture_drafts_householdId_status` ON `capture_drafts` (`householdId`, `status`)")
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)

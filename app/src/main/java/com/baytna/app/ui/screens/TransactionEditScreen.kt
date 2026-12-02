@@ -98,6 +98,8 @@ fun TransactionEditScreen(
     duplicateOf: String?,
     initialType: String?,
     nav: NavController,
+    /** A captured alert to turn into a transaction; null for a normal add or edit. */
+    draft: com.baytna.app.data.db.CaptureDraftEntity? = null,
 ) {
     val snapshot = state.snapshot
     val existing: TransactionEntity? = remember(editId) { editId?.let { id -> snapshot.transactions.firstOrNull { it.id == id } } }
@@ -105,22 +107,41 @@ fun TransactionEditScreen(
     val live = editId?.let { id -> snapshot.transactions.firstOrNull { it.id == id } }
     val template: TransactionEntity? = existing ?: remember(duplicateOf) { duplicateOf?.let { id -> snapshot.transactions.firstOrNull { it.id == id } } }
     val activeAccounts = snapshot.accounts.filter { it.isActive || it.id == template?.accountId || it.id == template?.destinationAccountId }
+    val hints = vm.container.captureHints
+    val draftType = draft?.let { if (it.direction == "CREDIT") TransactionType.INCOME else TransactionType.EXPENSE }
+    val draftAccount = remember(draft) {
+        draft?.let { d -> hints.account(d.source, d.last4)?.takeIf { id -> activeAccounts.any { it.id == id && it.isActive } } }
+    }
+    val draftCategory = remember(draft) {
+        draft?.let { d ->
+            val wanted = if (draftType == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
+            hints.category(d.counterparty)?.takeIf { id -> snapshot.categoriesById[id]?.let { it.isActive && it.type == wanted } == true }
+        }
+    }
 
     var type by rememberSaveable {
-        mutableStateOf(template?.type ?: initialType?.let { runCatching { TransactionType.valueOf(it) }.getOrNull() } ?: TransactionType.EXPENSE)
+        mutableStateOf(template?.type ?: draftType ?: initialType?.let { runCatching { TransactionType.valueOf(it) }.getOrNull() } ?: TransactionType.EXPENSE)
     }
-    var amountText by rememberSaveable { mutableStateOf(template?.let { MoneyParser.toEditable(Money(it.amountMinor)) } ?: "") }
-    var accountId by rememberSaveable { mutableStateOf(template?.accountId ?: activeAccounts.firstOrNull()?.id) }
+    var amountText by rememberSaveable {
+        mutableStateOf((template?.amountMinor ?: draft?.amountMinor)?.let { MoneyParser.toEditable(Money(it)) } ?: "")
+    }
+    var accountId by rememberSaveable { mutableStateOf(template?.accountId ?: draftAccount ?: activeAccounts.firstOrNull { it.isActive }?.id) }
     var destinationId by rememberSaveable { mutableStateOf(template?.destinationAccountId) }
-    var categoryId by rememberSaveable { mutableStateOf(template?.categoryId) }
+    var categoryId by rememberSaveable { mutableStateOf(template?.categoryId ?: draftCategory) }
     var paidBy by rememberSaveable { mutableStateOf(template?.paidByUserId ?: state.me.id) }
     var ownership by rememberSaveable { mutableStateOf(template?.ownership ?: Ownership.SHARED) }
     var ownerId by rememberSaveable { mutableStateOf(template?.personalOwnerUserId ?: state.me.id) }
     val today = LocalDate.now(CAIRO)
     var dateEpochDay by rememberSaveable {
-        mutableStateOf(if (existing != null) Fmt.localDate(existing.occurredAt).toEpochDay() else today.toEpochDay())
+        mutableStateOf(
+            when {
+                existing != null -> Fmt.localDate(existing.occurredAt).toEpochDay()
+                draft != null -> Fmt.localDate(draft.receivedAt).toEpochDay()
+                else -> today.toEpochDay()
+            },
+        )
     }
-    var note by rememberSaveable { mutableStateOf(template?.note ?: "") }
+    var note by rememberSaveable { mutableStateOf(template?.note ?: draft?.counterparty ?: "") }
     var originalId by rememberSaveable { mutableStateOf(template?.originalTransactionId) }
     var tagsText by rememberSaveable { mutableStateOf(Tags.decode(template?.tags).joinToString(", ")) }
     // Split lines: category and amount text per line. Two lines minimum while splitting.
@@ -136,7 +157,7 @@ fun TransactionEditScreen(
     val amountFocus = remember { FocusRequester() }
     val locale = currentLocale()
     // A new entry starts with the keyboard on the amount: it is the one field every transaction needs.
-    LaunchedEffect(Unit) { if (editId == null) runCatching { amountFocus.requestFocus() } }
+    LaunchedEffect(Unit) { if (editId == null && draft == null) runCatching { amountFocus.requestFocus() } }
 
     val parsedAmount = MoneyParser.parse(amountText)
     val date = LocalDate.ofEpochDay(dateEpochDay)
@@ -170,6 +191,7 @@ fun TransactionEditScreen(
         val amount = parsedAmount ?: Money.ZERO
         val occurredAt = when {
             existing != null && Fmt.localDate(existing.occurredAt) == date -> existing.occurredAt
+            draft != null && Fmt.localDate(draft.receivedAt) == date -> draft.receivedAt
             existing == null && date == today -> System.currentTimeMillis()
             else -> date.atTime(LocalTime.NOON).atZone(CAIRO).toInstant().toEpochMilli()
         }
@@ -192,7 +214,13 @@ fun TransactionEditScreen(
             splits = if (useSplit) parsedSplits.map { SplitLine(it.first!!, it.second!!) } else emptyList(),
             tags = Tags.parse(tagsText),
         )
-        vm.launch(onSuccess = { saving = false; nav.popBackStack() }, onFailure = { saving = false }) { saveTransaction(input) }
+        vm.launch(onSuccess = { saving = false; nav.popBackStack() }, onFailure = { saving = false }) {
+            val savedId = saveTransaction(input)
+            if (draft != null) {
+                vm.container.capture.confirm(draft.id, savedId)
+                accountId?.let { hints.remember(draft.source, draft.last4, it, draft.counterparty, input.categoryId) }
+            }
+        }
     }
 
     Column(Modifier.fillMaxSize().imePadding()) {

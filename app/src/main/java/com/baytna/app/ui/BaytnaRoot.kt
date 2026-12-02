@@ -50,6 +50,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import kotlinx.coroutines.flow.first
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -118,19 +119,27 @@ fun NavController.navigateTabRoute(route: String) {
 }
 
 @Composable
-fun BaytnaRoot(container: AppContainer) {
+fun BaytnaRoot(container: AppContainer, quickAdd: String? = null, onQuickAddOpened: () -> Unit = {}) {
     val vm: MainViewModel = viewModel(factory = viewModelFactory { initializer { MainViewModel(container) } })
     val state by vm.state.collectAsStateWithLifecycle()
     when (val s = state) {
         AppState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         AppState.NeedsOnboarding -> OnboardingScreen(vm)
-        is AppState.Ready -> CompositionLocalProvider(LocalHideAmounts provides s.settings.hideAmounts) { MainScaffold(vm, s) }
+        is AppState.Ready -> CompositionLocalProvider(LocalHideAmounts provides s.settings.hideAmounts) { MainScaffold(vm, s, quickAdd, onQuickAddOpened) }
     }
 }
 
 @Composable
-private fun MainScaffold(vm: MainViewModel, state: AppState.Ready) {
+private fun MainScaffold(vm: MainViewModel, state: AppState.Ready, quickAdd: String?, onQuickAddOpened: () -> Unit) {
     val nav = rememberNavController()
+    // The home-screen widget opens the transaction editor straight away.
+    LaunchedEffect(quickAdd) {
+        if (quickAdd != null) {
+            nav.currentBackStackEntryFlow.first() // wait until the nav graph is set
+            nav.navigate(Routes.editTransaction(type = quickAdd)) { launchSingleTop = true }
+            onQuickAddOpened()
+        }
+    }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(vm) {

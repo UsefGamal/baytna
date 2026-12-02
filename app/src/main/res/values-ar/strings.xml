@@ -420,7 +420,7 @@
     <string name="month_start_later">ابدأ بعدها بيوم</string>
     <string name="month_start_hint_calendar">الشهر من أول يوم لآخر يوم. لو مرتبك بينزل قبل الشهر اللي بيصرف عليه، اختار اليوم اللي بينزل فيه عادةً.</string>
     <string name="month_start_hint">كل شهر باسم الشهر اللي المرتب بيصرف عليه. مثلاً %1$s من %2$s. الميزانيات والتقارير وحركة الحسابات بتمشي على كده. الإعداد ده واحد للموبايلين.</string>
-    <string name="reminders_hint">تذكير يومي الساعة 9 صباحاً بالفواتير والدخل المستحق، وبالميزانيات التي بلغت 90% أو تجاوزتها.</string>
+    <string name="reminders_hint">تذكير يومي الساعة 9 صباحاً بالفواتير والدخل المستحق، وبالميزانيات التي بلغت 90% أو تجاوزتها. وفي أول أيام كل شهر ميزانية، ملخص قصير للشهر السابق.</string>
     <string name="reminders_denied">الإشعارات محظورة لتطبيق بيتنا. اسمح بها من إعدادات الهاتف.</string>
     <string name="reminders_channel">التذكيرات</string>
     <string name="reminder_due_today">%1$s مستحق اليوم</string>
@@ -558,4 +558,21 @@
     <string name="household">البيت</string>
     <string name="sync_and_backup">المزامنة والنسخ الاحتياطي</string>
     <string name="sync_status">حالة المزامنة</string>
+    <string name="app_lock">قفل التطبيق</string>
+    <string name="app_lock_hint">اطلب البصمة أو الوجه أو قفل الشاشة عند فتح بيتنا، وبعد دقيقة من الخروج منه.</string>
+    <string name="app_lock_unavailable">فعّل قفل الشاشة أو البصمة على هذا الهاتف أولاً.</string>
+    <string name="app_lock_prompt_title">افتح بيتنا</string>
+    <string name="app_lock_prompt_subtitle">استخدم البصمة أو الوجه أو قفل الشاشة</string>
+    <string name="app_lock_locked">بيتنا مقفل</string>
+    <string name="app_lock_unlock">فتح</string>
+    <string name="widget_quick_add_label">إضافة سريعة - بيتنا</string>
+    <string name="widget_quick_add_description">أضف مصروفاً أو دخلاً بلمسة واحدة.</string>
+    <string name="widget_add_expense">مصروف</string>
+    <string name="widget_add_income">دخل</string>
+    <string name="recap_title">ملخص %1$s</string>
+    <string name="recap_spent">صرفت %1$s.</string>
+    <string name="recap_more">أي أكثر بنسبة %1$d%% من الشهر السابق.</string>
+    <string name="recap_less">أي أقل بنسبة %1$d%% من الشهر السابق.</string>
+    <string name="recap_same">تقريباً مثل الشهر السابق.</string>
+    <string name="recap_top">أكبر بند كان %1$s.</string>
 </resources>

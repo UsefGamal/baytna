@@ -420,7 +420,7 @@
     <string name="month_start_later">Start one day later</string>
     <string name="month_start_hint_calendar">Months run from the 1st to the last day. If your salary comes before the month it pays for, set the day it usually arrives.</string>
     <string name="month_start_hint">Each month is named for the month it pays for. For example, %1$s runs %2$s. Budgets, reports and account activity follow this. Both phones use this setting.</string>
-    <string name="reminders_hint">A daily reminder at 9 AM for bills and income that are due, and for budgets at 90% or over.</string>
+    <string name="reminders_hint">A daily reminder at 9 AM for bills and income that are due, and for budgets at 90% or over. On the first days of each budget month, a short recap of the month before.</string>
     <string name="reminders_denied">Notifications are blocked for Baytna. Allow them in the phone\'s settings.</string>
     <string name="reminders_channel">Reminders</string>
     <string name="reminder_due_today">%1$s is due today</string>
@@ -558,4 +558,21 @@
     <string name="household">Household</string>
     <string name="sync_and_backup">Sync and backup</string>
     <string name="sync_status">Sync status</string>
+    <string name="app_lock">App lock</string>
+    <string name="app_lock_hint">Ask for your fingerprint, face or screen lock when Baytna opens, and after a minute away.</string>
+    <string name="app_lock_unavailable">Set up a screen lock or fingerprint on this phone first.</string>
+    <string name="app_lock_prompt_title">Unlock Baytna</string>
+    <string name="app_lock_prompt_subtitle">Use your fingerprint, face or screen lock</string>
+    <string name="app_lock_locked">Baytna is locked</string>
+    <string name="app_lock_unlock">Unlock</string>
+    <string name="widget_quick_add_label">Baytna quick add</string>
+    <string name="widget_quick_add_description">Add an expense or income in one tap.</string>
+    <string name="widget_add_expense">Expense</string>
+    <string name="widget_add_income">Income</string>
+    <string name="recap_title">Your %1$s recap</string>
+    <string name="recap_spent">You spent %1$s.</string>
+    <string name="recap_more">That is %1$d%% more than the month before.</string>
+    <string name="recap_less">That is %1$d%% less than the month before.</string>
+    <string name="recap_same">About the same as the month before.</string>
+    <string name="recap_top">Most went to %1$s.</string>
 </resources>

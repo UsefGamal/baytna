@@ -32,6 +32,8 @@ data class Settings(
     val monthStartDay: Int = 1,
     /** Privacy mode: every money amount shows as •••• until the eye button on Home is tapped again. */
     val hideAmounts: Boolean = false,
+    /** App lock: fingerprint, face or the phone's screen lock is asked when Baytna opens or comes back after a minute. */
+    val appLock: Boolean = false,
 )
 
 private val Context.dataStore by preferencesDataStore(name = "baytna_settings")
@@ -44,6 +46,7 @@ class SettingsStore(private val context: Context) {
     private val remindersKey = booleanPreferencesKey("reminders_enabled")
     private val monthStartKey = intPreferencesKey("month_start_day")
     private val hideAmountsKey = booleanPreferencesKey("hide_amounts")
+    private val appLockKey = booleanPreferencesKey("app_lock")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
     private val doneStepsKey = stringSetPreferencesKey("done_one_time_steps")
 
@@ -56,6 +59,7 @@ class SettingsStore(private val context: Context) {
             remindersEnabled = p[remindersKey] ?: false,
             monthStartDay = clampStartDay(p[monthStartKey] ?: 1),
             hideAmounts = p[hideAmountsKey] ?: false,
+            appLock = p[appLockKey] ?: false,
         )
     }
 
@@ -98,6 +102,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setHideAmounts(hide: Boolean) {
         context.dataStore.edit { it[hideAmountsKey] = hide }
+    }
+
+    suspend fun setAppLock(on: Boolean) {
+        context.dataStore.edit { it[appLockKey] = on }
     }
 
     /** Reminder keys already shown, so each reminder appears once. */

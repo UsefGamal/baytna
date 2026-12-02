@@ -41,8 +41,9 @@ Requirements: JDK 17+, Android SDK with platform 35.
 
 ```bash
 ./gradlew :domain:test                 # pure-Kotlin financial engine tests
-./gradlew :app:testDebugUnitTest       # Room repository tests (Robolectric)
-./gradlew :app:assembleDebug           # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testSideloadDebugUnitTest  # Room repository tests (Robolectric)
+./gradlew :app:assembleSideloadDebug      # app/build/outputs/apk/sideload/debug/app-sideload-debug.apk (no SMS)
+./gradlew :app:bundlePlayRelease          # Play Store bundle, with SMS capture
 ```
 
 CI (`.github/workflows/android.yml`) runs all three on every push and pull request and uploads the

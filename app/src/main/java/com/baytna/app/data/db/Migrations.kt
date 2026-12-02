@@ -69,4 +69,25 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+/**
+ * Schema 6 (richer transactions): split lines and tags on transactions, credit card limit and due day on accounts,
+ * an end date on recurring rules for installment plans. Nullable or defaulted columns only; skips any already there.
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        fun add(table: String, column: String, definition: String) {
+            val exists = db.query("PRAGMA table_info(`$table`)").use { c ->
+                val nameIndex = c.getColumnIndex("name")
+                generateSequence { if (c.moveToNext()) c.getString(nameIndex) else null }.any { it == column }
+            }
+            if (!exists) db.execSQL("ALTER TABLE `$table` ADD COLUMN `$column` $definition")
+        }
+        add("transactions", "splits", "TEXT NOT NULL DEFAULT ''")
+        add("transactions", "tags", "TEXT NOT NULL DEFAULT ''")
+        add("accounts", "creditLimitMinor", "INTEGER")
+        add("accounts", "paymentDueDay", "INTEGER")
+        add("recurring_rules", "endDate", "TEXT")
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)

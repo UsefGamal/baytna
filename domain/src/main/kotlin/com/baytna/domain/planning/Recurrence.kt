@@ -10,6 +10,13 @@ enum class Frequency { WEEKLY, MONTHLY, YEARLY }
  * Expected occurrences are not transactions: they are posted only when someone confirms them.
  */
 object Recurrence {
+    /** 1-based number of the occurrence that falls on or first after [date]: "payment 3 of 12". */
+    fun occurrenceNumber(start: LocalDate, frequency: Frequency, interval: Int, date: LocalDate): Int {
+        var i = 0L
+        while (occurrence(start, frequency, interval, i).isBefore(date) && i < 10_000) i++
+        return (i + 1).toInt()
+    }
+
     fun occurrence(start: LocalDate, frequency: Frequency, interval: Int, index: Long): LocalDate {
         val step = index * interval.coerceAtLeast(1)
         return when (frequency) {

@@ -69,6 +69,10 @@ data class AccountEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val version: Int = 1,
+    /** Credit cards: the bank's limit, in minor units. Added in schema 6. */
+    val creditLimitMinor: Long? = null,
+    /** Credit cards: day of the month the payment is due (1-28). Added in schema 6. */
+    val paymentDueDay: Int? = null,
 )
 
 @Entity(
@@ -134,6 +138,10 @@ data class TransactionEntity(
     val version: Int = 1,
     val deletedAt: Long? = null,
     val syncState: SyncState = SyncState.PENDING,
+    /** Per-category shares of a split expense or income, see [com.baytna.domain.model.Splits]. Empty = not split. Schema 6. */
+    @ColumnInfo(defaultValue = "''") val splits: String = "",
+    /** Free labels, see [com.baytna.domain.model.Tags]. Schema 6. */
+    @ColumnInfo(defaultValue = "''") val tags: String = "",
 )
 
 @Entity(
@@ -266,6 +274,8 @@ data class RecurringRuleEntity(
     val deletedAt: Long? = null,
     /** The account a TRANSFER goes into; null for income and expenses. Added in schema 3. */
     val destinationAccountId: String? = null,
+    /** ISO date of the last occurrence, for installment plans with a set number of payments; null = no end. Schema 6. */
+    val endDate: String? = null,
 )
 
 /** Who changed what. Written with every local change and synced, never edited. */

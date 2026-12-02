@@ -259,6 +259,60 @@ class PlanningRepositoryTest {
         assertEquals(listOf("transaction"), added.map { it.entityType })
     }
 
+    // ------------------------------------------------------------------ phase 2: splits, tags, cards, installments
+
+    @Test fun splitExpenseLandsInEachCategoryAndKeepsTheBalance() = runTest {
+        val ids = setup()
+        val household = repo.observeSnapshot().first()!!.categories.first { it.systemKey == "shopping" }.id
+        fun input(lines: List<com.baytna.domain.model.SplitLine>) = TransactionInput(type = TransactionType.EXPENSE,
+            amount = Money(1_000_00), accountId = ids.cash, destinationAccountId = null, categoryId = null, paidByUserId = ids.me,
+            ownership = Ownership.SHARED, personalOwnerUserId = null, occurredAt = noonCairo(LocalDate.of(2026, 11, 5)), note = "",
+            originalTransactionId = null, actorUserId = ids.me, splits = lines, tags = listOf("Ramadan", " #ramadan", "Trip"))
+        try {
+            repo.saveTransaction(input(listOf(com.baytna.domain.model.SplitLine(ids.groceries, Money(600_00)),
+                com.baytna.domain.model.SplitLine(household, Money(300_00)))))
+            fail("expected INVALID_SPLIT")
+        } catch (e: ValidationException) {
+            assertTrue(ValidationError.INVALID_SPLIT in e.errors)
+        }
+        val id = repo.saveTransaction(input(listOf(com.baytna.domain.model.SplitLine(ids.groceries, Money(700_00)),
+            com.baytna.domain.model.SplitLine(household, Money(300_00)))))
+        val s = repo.observeSnapshot().first()!!
+        val tx = s.transactions.single { it.id == id }
+        assertEquals(ids.groceries, tx.categoryId)
+        assertEquals("Ramadan\nTrip", tx.tags)
+        assertEquals(Money(9_000_00), s.totalBalance)
+        val byCategory = CashFlowCalculator.spendingByCategory(s.ledger)
+        assertEquals(Money(700_00), byCategory[ids.groceries])
+        assertEquals(Money(300_00), byCategory[household])
+    }
+
+    @Test fun installmentPlanStopsAfterItsLastPayment() = runTest {
+        val ids = setup()
+        val start = LocalDate.of(2026, 1, 10)
+        val id = repo.saveRecurring(rule(ids, start).copy(paymentCount = 2))
+        assertEquals("2026-02-10", db.planningDao().getRule(id)!!.endDate)
+        repo.confirmRecurring(id, db.planningDao().getRule(id)!!.version, null, ids.me)
+        assertTrue(db.planningDao().getRule(id)!!.isActive)
+        repo.confirmRecurring(id, db.planningDao().getRule(id)!!.version, null, ids.me)
+        val done = db.planningDao().getRule(id)!!
+        assertEquals(false, done.isActive)
+        assertEquals("2026-03-10", done.nextDueDate)
+    }
+
+    @Test fun creditCardKeepsLimitAndDueDayOnlyForCards() = runTest {
+        val ids = setup()
+        val card = repo.saveAccount(ids.household, null, null, "CIB Visa", AccountType.CREDIT_CARD, -2_500_00, true, null,
+            creditLimitMinor = 20_000_00, paymentDueDay = 31)
+        val a = repo.observeSnapshot().first()!!.accounts.single { it.id == card }
+        assertEquals(20_000_00L, a.creditLimitMinor)
+        assertEquals(28, a.paymentDueDay)
+        repo.saveAccount(ids.household, card, a.version, "CIB", AccountType.BANK, 0, true, null, creditLimitMinor = 1, paymentDueDay = 5)
+        val bank = repo.observeSnapshot().first()!!.accounts.single { it.id == card }
+        assertEquals(null, bank.creditLimitMinor)
+        assertEquals(null, bank.paymentDueDay)
+    }
+
     // ------------------------------------------------------------------ reminders
 
     @Test fun monthlyRecapComparesTheMonthThatEnded() = runTest {

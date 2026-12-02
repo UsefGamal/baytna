@@ -89,6 +89,7 @@ data class PlanningState(
             bills.map {
                 com.baytna.domain.planning.CommitmentRule(
                     it.id, it.amountMinor, it.frequency, it.interval, LocalDate.parse(it.startDate), LocalDate.parse(it.nextDueDate), it.isActive,
+                    it.endDate?.let(LocalDate::parse),
                 )
             },
             period, today,

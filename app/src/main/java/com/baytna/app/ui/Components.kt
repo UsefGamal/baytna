@@ -175,8 +175,10 @@ fun TransactionRow(tx: TransactionEntity, snapshot: HouseholdSnapshot, showDate:
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
+            val splitCount = com.baytna.domain.model.Splits.decode(tx.splits).size
             val title = when {
                 tx.type == TransactionType.TRANSFER -> stringResource(R.string.transfer_from_to, account?.name ?: "", destination?.name ?: "")
+                splitCount >= 2 && category != null -> stringResource(R.string.split_title, category.displayName(), splitCount - 1)
                 category != null -> category.displayName()
                 else -> typeLabel(tx.type)
             }
@@ -198,7 +200,7 @@ fun TransactionRow(tx: TransactionEntity, snapshot: HouseholdSnapshot, showDate:
                 if (tx.type != TransactionType.TRANSFER) account?.name else null,
                 if (showDate) whenLabel(tx.occurredAt) else null,
                 tx.note.takeIf { it.isNotBlank() },
-            )
+            ) + com.baytna.domain.model.Tags.decode(tx.tags).map { "#$it" }
             if (where.isNotEmpty()) {
                 Text(where.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = muted,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -258,4 +260,5 @@ fun validationRes(e: ValidationError): Int = when (e) {
     ValidationError.WITHDRAWAL_EXCEEDS_SAVED -> R.string.err_withdrawal
     ValidationError.GOAL_ACCOUNT_INVALID -> R.string.err_goal_account
     ValidationError.GOAL_FOLLOWS_ACCOUNT -> R.string.err_goal_follows_account
+    ValidationError.INVALID_SPLIT -> R.string.err_invalid_split
 }

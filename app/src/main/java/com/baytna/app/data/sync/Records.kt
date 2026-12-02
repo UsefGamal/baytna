@@ -63,10 +63,12 @@ internal object Records {
 
     fun account(j: JSONObject) = AccountEntity(
         id = j.getString("id"), householdId = j.getString("householdId"), name = j.getString("name"),
-        type = AccountType.valueOf(j.getString("type")), currency = j.getString("currency"),
+        // An account type from a newer app version shows as Other instead of stopping sync.
+        type = runCatching { AccountType.valueOf(j.getString("type")) }.getOrDefault(AccountType.OTHER), currency = j.getString("currency"),
         openingBalanceMinor = j.getLong("openingBalanceMinor"), ownerUserId = j.str("ownerUserId"),
         isShared = j.getBoolean("isShared"), isActive = j.getBoolean("isActive"),
         createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
+        creditLimitMinor = j.longOrNull("creditLimitMinor"), paymentDueDay = j.intOrNull("paymentDueDay"),
     )
 
     fun category(j: JSONObject) = CategoryEntity(
@@ -86,6 +88,7 @@ internal object Records {
         transferGroupId = j.str("transferGroupId"), originalTransactionId = j.str("originalTransactionId"),
         createdBy = j.getString("createdBy"), createdAt = j.getLong("createdAt"), updatedAt = j.getLong("updatedAt"),
         version = j.getInt("version"), deletedAt = j.longOrNull("deletedAt"), syncState = SyncState.SYNCED,
+        splits = j.optString("splits", ""), tags = j.optString("tags", ""),
     )
 
     fun budget(j: JSONObject) = BudgetEntity(
@@ -130,6 +133,7 @@ internal object Records {
         startDate = j.getString("startDate"), nextDueDate = j.getString("nextDueDate"), isActive = j.getBoolean("isActive"),
         createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
         deletedAt = j.longOrNull("deletedAt"), destinationAccountId = j.str("destinationAccountId"),
+        endDate = j.str("endDate"),
     )
 
     fun activity(j: JSONObject) = ActivityEntity(

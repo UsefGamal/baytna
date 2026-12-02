@@ -39,7 +39,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.baytna.app.R
 import com.baytna.app.data.repo.HouseholdSnapshot
-import com.baytna.app.data.repo.toLedger
+import com.baytna.app.data.repo.toLedgerEntries
+import com.baytna.domain.model.Splits
+import com.baytna.domain.model.Tags
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.EmptyState
 import com.baytna.app.ui.Fmt
@@ -108,18 +110,22 @@ private fun HistoryList(vm: MainViewModel, state: AppState.Ready, nav: NavContro
             period.contains(tx.occurredAt) &&
                 (showDeleted || tx.deletedAt == null) &&
                 (filter.spendingOnly || typeFilter == null || tx.type.name == typeFilter) &&
-                (filter.isEmpty || filter.matches(tx.toLedger(), snapshot.savingsAccountIds)) &&
+                (filter.isEmpty || tx.toLedgerEntries().any { filter.matches(it, snapshot.savingsAccountIds) }) &&
                 (q.isEmpty() || listOfNotNull(
                     tx.note,
                     tx.categoryId?.let { snapshot.categoriesById[it]?.displayName(context) },
                     snapshot.accountsById[tx.accountId]?.name,
                     tx.destinationAccountId?.let { snapshot.accountsById[it]?.name },
                     snapshot.membersById[tx.paidByUserId]?.displayName,
-                ).any { it.lowercase(locale).contains(q) })
+                ).plus(Tags.decode(tx.tags))
+                    .plus(Splits.decode(tx.splits).mapNotNull { snapshot.categoriesById[it.categoryId]?.displayName(context) })
+                    .any { it.lowercase(locale).contains(q) })
         }
     }
     val total = remember(filtered, filter) {
-        if (filter.spendingOnly) CashFlowCalculator.summarize(filtered.map { it.toLedger() }).expenses else null
+        if (filter.spendingOnly) CashFlowCalculator.summarize(
+            filtered.flatMap { it.toLedgerEntries() }.filter { filter.isEmpty || filter.matches(it, snapshot.savingsAccountIds) },
+        ).expenses else null
     }
     val grouped = remember(filtered) { filtered.groupBy { Fmt.localDate(it.occurredAt) } }
 

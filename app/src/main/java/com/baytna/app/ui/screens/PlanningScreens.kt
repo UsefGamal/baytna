@@ -466,7 +466,16 @@ fun RecurringScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController
                             frequencyLabel(r.frequency, r.interval),
                             category?.displayName(),
                             route,
-                            if (r.isActive) stringResource(R.string.next_on, dateText(LocalDate.parse(r.nextDueDate))) else stringResource(R.string.paused),
+                            r.endDate?.let { end ->
+                                val start = LocalDate.parse(r.startDate)
+                                val total = Recurrence.occurrenceNumber(start, r.frequency, r.interval, LocalDate.parse(end))
+                                val next = LocalDate.parse(r.nextDueDate)
+                                if (next.isAfter(LocalDate.parse(end))) stringResource(R.string.installments_done, total)
+                                else stringResource(R.string.installment_n_of, Recurrence.occurrenceNumber(start, r.frequency, r.interval, next), total)
+                            },
+                            if (r.isActive) stringResource(R.string.next_on, dateText(LocalDate.parse(r.nextDueDate)))
+                            else if (r.endDate != null && LocalDate.parse(r.nextDueDate).isAfter(LocalDate.parse(r.endDate))) null
+                            else stringResource(R.string.paused),
                         ).joinToString(" · "))
                     },
                     trailingContent = {
@@ -625,6 +634,13 @@ private fun RuleDialog(vm: MainViewModel, state: AppState.Ready, existing: Recur
     var personal by remember { mutableStateOf(existing?.ownership == Ownership.PERSONAL) }
     var ownerId by remember { mutableStateOf(existing?.personalOwnerUserId ?: state.me.id) }
     var deleting by remember { mutableStateOf(false) }
+    // Installment plans: a set number of payments. Blank = repeats until stopped.
+    var payments by remember {
+        mutableStateOf(existing?.endDate?.let {
+            Recurrence.occurrenceNumber(LocalDate.parse(existing.startDate), existing.frequency, existing.interval, LocalDate.parse(it)).toString()
+        } ?: "")
+    }
+    val paymentsValue = payments.toIntOrNull()?.takeIf { it in 1..360 }
     val parsed = MoneyParser.parse(amount)
     val intervalValue = interval.toIntOrNull()?.takeIf { it in 1..99 }
     val catType = if (type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
@@ -674,6 +690,15 @@ private fun RuleDialog(vm: MainViewModel, state: AppState.Ready, existing: Recur
                     isError = intervalValue == null, label = { Text(stringResource(R.string.every_n)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                 DateField(stringResource(R.string.first_date), start, { start = it })
+                OutlinedTextField(payments, { payments = it.filter(Char::isDigit).take(3) }, singleLine = true,
+                    isError = payments.isNotBlank() && paymentsValue == null,
+                    label = { Text(stringResource(R.string.installment_count)) },
+                    supportingText = {
+                        Text(if (paymentsValue != null && parsed != null && parsed.isPositive)
+                            stringResource(R.string.installment_total, money(Money(parsed.minor * paymentsValue)))
+                        else stringResource(R.string.installment_count_hint))
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
                 Muted(stringResource(if (type == TransactionType.INCOME) R.string.received_by else R.string.paid_by_label))
                 ChipRow {
                     snapshot.members.forEach { m -> FilterChip(payerId == m.id, { payerId = m.id }, label = { Text(m.displayName) }) }
@@ -696,6 +721,7 @@ private fun RuleDialog(vm: MainViewModel, state: AppState.Ready, existing: Recur
         confirmButton = {
             TextButton(
                 enabled = name.isNotBlank() && parsed != null && parsed.isPositive && accountId != null && intervalValue != null &&
+                    (payments.isBlank() || paymentsValue != null) &&
                     (if (isTransfer) destinationId != null && destinationId != accountId else categoryId != null),
                 onClick = {
                     onDismiss()
@@ -709,7 +735,7 @@ private fun RuleDialog(vm: MainViewModel, state: AppState.Ready, existing: Recur
                                 categoryId = if (isTransfer) null else categoryId,
                                 paidByUserId = payerId, ownership = if (isPersonal) Ownership.PERSONAL else Ownership.SHARED,
                                 personalOwnerUserId = if (isPersonal) ownerId else null, frequency = frequency,
-                                interval = intervalValue ?: 1, startDate = start,
+                                interval = intervalValue ?: 1, startDate = start, paymentCount = paymentsValue,
                             ),
                         )
                     }

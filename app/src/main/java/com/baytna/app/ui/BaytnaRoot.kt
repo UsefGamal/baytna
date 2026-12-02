@@ -81,6 +81,7 @@ import com.baytna.app.ui.screens.MembersScreen
 import com.baytna.app.ui.screens.MoreScreen
 import com.baytna.app.ui.screens.DataScreen
 import com.baytna.app.ui.screens.OnboardingScreen
+import com.baytna.app.ui.screens.TourScreen
 import com.baytna.app.ui.screens.TransactionEditScreen
 import com.baytna.app.ui.screens.TransactionsScreen
 
@@ -166,6 +167,14 @@ private fun MainScaffold(
             onReviewOpened()
         }
     }
+    // The app tour opens by itself once, right after setup (or the first launch after it was added),
+    // unless the phone was opened from the widget or a notification for something else.
+    LaunchedEffect(Unit) {
+        if (!state.settings.tourSeen && quickAdd == null && !reviewCaptured) {
+            nav.currentBackStackEntryFlow.first()
+            nav.navigate("tour") { launchSingleTop = true }
+        }
+    }
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     LaunchedEffect(vm) {
@@ -246,6 +255,16 @@ private fun MainScaffold(
                 TransactionsScreen(vm, state, nav, initial = filter, standalone = true)
             }
             composable("more") { MoreScreen(vm, state, nav) }
+            composable("tour") {
+                TourScreen(
+                    onFinish = { vm.setTourSeen(); nav.popBackStack() },
+                    onOpen = { route ->
+                        vm.setTourSeen()
+                        nav.popBackStack()
+                        if (tabs.any { it.route == route }) nav.navigateTab(route) else nav.navigate(route)
+                    },
+                )
+            }
             composable(
                 "tx?id={id}&dup={dup}&type={type}&draft={draft}",
                 arguments = listOf(

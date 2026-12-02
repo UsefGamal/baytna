@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -182,6 +183,13 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     FilterChip(language == "ar", { AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("ar")) },
                         label = { Text("العربية") })
                 }
+            }
+        }
+        item {
+            SectionCard(title = stringResource(R.string.tour_help)) {
+                NavRow(Icons.AutoMirrored.Filled.HelpOutline, stringResource(R.string.tour_title)) { nav.navigate("tour") }
+                Text(stringResource(R.string.tour_more_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item {

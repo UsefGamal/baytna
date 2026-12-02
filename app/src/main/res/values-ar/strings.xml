@@ -17,7 +17,7 @@
     <string name="household_name">اسم البيت</string>
     <string name="your_name">اسمك</string>
     <string name="partner_name">اسم شريكك</string>
-    <string name="partner_name_hint">انتو الاتنين بتشوفوا كل المعاملات.</string>
+    <string name="partner_name_hint">كل أعضاء البيت يشوفوا كل المعاملات. تقدر تضيف أعضاء أكتر بعدين من المزيد › الأعضاء.</string>
     <string name="starting_balances">الأرصدة الافتتاحية</string>
     <string name="default_account_cash">كاش</string>
     <string name="default_account_bank">الحساب البنكي</string>
@@ -275,7 +275,7 @@
     <string name="entity_member">عضو</string>
     <string name="entity_household">البيت</string>
     <string name="invite_title">هاتف الشريك</string>
-    <string name="invite_body">ادعُ عضواً لتسجيل الدخول على هاتفه. كل رمز يعمل مرة واحدة وينتهي خلال 7 أيام.</string>
+    <string name="invite_body">ادعُ كل عضو لتسجيل الدخول على هاتفه. أضف أعضاء آخرين من المزيد › الأعضاء. كل رمز يعمل مرة واحدة وينتهي خلال 7 أيام.</string>
     <string name="member_connected">متصل</string>
     <string name="invite">دعوة</string>
     <string name="new_code">رمز جديد</string>
@@ -312,6 +312,18 @@
     <string name="err_invite_expired">انتهت صلاحية هذه الدعوة. اطلب رمزاً جديداً.</string>
     <string name="err_invite_used">تم استخدام هذه الدعوة بالفعل.</string>
     <string name="err_invite_revoked">تم إلغاء هذه الدعوة. اطلب رمزاً جديداً.</string>
+    <string name="unlock_title">أدخل مفتاح الاسترداد</string>
+    <string name="unlock_body">بيانات هذا البيت مشفّرة من طرف إلى طرف. اكتب مفتاح الاسترداد من هاتف عضو آخر (المزيد › المزامنة السحابية › إظهار مفتاح الاسترداد) أو المفتاح الذي دوّنته.</string>
+    <string name="recovery_key">مفتاح الاسترداد</string>
+    <string name="unlock">فتح</string>
+    <string name="unlocked">تم الفتح. جارٍ مزامنة بيتك.</string>
+    <string name="encryption_title">مشفّر من طرف إلى طرف</string>
+    <string name="encryption_body">كل ما يزامنه هذا البيت يُشفَّر على هواتفكم قبل رفعه. لا يستطيع أحد غيركم قراءته، ولا حتى من يدير الخادم. يحصل الأعضاء الجدد على المفتاح داخل رمز الدعوة.</string>
+    <string name="show_recovery_key">إظهار مفتاح الاسترداد</string>
+    <string name="hide_recovery_key">إخفاء</string>
+    <string name="recovery_key_warning">دوّن هذا المفتاح في مكان آمن. إذا فقد كل الأعضاء هواتفهم فهو الطريقة الوحيدة لفتح النسخة السحابية. من يملكه مع تسجيل دخول أحد الأعضاء يمكنه قراءة بياناتكم.</string>
+    <string name="err_key_needed">هذا الهاتف يحتاج إلى مفتاح استرداد البيت.</string>
+    <string name="err_wrong_key">مفتاح الاسترداد هذا لا يفتح هذا البيت.</string>
     <string name="err_cloud_unknown">حدث خطأ. حاول مرة أخرى.</string>
     <!-- Phase 4: planning -->
     <string name="err_name">أدخل اسماً.</string>

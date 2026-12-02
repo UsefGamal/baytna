@@ -17,7 +17,7 @@
     <string name="household_name">Household name</string>
     <string name="your_name">Your name</string>
     <string name="partner_name">Partner\'s name</string>
-    <string name="partner_name_hint">Both of you see every transaction.</string>
+    <string name="partner_name_hint">Everyone in the household sees every transaction. You can add more members later in More › Members.</string>
     <string name="starting_balances">Starting balances</string>
     <string name="default_account_cash">Cash</string>
     <string name="default_account_bank">Bank account</string>
@@ -275,7 +275,7 @@
     <string name="entity_member">A member</string>
     <string name="entity_household">The household</string>
     <string name="invite_title">Partner\'s phone</string>
-    <string name="invite_body">Invite a member to sign in on their own phone. Each code works once and expires in 7 days.</string>
+    <string name="invite_body">Invite each member to sign in on their own phone. Add more members in More › Members. Each code works once and expires in 7 days.</string>
     <string name="member_connected">Connected</string>
     <string name="invite">Invite</string>
     <string name="new_code">New code</string>
@@ -312,6 +312,18 @@
     <string name="err_invite_expired">This invite has expired. Ask for a new code.</string>
     <string name="err_invite_used">This invite was already used.</string>
     <string name="err_invite_revoked">This invite was cancelled. Ask for a new code.</string>
+    <string name="unlock_title">Enter recovery key</string>
+    <string name="unlock_body">This household is end-to-end encrypted. Type the recovery key from another member\'s phone (More › Cloud sync › Show recovery key) or the one you wrote down.</string>
+    <string name="recovery_key">Recovery key</string>
+    <string name="unlock">Unlock</string>
+    <string name="unlocked">Unlocked. Syncing your household.</string>
+    <string name="encryption_title">End-to-end encrypted</string>
+    <string name="encryption_body">Everything this household syncs is encrypted on your phones before upload. Nobody else, including whoever runs the server, can read it. New members get the key inside their invite code.</string>
+    <string name="show_recovery_key">Show recovery key</string>
+    <string name="hide_recovery_key">Hide</string>
+    <string name="recovery_key_warning">Write this down somewhere safe. If every member loses their phone, it is the only way to open the cloud copy. Anyone with it and a member\'s sign-in can read your data.</string>
+    <string name="err_key_needed">This phone needs the household\'s recovery key.</string>
+    <string name="err_wrong_key">That recovery key does not open this household.</string>
     <string name="err_cloud_unknown">Something went wrong. Try again.</string>
     <!-- Phase 4: planning -->
     <string name="err_name">Give it a name.</string>

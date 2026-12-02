@@ -10,6 +10,7 @@ class FakeCloud : CloudBackend {
     private val links = mutableMapOf<String, UserLink>()
     private val invites = mutableMapOf<String, RemoteInvite>()
     private val memberships = mutableMapOf<String, MutableList<RemoteMembership>>()
+    private val keyChecks = mutableMapOf<String, String>()
     var now: () -> Long = System::currentTimeMillis
 
     fun record(householdId: String, type: String, id: String) = entities["$householdId/${entityKey(type, id)}"]
@@ -30,7 +31,18 @@ class FakeCloud : CloudBackend {
     override suspend fun listInvites(householdId: String) = invites.values.filter { it.householdId == householdId }
 
     override suspend fun revokeInvite(tokenHash: String) {
-        invites[tokenHash]?.let { invites[tokenHash] = it.copy(revoked = true) }
+        invites[tokenHash]?.let { invites[tokenHash] = it.copy(revoked = true, wrappedKey = null) }
+    }
+
+    override suspend fun getInvite(tokenHash: String) = invites[tokenHash]
+
+    override suspend fun getKeyCheck(householdId: String) = keyChecks[householdId]
+
+    override suspend fun createKeyCheck(uid: String, householdId: String, check: String): Boolean {
+        check(links[uid]?.householdId == householdId) { "not a member" }
+        if (householdId in keyChecks) return false
+        keyChecks[householdId] = check
+        return true
     }
 
     override suspend fun joinWithInvite(uid: String, tokenHash: String): UserLink {
@@ -40,7 +52,7 @@ class FakeCloud : CloudBackend {
             inv.usedBy != null -> throw CloudException(CloudError.INVITE_USED)
             inv.expiresAtMs <= now() -> throw CloudException(CloudError.INVITE_EXPIRED)
         }
-        invites[tokenHash] = inv.copy(usedBy = uid)
+        invites[tokenHash] = inv.copy(usedBy = uid, wrappedKey = null)
         memberships.getValue(inv.householdId) += RemoteMembership(uid, inv.memberId, "MEMBER", "ACTIVE")
         return UserLink(inv.householdId, inv.memberId).also { links[uid] = it }
     }
@@ -51,6 +63,7 @@ class FakeCloud : CloudBackend {
         if (erase) {
             entities.keys.removeAll { it.startsWith("$householdId/") }
             invites.values.removeAll { it.householdId == householdId }
+            keyChecks.remove(householdId)
         }
         memberships[householdId]?.removeAll { it.uid == uid }
     }

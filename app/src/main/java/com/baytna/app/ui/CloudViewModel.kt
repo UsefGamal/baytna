@@ -42,6 +42,10 @@ class CloudViewModel(private val container: AppContainer) : ViewModel() {
     val memberships = MutableStateFlow<List<RemoteMembership>>(emptyList())
     val invites = MutableStateFlow<List<RemoteInvite>>(emptyList())
     val freshInvite = MutableStateFlow<FreshInvite?>(null)
+    /** The household is encrypted and this phone still needs its recovery key. */
+    val needsKey = MutableStateFlow(false)
+    /** The recovery key while the member has it shown on screen. */
+    val recoveryKey = MutableStateFlow<String?>(null)
 
     private val errorChannel = Channel<CloudError>(Channel.BUFFERED)
     val errors = errorChannel.receiveAsFlow()
@@ -83,7 +87,9 @@ class CloudViewModel(private val container: AppContainer) : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                errorChannel.send((e as? CloudException)?.error ?: CloudError.UNKNOWN)
+                val error = (e as? CloudException)?.error ?: CloudError.UNKNOWN
+                if (error == CloudError.KEY_NEEDED) needsKey.value = true
+                errorChannel.send(error)
             } finally {
                 busy.value = false
             }
@@ -95,6 +101,8 @@ class CloudViewModel(private val container: AppContainer) : ViewModel() {
     fun resetPassword(email: String) { act(onSuccess = { infoChannel.trySend(R.string.reset_sent) }) { sync.sendPasswordReset(email) } }
     fun signOut() {
         freshInvite.value = null
+        recoveryKey.value = null
+        needsKey.value = false
         sync.signOut()
     }
     fun deleteAccount(password: String) {
@@ -106,6 +114,11 @@ class CloudViewModel(private val container: AppContainer) : ViewModel() {
     fun syncNow() { act { sync.runSync() } }
     fun invite(memberId: String) { act(onSuccess = { refresh() }) { freshInvite.value = FreshInvite(memberId, sync.createInvite(memberId)) } }
     fun revoke(tokenHash: String) { act(onSuccess = { refresh() }) { sync.revokeInvite(tokenHash) } }
+    fun unlock(key: String) {
+        act(onSuccess = { needsKey.value = false; infoChannel.trySend(R.string.unlocked); refresh() }) { sync.unlock(key) }
+    }
+    fun showRecoveryKey() { viewModelScope.launch { recoveryKey.value = sync.recoveryKey() } }
+    fun hideRecoveryKey() { recoveryKey.value = null }
     fun keepMine(op: SyncOutboxEntity) { act { sync.keepMine(op) } }
     fun useTheirs(op: SyncOutboxEntity) { act { sync.useTheirs(op) } }
 }

@@ -36,6 +36,7 @@ internal object Payloads {
         "id" to a.id, "householdId" to a.householdId, "name" to a.name, "type" to a.type.name,
         "currency" to a.currency, "openingBalanceMinor" to a.openingBalanceMinor, "ownerUserId" to a.ownerUserId,
         "isShared" to a.isShared, "isActive" to a.isActive, "createdAt" to a.createdAt, "updatedAt" to a.updatedAt, "version" to a.version,
+        "creditLimitMinor" to a.creditLimitMinor, "paymentDueDay" to a.paymentDueDay,
     )
 
     fun of(c: CategoryEntity) = obj(
@@ -53,6 +54,7 @@ internal object Payloads {
         "occurredAt" to t.occurredAt, "note" to t.note, "transferGroupId" to t.transferGroupId,
         "originalTransactionId" to t.originalTransactionId, "createdBy" to t.createdBy,
         "createdAt" to t.createdAt, "updatedAt" to t.updatedAt, "version" to t.version, "deletedAt" to t.deletedAt,
+        "splits" to t.splits, "tags" to t.tags,
     )
 
     fun of(b: BudgetEntity) = obj(
@@ -87,7 +89,7 @@ internal object Payloads {
         "paidByUserId" to r.paidByUserId, "ownership" to r.ownership.name, "personalOwnerUserId" to r.personalOwnerUserId,
         "frequency" to r.frequency.name, "interval" to r.interval, "startDate" to r.startDate, "nextDueDate" to r.nextDueDate,
         "isActive" to r.isActive, "createdAt" to r.createdAt, "updatedAt" to r.updatedAt, "version" to r.version, "deletedAt" to r.deletedAt,
-        "destinationAccountId" to r.destinationAccountId,
+        "destinationAccountId" to r.destinationAccountId, "endDate" to r.endDate,
     )
 
     fun of(a: ActivityEntity) = obj(

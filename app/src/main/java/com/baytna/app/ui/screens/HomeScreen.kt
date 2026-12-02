@@ -72,6 +72,7 @@ import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.InsightsCalculator
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.model.LedgerEntry
+import com.baytna.domain.model.AccountType
 import com.baytna.domain.money.Money
 import com.baytna.domain.time.Period
 
@@ -316,6 +317,18 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(money(balance), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
             color = if (balance.minor < 0) finance.expense else MaterialTheme.colorScheme.onSurface)
+        if (account.type == AccountType.CREDIT_CARD) {
+            // A card's balance is negative while money is owed; the limit minus what is owed is what can still be spent.
+            val owed = if (balance.isNegative) -balance else Money.ZERO
+            StatLine(stringResource(R.string.card_owed), money(owed), finance.expense)
+            account.creditLimitMinor?.let { limit ->
+                StatLine(stringResource(R.string.card_available), money(Money(limit) - owed), MaterialTheme.colorScheme.onSurface)
+            }
+            account.paymentDueDay?.let { day ->
+                Text(stringResource(R.string.card_due_day, day), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         Spacer(Modifier.height(6.dp))
         // Labelled as this account's own movements: household income can land in a different account.
         Text(stringResource(R.string.account_activity_month), style = MaterialTheme.typography.labelMedium,

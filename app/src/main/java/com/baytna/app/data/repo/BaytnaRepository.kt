@@ -69,6 +69,17 @@ fun TransactionEntity.toLedger() = LedgerEntry(
     deleted = deletedAt != null,
 )
 
+/**
+ * Ledger rows for category figures: a split transaction becomes one row per category share, all with the
+ * transaction's id, so balances and totals stay the same while spending lands in each category.
+ */
+fun TransactionEntity.toLedgerEntries(): List<LedgerEntry> {
+    val lines = com.baytna.domain.model.Splits.decode(splits)
+    if (!com.baytna.domain.model.Splits.isValid(Money(amountMinor), lines)) return listOf(toLedger())
+    val whole = toLedger()
+    return lines.map { whole.copy(amount = it.amount, categoryId = it.categoryId) }
+}
+
 fun BudgetAllocationEntity.toAllocation() = Allocation(
     id = id,
     type = allocationType,
@@ -88,7 +99,7 @@ data class HouseholdSnapshot(
     val transactions: List<TransactionEntity>,
 ) {
     val active: List<TransactionEntity> by lazy { transactions.filter { it.deletedAt == null } }
-    val ledger: List<LedgerEntry> by lazy { active.map { it.toLedger() } }
+    val ledger: List<LedgerEntry> by lazy { active.flatMap { it.toLedgerEntries() } }
     val accountsById by lazy { accounts.associateBy { it.id } }
     val categoriesById by lazy { categories.associateBy { it.id } }
     val membersById by lazy { members.associateBy { it.id } }
@@ -141,6 +152,9 @@ data class TransactionInput(
     val actorUserId: String,
     /** Id for a new row when it must be the same on every phone (a confirmed recurring occurrence). */
     val fixedId: String? = null,
+    /** Category shares of an expense or income; empty = one category. The first line's category becomes [categoryId]. */
+    val splits: List<com.baytna.domain.model.SplitLine> = emptyList(),
+    val tags: List<String> = emptyList(),
 )
 
 data class RecurringInput(
@@ -160,6 +174,8 @@ data class RecurringInput(
     val frequency: Frequency,
     val interval: Int,
     val startDate: LocalDate,
+    /** Installment plans: how many payments in total; null = repeats until stopped. */
+    val paymentCount: Int? = null,
 )
 
 fun GoalContributionEntity.toMovement() = GoalMovement(type, Money(amountMinor), Instant.ofEpochMilli(occurredAt).atZone(CAIRO).toLocalDate())
@@ -326,12 +342,17 @@ class BaytnaRepository(
         openingMinor: Long,
         isShared: Boolean,
         ownerUserId: String?,
+        creditLimitMinor: Long? = null,
+        paymentDueDay: Int? = null,
     ): String = db.withTransaction {
         if (name.isBlank()) throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
         val t = now()
+        val isCard = type == AccountType.CREDIT_CARD
+        val limit = creditLimitMinor?.takeIf { isCard && it > 0 }
+        val dueDay = paymentDueDay?.takeIf { isCard }?.coerceIn(1, 28)
         if (id == null) {
             val a = AccountEntity(newId(), householdId, name.trim(), type, CurrencyCode.EGP.name, openingMinor,
-                if (isShared) null else ownerUserId, isShared, true, t, t)
+                if (isShared) null else ownerUserId, isShared, true, t, t, creditLimitMinor = limit, paymentDueDay = dueDay)
             accounts.insert(a)
             enqueue(householdId, "account", a.id, SyncOutboxEntity.OP_CREATE, Payloads.of(a), null)
             a.id
@@ -339,7 +360,8 @@ class BaytnaRepository(
             val a = accounts.get(id) ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
             checkVersion("account", id, a.version, expectedVersion)
             val u = a.copy(name = name.trim(), type = type, openingBalanceMinor = openingMinor, isShared = isShared,
-                ownerUserId = if (isShared) null else ownerUserId, updatedAt = t, version = a.version + 1)
+                ownerUserId = if (isShared) null else ownerUserId, updatedAt = t, version = a.version + 1,
+                creditLimitMinor = limit, paymentDueDay = dueDay)
             accounts.update(u)
             enqueue(householdId, "account", id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), a.version)
             id
@@ -429,7 +451,20 @@ class BaytnaRepository(
 
         val errors = mutableListOf<ValidationError>()
         val isTransfer = input.type == TransactionType.TRANSFER
-        val categoryId = if (isTransfer) null else input.categoryId
+        val splitAllowed = input.type == TransactionType.EXPENSE || input.type == TransactionType.INCOME
+        val splitLines = if (splitAllowed) input.splits else emptyList()
+        if (splitLines.isNotEmpty()) {
+            val wanted = if (input.type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
+            val previous = com.baytna.domain.model.Splits.decode(existing?.splits).map { it.categoryId }.toSet() + listOfNotNull(existing?.categoryId)
+            val linesOk = com.baytna.domain.model.Splits.isValid(input.amount, splitLines) && splitLines.all { line ->
+                val c = categories.get(line.categoryId)
+                c != null && c.householdId == household.id && c.type == wanted && (c.isActive || line.categoryId in previous)
+            }
+            if (!linesOk) errors += ValidationError.INVALID_SPLIT
+        }
+        val categoryId = if (isTransfer) null else splitLines.firstOrNull()?.categoryId ?: input.categoryId
+        val splitsText = com.baytna.domain.model.Splits.encode(splitLines)
+        val tagsText = com.baytna.domain.model.Tags.encode(input.tags)
         val destinationId = if (isTransfer) input.destinationAccountId else null
         val ownership = if (isTransfer) Ownership.SHARED else input.ownership
         val personalOwner = if (ownership == Ownership.PERSONAL) input.personalOwnerUserId else null
@@ -501,6 +536,8 @@ class BaytnaRepository(
                 createdBy = input.actorUserId,
                 createdAt = t,
                 updatedAt = t,
+                splits = splitsText,
+                tags = tagsText,
             )
             transactions.insert(row)
             enqueue(household.id, "transaction", id, SyncOutboxEntity.OP_CREATE, Payloads.of(row), null)
@@ -522,6 +559,8 @@ class BaytnaRepository(
                 updatedAt = t,
                 version = existing.version + 1,
                 syncState = SyncState.PENDING,
+                splits = splitsText,
+                tags = tagsText,
             )
             transactions.update(row)
             enqueue(household.id, "transaction", row.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(row), existing.version)
@@ -595,7 +634,7 @@ class BaytnaRepository(
             val rollovers: Map<String, Money> = if (previous.rolloverEnabled) {
                 val prevPeriod = Period.month(month.minusMonths(1), startDay)
                 val spending = CashFlowCalculator.spendingByCategory(
-                    transactions.getAll(householdId).filter { it.deletedAt == null && prevPeriod.contains(it.occurredAt) }.map { it.toLedger() },
+                    transactions.getAll(householdId).filter { it.deletedAt == null && prevPeriod.contains(it.occurredAt) }.flatMap { it.toLedgerEntries() },
                 )
                 BudgetMath.report(Money(previous.planningIncomeMinor), prevAllocations.map { it.toAllocation() }, spending)
                     .lines.associate { it.allocation.id to BudgetMath.rolloverFrom(it, true) }
@@ -808,6 +847,8 @@ class BaytnaRepository(
         if (errors.isNotEmpty()) throw ValidationException(errors.distinct())
 
         val interval = input.interval.coerceIn(1, 99)
+        val endDate = input.paymentCount?.takeIf { it > 0 }?.coerceAtMost(360)
+            ?.let { Recurrence.occurrence(input.startDate, input.frequency, interval, (it - 1).toLong()).toString() }
         val t = now()
         if (existing == null) {
             val r = RecurringRuleEntity(
@@ -815,7 +856,7 @@ class BaytnaRepository(
                 accountId = input.accountId, categoryId = categoryId, paidByUserId = input.paidByUserId,
                 ownership = ownership, personalOwnerUserId = personalOwner, frequency = input.frequency, interval = interval,
                 startDate = input.startDate.toString(), nextDueDate = input.startDate.toString(), isActive = true,
-                createdAt = t, updatedAt = t, destinationAccountId = destinationId,
+                createdAt = t, updatedAt = t, destinationAccountId = destinationId, endDate = endDate,
             )
             planning.insertRule(r)
             enqueue(household.id, Records.RULE, r.id, SyncOutboxEntity.OP_CREATE, Payloads.of(r), null)
@@ -832,7 +873,8 @@ class BaytnaRepository(
                 categoryId = categoryId, paidByUserId = input.paidByUserId, ownership = ownership,
                 personalOwnerUserId = personalOwner, frequency = input.frequency, interval = interval,
                 startDate = input.startDate.toString(), nextDueDate = nextDue, updatedAt = t, version = existing.version + 1,
-                destinationAccountId = destinationId,
+                destinationAccountId = destinationId, endDate = endDate,
+                isActive = existing.isActive && (endDate == null || !LocalDate.parse(nextDue).isAfter(LocalDate.parse(endDate))),
             )
             planning.updateRule(u)
             enqueue(household.id, Records.RULE, u.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), existing.version)
@@ -892,7 +934,9 @@ class BaytnaRepository(
 
     private suspend fun advance(r: RecurringRuleEntity, log: Boolean) {
         val next = Recurrence.nextAfter(LocalDate.parse(r.startDate), r.frequency, r.interval, LocalDate.parse(r.nextDueDate))
-        val u = r.copy(nextDueDate = next.toString(), updatedAt = now(), version = r.version + 1)
+        // An installment plan stops by itself after its last payment.
+        val finished = r.endDate?.let { next.isAfter(LocalDate.parse(it)) } == true
+        val u = r.copy(nextDueDate = next.toString(), updatedAt = now(), version = r.version + 1, isActive = r.isActive && !finished)
         planning.updateRule(u)
         enqueue(r.householdId, Records.RULE, r.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), r.version, log = log, action = ACTION_SKIP)
     }

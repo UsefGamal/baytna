@@ -31,6 +31,8 @@ enum class ValidationError {
     GOAL_ACCOUNT_INVALID,
     /** A goal that follows an account gets its money from transfers, not manual entries. */
     GOAL_FOLLOWS_ACCOUNT,
+    /** Split lines must be two or more different categories, each positive, adding up to the total. */
+    INVALID_SPLIT,
 }
 
 /** A command to create or update a transaction, before persistence. */

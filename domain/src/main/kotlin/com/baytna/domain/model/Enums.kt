@@ -4,7 +4,7 @@ enum class TransactionType { INCOME, EXPENSE, TRANSFER, REFUND }
 
 enum class Ownership { SHARED, PERSONAL }
 
-enum class AccountType { CASH, BANK, DEBIT_CARD, SAVINGS, DIGITAL_WALLET, OTHER }
+enum class AccountType { CASH, BANK, DEBIT_CARD, SAVINGS, DIGITAL_WALLET, OTHER, CREDIT_CARD }
 
 enum class CategoryType { INCOME, EXPENSE }
 

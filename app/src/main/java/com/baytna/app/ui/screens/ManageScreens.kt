@@ -104,6 +104,7 @@ internal fun accountTypeLabel(t: AccountType) = stringResource(
         AccountType.SAVINGS -> R.string.acct_savings
         AccountType.DIGITAL_WALLET -> R.string.acct_wallet
         AccountType.OTHER -> R.string.acct_other
+        AccountType.CREDIT_CARD -> R.string.acct_credit_card
     },
 )
 
@@ -182,6 +183,12 @@ private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: Ac
     var shared by remember { mutableStateOf(existing?.isShared ?: true) }
     var ownerId by remember { mutableStateOf(existing?.ownerUserId ?: state.me.id) }
     val openingMinor = if (opening.isBlank()) 0L else MoneyParser.parse(opening)?.minor
+    var limit by remember { mutableStateOf(existing?.creditLimitMinor?.let { MoneyParser.toEditable(Money(it)) } ?: "") }
+    var dueDay by remember { mutableStateOf(existing?.paymentDueDay?.toString() ?: "") }
+    val limitMinor = if (limit.isBlank()) null else MoneyParser.parse(limit)?.minor
+    val dueDayValue = dueDay.toIntOrNull()?.takeIf { it in 1..28 }
+    val isCard = type == AccountType.CREDIT_CARD
+    val cardOk = !isCard || ((limit.isBlank() || limitMinor != null) && (dueDay.isBlank() || dueDayValue != null))
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (existing == null) R.string.add_account else R.string.edit_account)) },
@@ -195,6 +202,19 @@ private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: Ac
                     label = { Text(stringResource(R.string.opening_balance)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     suffix = { Text(stringResource(R.string.currency_symbol)) })
+                if (isCard) {
+                    Text(stringResource(R.string.credit_card_opening_hint), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedTextField(limit, { limit = it }, singleLine = true, isError = limit.isNotBlank() && limitMinor == null,
+                        label = { Text(stringResource(R.string.credit_limit)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        suffix = { Text(stringResource(R.string.currency_symbol)) })
+                    OutlinedTextField(dueDay, { dueDay = it.filter(Char::isDigit).take(2) }, singleLine = true,
+                        isError = dueDay.isNotBlank() && dueDayValue == null,
+                        label = { Text(stringResource(R.string.payment_due_day)) },
+                        supportingText = { Text(stringResource(R.string.payment_due_day_hint)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                }
                 SwitchRow(stringResource(R.string.shared_account), shared, { shared = it })
                 if (!shared) {
                     ChipRow {
@@ -204,10 +224,11 @@ private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: Ac
             }
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank() && openingMinor != null, onClick = {
+            TextButton(enabled = name.isNotBlank() && openingMinor != null && cardOk, onClick = {
                 onDismiss()
                 vm.launch {
-                    saveAccount(state.snapshot.household.id, existing?.id, existing?.version, name, type, openingMinor ?: 0L, shared, ownerId)
+                    saveAccount(state.snapshot.household.id, existing?.id, existing?.version, name, type, openingMinor ?: 0L, shared, ownerId,
+                        creditLimitMinor = limitMinor, paymentDueDay = dueDayValue)
                 }
             }) { Text(stringResource(R.string.save)) }
         },

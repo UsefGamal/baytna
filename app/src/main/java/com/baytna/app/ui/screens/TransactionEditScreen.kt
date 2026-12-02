@@ -15,6 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AssistChip
+import androidx.compose.runtime.mutableStateListOf
+import com.baytna.app.ui.SectionCard
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DateRange
@@ -72,6 +76,9 @@ import androidx.compose.ui.Alignment
 import com.baytna.domain.model.AccountType
 import com.baytna.domain.model.CategoryType
 import com.baytna.domain.model.Ownership
+import com.baytna.domain.model.SplitLine
+import com.baytna.domain.model.Splits
+import com.baytna.domain.model.Tags
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
 import com.baytna.domain.money.MoneyParser
@@ -115,6 +122,14 @@ fun TransactionEditScreen(
     }
     var note by rememberSaveable { mutableStateOf(template?.note ?: "") }
     var originalId by rememberSaveable { mutableStateOf(template?.originalTransactionId) }
+    var tagsText by rememberSaveable { mutableStateOf(Tags.decode(template?.tags).joinToString(", ")) }
+    // Split lines: category and amount text per line. Two lines minimum while splitting.
+    val splitLines = remember {
+        mutableStateListOf<Pair<String?, String>>().apply {
+            addAll(Splits.decode(template?.splits).map { it.categoryId to MoneyParser.toEditable(it.amount) })
+        }
+    }
+    var splitting by rememberSaveable { mutableStateOf(splitLines.size >= 2) }
     var showDatePicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -140,6 +155,17 @@ fun TransactionEditScreen(
         }
     }
 
+    val canSplit = type == TransactionType.EXPENSE || type == TransactionType.INCOME
+    val useSplit = canSplit && splitting
+    val parsedSplits = splitLines.map { (cat, text) -> cat to MoneyParser.parse(text) }
+    val splitTotal = parsedSplits.sumOf { it.second?.minor ?: 0L }
+    val splitRemaining = (parsedAmount?.minor ?: 0L) - splitTotal
+    val splitReady = !useSplit || (parsedSplits.size >= 2 && parsedSplits.all { it.first != null && it.second?.isPositive == true } &&
+        parsedSplits.map { it.first }.distinct().size == parsedSplits.size && splitRemaining == 0L)
+    val knownTags = remember(snapshot) {
+        snapshot.active.asSequence().flatMap { Tags.decode(it.tags) }.distinctBy { it.lowercase() }.take(12).toList()
+    }
+
     fun save() {
         val amount = parsedAmount ?: Money.ZERO
         val occurredAt = when {
@@ -163,6 +189,8 @@ fun TransactionEditScreen(
             note = note,
             originalTransactionId = if (type == TransactionType.REFUND) originalId else null,
             actorUserId = state.me.id,
+            splits = if (useSplit) parsedSplits.map { SplitLine(it.first!!, it.second!!) } else emptyList(),
+            tags = Tags.parse(tagsText),
         )
         vm.launch(onSuccess = { saving = false; nav.popBackStack() }, onFailure = { saving = false }) { saveTransaction(input) }
     }
@@ -266,8 +294,67 @@ fun TransactionEditScreen(
                         FilterChip(destinationId == a.id, { destinationId = a.id }, label = { Text(a.name) })
                     }
                 }
+            } else if (useSplit) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label(stringResource(R.string.split_categories))
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { splitting = false }) { Text(stringResource(R.string.split_off)) }
+                }
+                splitLines.forEachIndexed { i, (cat, text) ->
+                    SectionCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = text,
+                                onValueChange = { v -> splitLines[i] = cat to v },
+                                modifier = Modifier.weight(1f),
+                                label = { Text(stringResource(R.string.split_line_amount, i + 1)) },
+                                singleLine = true,
+                                isError = text.isNotEmpty() && MoneyParser.parse(text)?.isPositive != true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                suffix = { Text(stringResource(R.string.currency_symbol)) },
+                            )
+                            if (splitLines.size > 2) {
+                                IconButton(onClick = { splitLines.removeAt(i) }) {
+                                    Icon(Icons.Filled.Close, stringResource(R.string.split_remove_line, i + 1))
+                                }
+                            }
+                        }
+                        ChipRow {
+                            categories.forEach { c ->
+                                FilterChip(cat == c.id, { splitLines[i] = c.id to text }, label = { Text(c.displayName()) },
+                                    leadingIcon = { Icon(CategoryIcons.of(c.icon), null, Modifier.size(18.dp)) })
+                            }
+                        }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        when {
+                            splitRemaining > 0 -> stringResource(R.string.split_left_to_assign, money(Money(splitRemaining)))
+                            splitRemaining < 0 -> stringResource(R.string.split_over_by, money(Money(-splitRemaining)))
+                            else -> stringResource(R.string.split_balanced)
+                        },
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                        color = if (splitRemaining == 0L) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                    )
+                    TextButton(onClick = {
+                        splitLines += null to (if (splitRemaining > 0) MoneyParser.toEditable(Money(splitRemaining)) else "")
+                    }) { Text(stringResource(R.string.split_add_line)) }
+                }
             } else {
-                Label(stringResource(R.string.category))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label(stringResource(R.string.category))
+                    Spacer(Modifier.weight(1f))
+                    if (canSplit) {
+                        TextButton(onClick = {
+                            // Start with the chosen category holding the whole amount and an empty second line.
+                            splitLines.clear()
+                            splitLines += categoryId to amountText
+                            splitLines += null to ""
+                            splitting = true
+                        }) { Text(stringResource(R.string.split_on)) }
+                    }
+                }
                 FlowChips {
                     categories.forEach { c ->
                         FilterChip(
@@ -317,12 +404,26 @@ fun TransactionEditScreen(
             }
 
             OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.note)) })
+            if (type != TransactionType.TRANSFER) {
+                OutlinedTextField(tagsText, { tagsText = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text(stringResource(R.string.tags)) },
+                    supportingText = { Text(stringResource(R.string.tags_hint)) })
+                val current = Tags.parse(tagsText).map { it.lowercase() }.toSet()
+                val suggestions = knownTags.filter { it.lowercase() !in current }
+                if (suggestions.isNotEmpty()) {
+                    ChipRow {
+                        suggestions.forEach { tag ->
+                            AssistChip(onClick = { tagsText = (Tags.parse(tagsText) + tag).joinToString(", ") }, label = { Text("#$tag") })
+                        }
+                    }
+                }
+            }
             Spacer(Modifier.height(8.dp))
         }
 
         Button(
             onClick = { save() },
-            enabled = !saving && parsedAmount != null && parsedAmount.isPositive,
+            enabled = !saving && parsedAmount != null && parsedAmount.isPositive && splitReady,
             modifier = Modifier.fillMaxWidth().padding(16.dp).height(52.dp),
         ) { Text(stringResource(R.string.save)) }
     }

@@ -23,7 +23,7 @@ import com.baytna.app.R
 import com.baytna.app.data.prefs.SettingsStore
 import com.baytna.app.data.repo.BaytnaRepository
 import com.baytna.app.data.repo.toAllocation
-import com.baytna.app.data.repo.toLedger
+import com.baytna.app.data.repo.toLedgerEntries
 import com.baytna.app.ui.Fmt
 import com.baytna.app.ui.displayName
 import com.baytna.domain.finance.BudgetMath
@@ -97,7 +97,7 @@ class Reminders(
         repo.budgetWithAllocations(h.id, month)?.let { (budget, allocations) ->
             val period = Period.month(month, startDay)
             val spending = CashFlowCalculator.spendingByCategory(
-                repo.allTransactions(h.id).filter { it.deletedAt == null && period.contains(it.occurredAt) }.map { it.toLedger() },
+                repo.allTransactions(h.id).filter { it.deletedAt == null && period.contains(it.occurredAt) }.flatMap { it.toLedgerEntries() },
             )
             val report = BudgetMath.report(Money(budget.planningIncomeMinor), allocations.map { it.toAllocation() }, spending)
             val categories = repo.categoriesById(h.id)
@@ -115,7 +115,24 @@ class Reminders(
             }
         }
         recap(h.id, today, startDay, locale)?.let { out += it }
+        out += cardPayments(today, locale)
         return out
+    }
+
+    /** Credit cards with money owed, from three days before their payment due day until the day itself. */
+    private suspend fun cardPayments(today: LocalDate, locale: java.util.Locale): List<Reminder> {
+        val snapshot = repo.observeSnapshot().first() ?: return emptyList()
+        return snapshot.accounts.filter { it.isActive && it.type == com.baytna.domain.model.AccountType.CREDIT_CARD }.mapNotNull { card ->
+            val day = card.paymentDueDay ?: return@mapNotNull null
+            val owed = snapshot.balances[card.id]?.takeIf { it.isNegative }?.let { -it } ?: return@mapNotNull null
+            val due = today.withDayOfMonth(day)
+            if (today.isBefore(due.minusDays(3)) || today.isAfter(due)) return@mapNotNull null
+            Reminder(
+                "card:${card.id}:$due",
+                context.getString(if (due == today) R.string.reminder_card_due_today else R.string.reminder_card_due, card.name, day),
+                context.getString(R.string.reminder_card_owed, Fmt.money(context, owed, locale)),
+            )
+        }
     }
 
     /**

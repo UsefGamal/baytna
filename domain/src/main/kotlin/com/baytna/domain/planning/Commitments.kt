@@ -16,6 +16,8 @@ data class CommitmentRule(
     /** The oldest occurrence not yet confirmed or skipped. */
     val nextDueDate: LocalDate,
     val isActive: Boolean,
+    /** Last occurrence of an installment plan; null = no end. */
+    val endDate: LocalDate? = null,
 )
 
 data class CommitmentOccurrence(val ruleId: String, val date: LocalDate, val amountMinor: Long, val status: CommitmentStatus) {
@@ -53,7 +55,7 @@ object Commitments {
             val from = if (carryOverdue && r.isActive && r.nextDueDate.isBefore(period.startDate)) r.nextDueDate else period.startDate
             var d = Recurrence.onOrAfter(r.startDate, r.frequency, r.interval, from)
             var n = 0
-            while (!d.isAfter(period.endDateInclusive) && n < LIMIT_PER_RULE) {
+            while (!d.isAfter(period.endDateInclusive) && (r.endDate == null || !d.isAfter(r.endDate)) && n < LIMIT_PER_RULE) {
                 val paid = paidAmount(r.id, d)
                 val status = when {
                     paid != null -> CommitmentStatus.PAID

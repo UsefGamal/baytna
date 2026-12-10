@@ -240,6 +240,7 @@ object AdvancedInsightsCalculator {
         memberIds: List<String>,
         largestLimit: Int = 10,
         zone: ZoneId = CAIRO,
+        savingsAccountIds: Set<String> = emptySet(),
     ): AdvancedInsights {
         val live = spendableLedger.filter { !it.deleted }
         val period = Period.month(month, startDay, zone)
@@ -248,7 +249,7 @@ object AdvancedInsightsCalculator {
         val previousEntries = live.filter { previousPeriod.contains(it.occurredAtEpochMs) }
 
         val insights = InsightsCalculator.forPeriod(current, memberIds)
-        val trend = InsightsCalculator.trend(live, month, startDay, nowEpochMs, zone = zone)
+        val trend = InsightsCalculator.trend(live, month, startDay, nowEpochMs, zone = zone, savingsAccountIds = savingsAccountIds)
         val previous = trend.months.getOrNull(trend.months.size - 2)?.takeIf { it.hasData }
         val comparison = previous?.let { InsightsCalculator.compare(insights.flow, it.flow) }
         val categoryTrends = categoryTrends(current, previousEntries, hasPreviousData = previous != null)

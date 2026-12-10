@@ -90,7 +90,10 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     val startDay = state.settings.monthStartDay
     val memberIds = remember(snapshot) { snapshot.members.map { it.id } }
     val all = remember(snapshot, month, startDay, memberIds) {
-        AdvancedInsightsCalculator.build(snapshot.spendableLedger, month, startDay, System.currentTimeMillis(), memberIds)
+        AdvancedInsightsCalculator.build(
+            snapshot.spendableLedger, month, startDay, System.currentTimeMillis(), memberIds,
+            savingsAccountIds = snapshot.savingsAccountIds,
+        )
     }
     val insights = all.period
     val flow = insights.flow
@@ -253,6 +256,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
 
 private const val CATEGORY_PREVIEW = 6
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun TrendCard(trend: Trend) {
     val months = trend.months
@@ -269,7 +273,11 @@ private fun TrendCard(trend: Trend) {
         Spacer(Modifier.height(8.dp))
         // Selection is by position so it follows the month selector; the newest month is selected by default.
         var selected by rememberSaveable(months.lastOrNull()?.month?.toString()) { mutableStateOf(months.lastIndex) }
-        val max = months.maxOf { maxOf(it.flow.income.minor, it.flow.expenses.minor) }.coerceAtLeast(1)
+        // The income column is income plus anything pulled back from savings, so it shows the money there was to spend.
+        val max = months.maxOf { maxOf(it.flow.income.minor + it.fromSavings.minor, it.flow.expenses.minor) }.coerceAtLeast(1)
+        val anyToSavings = months.any { it.hasData && it.toSavings.isPositive }
+        val anyFromSavings = months.any { it.hasData && it.fromSavings.isPositive }
+        val fromSavingsColor = finance.warning
         val grid = MaterialTheme.colorScheme.outlineVariant
         Box(Modifier.fillMaxWidth().height(150.dp)) {
             // Three faint gridlines (top, middle, base) with the scale written on the top one.
@@ -282,7 +290,8 @@ private fun TrendCard(trend: Trend) {
                 months.forEachIndexed { i, m ->
                     val isSel = i == selected
                     val spoken = if (m.hasData) {
-                        stringResource(R.string.chart_month_desc, m.month.format(fmt), money(m.flow.income), money(m.flow.expenses))
+                        stringResource(R.string.chart_month_desc, m.month.format(fmt), money(m.flow.income), money(m.flow.expenses)) +
+                            savingsSpoken(m)
                     } else m.month.format(fmt) + ": " + stringResource(R.string.trend_no_data)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -298,7 +307,15 @@ private fun TrendCard(trend: Trend) {
                                 !m.hasData -> Unit
                                 m.isZeroActivity -> Box(Modifier.width(23.dp).height(2.dp).background(grid))
                                 else -> {
-                                    VBar(m.flow.income.minor, max, finance.income)
+                                    // Bottom to top: income left after savings, then what went to savings or came back from it.
+                                    StackedVBar(
+                                        listOf(
+                                            m.remainingIncome.minor to finance.income,
+                                            m.toSavings.minor.coerceAtMost(m.flow.income.minor) to finance.transfer,
+                                            m.fromSavings.minor to fromSavingsColor,
+                                        ),
+                                        max,
+                                    )
                                     Spacer(Modifier.width(3.dp))
                                     VBar(m.flow.expenses.minor, max, finance.expense)
                                 }
@@ -315,8 +332,13 @@ private fun TrendCard(trend: Trend) {
             }
         }
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Legend(stringResource(R.string.income), finance.income)
+        // Up to four entries, so the legend wraps on narrow phones.
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Legend(stringResource(if (anyToSavings) R.string.income_after_savings else R.string.income), finance.income)
+            if (anyToSavings) Legend(stringResource(R.string.to_savings), finance.transfer)
+            if (anyFromSavings) Legend(stringResource(R.string.from_savings), fromSavingsColor)
             Legend(stringResource(R.string.expenses), finance.expense)
         }
         months.getOrNull(selected)?.let { m ->
@@ -325,12 +347,32 @@ private fun TrendCard(trend: Trend) {
                 when {
                     !m.hasData -> m.month.format(fmt) + ": " + stringResource(R.string.trend_no_data)
                     m.isZeroActivity -> m.month.format(fmt) + ": " + stringResource(R.string.trend_zero)
+                    m.toSavings.isPositive -> stringResource(
+                        R.string.trend_selected_to_savings, m.month.format(fmt), money(m.flow.income), money(m.toSavings),
+                        money(m.remainingIncome), money(m.flow.expenses),
+                    )
+                    m.fromSavings.isPositive -> stringResource(
+                        R.string.trend_selected_from_savings, m.month.format(fmt), money(m.flow.income), money(m.fromSavings),
+                        money(m.flow.expenses),
+                    )
                     else -> stringResource(R.string.trend_selected, m.month.format(fmt), money(m.flow.income), money(m.flow.expenses))
                 },
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
             )
             if (m.hasData && !m.isZeroActivity) {
-                StatLine(stringResource(R.string.net_cash_flow), money(m.flow.net, signed = true), netColor(m.flow.net))
+                val moved = m.movedToSavings
+                StatLine(stringResource(R.string.net_cash_flow), money(m.flow.net, signed = true), netColor(m.flow.net), bold = moved.minor == 0L)
+                if (moved.minor != 0L) {
+                    StatLine(
+                        stringResource(if (moved.minor > 0) R.string.moved_to_savings else R.string.taken_from_savings),
+                        money(Money(-moved.minor), signed = true), if (moved.minor > 0) finance.transfer else fromSavingsColor,
+                    )
+                    StatLine(stringResource(R.string.left_after_savings), money(m.availableToSpend, signed = true),
+                        netColor(m.availableToSpend), bold = true)
+                    if (m.fromSavings.isPositive && m.flow.expenses.minor > m.flow.income.minor) {
+                        Caption(stringResource(R.string.trend_covered_by_savings))
+                    }
+                }
             }
             if (m.inProgress) Caption(stringResource(R.string.trend_in_progress))
         }
@@ -402,6 +444,34 @@ private fun HistorySummary(trend: Trend, fmt: DateTimeFormatter) {
     best?.let { StatLine(stringResource(R.string.best_net_month, it.month.format(fmt)), money(it.flow.net, signed = true), netColor(it.flow.net)) }
     worst?.let { StatLine(stringResource(R.string.worst_net_month, it.month.format(fmt)), money(it.flow.net, signed = true), netColor(it.flow.net)) }
     Caption(stringResource(R.string.history_caption))
+}
+
+/** Spoken extra for a month's savings movement, empty when there was none. */
+@Composable
+private fun savingsSpoken(m: TrendMonth): String = when {
+    m.toSavings.isPositive -> ", " + stringResource(R.string.to_savings) + " " + money(m.toSavings)
+    m.fromSavings.isPositive -> ", " + stringResource(R.string.from_savings) + " " + money(m.fromSavings)
+    else -> ""
+}
+
+/** A column of segments stacked bottom to top; zero segments take no space and only the top one is rounded. */
+@Composable
+private fun StackedVBar(segments: List<Pair<Long, Color>>, max: Long) {
+    val parts = segments.filter { it.first > 0 }
+    val total = parts.sumOf { it.first }
+    if (total <= 0) {
+        Spacer(Modifier.width(10.dp))
+        return
+    }
+    Column(
+        Modifier.width(10.dp).heightIn(min = 3.dp).fillMaxHeight((total.toFloat() / max).coerceIn(0f, 1f))
+            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
+    ) {
+        // Column lays out top to bottom, so the list is reversed to keep the first segment at the base.
+        parts.asReversed().forEach { (value, color) ->
+            Box(Modifier.fillMaxWidth().weight(value.toFloat()).background(color))
+        }
+    }
 }
 
 /** A bar that is never drawn for zero and never thinner than 3dp for a small but real amount. */

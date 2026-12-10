@@ -123,4 +123,31 @@ class InsightsTest {
         assertEquals(Money.ZERO, t.averageIncome)
         assertFalse(InsightsCalculator.trend(emptyList(), YearMonth.of(2026, 12), 1, dec).hasHistory)
     }
+
+    @Test fun trendSplitsIncomeBySavingsTransfers() {
+        val nov = Period.month(YearMonth.of(2026, 11)).startEpochMs + 1
+        val dec = Period.month(YearMonth.of(2026, 12)).startEpochMs + 1
+        val ledger = listOf(
+            entry(INCOME, 51_000_00, account = "bank", category = "salary", at = nov),
+            entry(TRANSFER, 20_000_00, account = "bank", destination = "savings", at = nov),
+            entry(EXPENSE, 17_000_00, account = "bank", category = "fun", at = nov),
+            entry(INCOME, 10_000_00, account = "bank", category = "salary", at = dec),
+            entry(TRANSFER, 8_000_00, account = "savings", destination = "bank", at = dec),
+            entry(TRANSFER, 1_000_00, account = "bank", destination = "savings", at = dec),
+            entry(EXPENSE, 16_000_00, account = "bank", category = "fun", at = dec),
+        )
+        val t = InsightsCalculator.trend(ledger, YearMonth.of(2026, 12), 1, nowEpochMs = dec, savingsAccountIds = setOf("savings"))
+        val n = t.months[4]
+        assertEquals(Money(20_000_00), n.toSavings)
+        assertEquals(Money(31_000_00), n.remainingIncome)
+        assertEquals(Money.ZERO, n.fromSavings)
+        assertEquals(Money(14_000_00), n.availableToSpend)
+        val d = t.months[5]
+        assertEquals(Money(7_000_00), d.fromSavings)
+        assertEquals(Money(10_000_00), d.remainingIncome)
+        assertEquals(Money(1_000_00), d.availableToSpend)
+        // Without savings accounts nothing is split.
+        val plain = InsightsCalculator.trend(ledger, YearMonth.of(2026, 12), 1, nowEpochMs = dec)
+        assertEquals(Money.ZERO, plain.months[4].toSavings)
+    }
 }

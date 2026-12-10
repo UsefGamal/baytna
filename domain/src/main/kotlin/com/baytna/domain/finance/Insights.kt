@@ -91,7 +91,21 @@ data class TrendMonth(
     val hasData: Boolean,
     /** True for the budget month that contains today: its figures are still partial. */
     val inProgress: Boolean = false,
+    /** Net money moved into savings accounts this month (negative when more was pulled back out of savings). */
+    val movedToSavings: Money = Money(0),
 ) {
+    /** Part of the month's net savings transfer that went into savings; zero when savings were drawn down. */
+    val toSavings: Money get() = Money(movedToSavings.minor.coerceAtLeast(0))
+
+    /** Money pulled back from savings to the spending accounts, net of what went in. */
+    val fromSavings: Money get() = Money((-movedToSavings.minor).coerceAtLeast(0))
+
+    /** Income left after the month's transfer to savings, never below zero. */
+    val remainingIncome: Money get() = Money((flow.income.minor - toSavings.minor).coerceAtLeast(0))
+
+    /** Net cash flow after savings transfers: income minus expenses minus what went to savings, plus what came back. */
+    val availableToSpend: Money get() = flow.net - movedToSavings
+
     val isZeroActivity: Boolean get() = hasData && flow.income.minor == 0L && flow.expenses.minor == 0L
 
     /** A month that has data and has ended, so it can be averaged and ranked. */
@@ -196,6 +210,7 @@ object InsightsCalculator {
         nowEpochMs: Long,
         count: Int = 6,
         zone: ZoneId = CAIRO,
+        savingsAccountIds: Set<String> = emptySet(),
     ): Trend {
         val live = ledger.filter { !it.deleted }
         val first = live.minOfOrNull { it.occurredAtEpochMs }
@@ -203,7 +218,11 @@ object InsightsCalculator {
             val m = endMonth.minusMonths(back.toLong())
             val p = Period.month(m, startDay, zone)
             val hasData = first != null && p.endEpochMsExclusive > first && p.startEpochMs <= nowEpochMs
-            TrendMonth(m, CashFlowCalculator.summarize(live.filter { p.contains(it.occurredAtEpochMs) }), hasData, p.contains(nowEpochMs))
+            val inMonth = live.filter { p.contains(it.occurredAtEpochMs) }
+            TrendMonth(
+                m, CashFlowCalculator.summarize(inMonth), hasData, p.contains(nowEpochMs),
+                CashFlowCalculator.movedToSavings(inMonth, savingsAccountIds),
+            )
         }
         return Trend(months)
     }

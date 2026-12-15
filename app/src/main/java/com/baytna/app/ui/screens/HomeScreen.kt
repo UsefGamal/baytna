@@ -50,6 +50,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.baytna.app.R
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.repo.HouseholdSnapshot
+import com.baytna.app.data.repo.cardStatus
 import com.baytna.app.data.repo.toAllocation
 import com.baytna.app.ui.netColor
 import com.baytna.app.ui.AppState
@@ -147,7 +148,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         item { MonthSelector(month, vm::setMonth, startDay = state.settings.monthStartDay) }
         // Account cards show each account in its own currency.
-        item { AccountCards(snapshot, snapshot.nativeLedgerIn(period)) { nav.navigate("accounts") } }
+        item { AccountCards(snapshot, snapshot.nativeLedgerIn(period), onOpen = { nav.navigate(Routes.account(it)) }) { nav.navigate("accounts") } }
         item {
             SectionCard(title = stringResource(R.string.cash_flow_this_month)) {
                 StatLine(stringResource(R.string.income), money(flow.income), finance.income)
@@ -269,7 +270,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
  * so balances are shown side by side and never summed into one household number.
  */
 @Composable
-fun AccountCards(snapshot: HouseholdSnapshot, monthLedger: List<LedgerEntry>, onManage: () -> Unit) {
+fun AccountCards(snapshot: HouseholdSnapshot, monthLedger: List<LedgerEntry>, onOpen: (String) -> Unit = {}, onManage: () -> Unit) {
     val accounts = remember(snapshot) { snapshot.accounts.filter { it.isActive } }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -289,7 +290,7 @@ fun AccountCards(snapshot: HouseholdSnapshot, monthLedger: List<LedgerEntry>, on
             verticalAlignment = Alignment.Top,
             key = { accounts[it].id },
         ) { page ->
-            AccountCard(snapshot, accounts[page], monthLedger)
+            AccountCard(snapshot, accounts[page], monthLedger) { onOpen(accounts[page].id) }
         }
         if (accounts.size > 1) {
             val label = stringResource(R.string.account_page, pager.currentPage + 1, accounts.size)
@@ -312,13 +313,13 @@ fun AccountCards(snapshot: HouseholdSnapshot, monthLedger: List<LedgerEntry>, on
 }
 
 @Composable
-private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, monthLedger: List<LedgerEntry>) {
+private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, monthLedger: List<LedgerEntry>, onOpen: () -> Unit) {
     val finance = LocalFinanceColors.current
     val balance = snapshot.balances[account.id] ?: Money.ZERO
     val activity = remember(account.id, monthLedger) { AccountActivityCalculator.summarize(account.id, monthLedger) }
     val owner = account.ownerUserId?.let { snapshot.membersById[it]?.displayName }
     val cur = account.currency
-    SectionCard {
+    SectionCard(Modifier.clickable(onClickLabel = stringResource(R.string.open_account), onClick = onOpen)) {
         Text(account.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(
             listOfNotNull(accountTypeLabel(account.type), if (account.isShared) stringResource(R.string.shared) else owner)
@@ -338,7 +339,11 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
             account.creditLimitMinor?.let { limit ->
                 StatLine(stringResource(R.string.card_available), money(Money(limit) - owed, currency = cur), MaterialTheme.colorScheme.onSurface)
             }
-            account.paymentDueDay?.let { day ->
+            val status = snapshot.cardStatus(account, java.time.LocalDate.now(com.baytna.domain.time.CAIRO))
+            if (status != null && (status.statementDue.isPositive || status.isOverdue)) {
+                Text(dueLabel(status) + " · " + stringResource(R.string.card_pay_amount_by, money(status.statementDue, currency = cur),
+                    dateText(status.nextDue)), style = MaterialTheme.typography.bodyMedium, color = dueColor(status), fontWeight = FontWeight.Medium)
+            } else account.paymentDueDay?.let { day ->
                 Text(stringResource(R.string.card_due_day, day), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

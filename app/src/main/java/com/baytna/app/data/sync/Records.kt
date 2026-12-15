@@ -78,6 +78,8 @@ internal object Records {
         isShared = j.getBoolean("isShared"), isActive = j.getBoolean("isActive"),
         createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
         creditLimitMinor = j.longOrNull("creditLimitMinor"), paymentDueDay = j.intOrNull("paymentDueDay"),
+        statementDay = j.intOrNull("statementDay"), minPaymentPercent = j.intOrNull("minPaymentPercent"),
+        minPaymentFloorMinor = j.longOrNull("minPaymentFloorMinor"),
     )
 
     fun category(j: JSONObject) = CategoryEntity(

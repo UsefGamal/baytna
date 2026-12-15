@@ -57,6 +57,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.baytna.app.R
 import com.baytna.app.data.db.AccountEntity
@@ -159,11 +160,15 @@ fun AccountDetailScreen(vm: MainViewModel, state: AppState.Ready, accountId: Str
     val snapshot = state.snapshot
     val account = snapshot.accountsById[accountId] ?: return
     var editing by remember { mutableStateOf(false) }
+    val planning by vm.planning.collectAsStateWithLifecycle()
     val ledger = snapshot.transactions.filter { it.deletedAt == null && (it.accountId == accountId || it.destinationAccountId == accountId) }
     SubScreen(account.name, nav, actions = {
         IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit)) }
     }) {
         LazyColumn {
+            if (account.type == AccountType.CREDIT_CARD) {
+                item { CardSection(vm, state, account, planning.rules, nav) }
+            }
             item {
                 SectionCard(Modifier.padding(16.dp), title = stringResource(R.string.balance)) {
                     Text(money(snapshot.balances[accountId] ?: Money.ZERO, currency = account.currency),
@@ -212,8 +217,16 @@ private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: Ac
     var dueDay by remember { mutableStateOf(existing?.paymentDueDay?.toString() ?: "") }
     val limitMinor = if (limit.isBlank()) null else MoneyParser.parse(limit)?.minor
     val dueDayValue = dueDay.toIntOrNull()?.takeIf { it in 1..28 }
+    var stmtDay by remember { mutableStateOf(existing?.statementDay?.toString() ?: "") }
+    val stmtDayValue = stmtDay.toIntOrNull()?.takeIf { it in 1..28 }
+    var minPct by remember { mutableStateOf(existing?.minPaymentPercent?.toString() ?: "") }
+    val minPctValue = minPct.toIntOrNull()?.takeIf { it in 1..100 }
+    var minFloor by remember { mutableStateOf(existing?.minPaymentFloorMinor?.let { MoneyParser.toEditable(Money(it)) } ?: "") }
+    val minFloorMinor = if (minFloor.isBlank()) null else MoneyParser.parse(minFloor)?.minor
     val isCard = type == AccountType.CREDIT_CARD
-    val cardOk = !isCard || ((limit.isBlank() || limitMinor != null) && (dueDay.isBlank() || dueDayValue != null))
+    val cardOk = !isCard || ((limit.isBlank() || limitMinor != null) && (dueDay.isBlank() || dueDayValue != null) &&
+        (stmtDay.isBlank() || stmtDayValue != null) && (minPct.isBlank() || minPctValue != null) &&
+        (minFloor.isBlank() || minFloorMinor != null))
     // Currency is chosen once, when the account is created; foreign accounts need the household's rate.
     val base = state.snapshot.household.currency
     var currency by remember { mutableStateOf(existing?.currency ?: base) }
@@ -267,6 +280,21 @@ private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: Ac
                         label = { Text(stringResource(R.string.payment_due_day)) },
                         supportingText = { Text(stringResource(R.string.payment_due_day_hint)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(stmtDay, { stmtDay = it.filter(Char::isDigit).take(2) }, singleLine = true,
+                        isError = stmtDay.isNotBlank() && stmtDayValue == null,
+                        label = { Text(stringResource(R.string.statement_day)) },
+                        supportingText = { Text(stringResource(R.string.statement_day_hint)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                    OutlinedTextField(minPct, { minPct = it.filter(Char::isDigit).take(3) }, singleLine = true,
+                        isError = minPct.isNotBlank() && minPctValue == null,
+                        label = { Text(stringResource(R.string.min_payment_percent)) },
+                        supportingText = { Text(stringResource(R.string.min_payment_percent_hint)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        suffix = { Text("%") })
+                    OutlinedTextField(minFloor, { minFloor = it }, singleLine = true, isError = minFloor.isNotBlank() && minFloorMinor == null,
+                        label = { Text(stringResource(R.string.min_payment_floor)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        suffix = { Text(symbol) })
                 }
                 SwitchRow(stringResource(R.string.shared_account), shared, { shared = it })
                 if (!shared) {
@@ -283,7 +311,8 @@ private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: Ac
                     val h = state.snapshot.household.id
                     if (foreign && rateMinor != null) setExchangeRate(h, currency, rateMinor)
                     saveAccount(h, existing?.id, existing?.version, name, type, openingMinor ?: 0L, shared, ownerId,
-                        creditLimitMinor = limitMinor, paymentDueDay = dueDayValue, currency = currency)
+                        creditLimitMinor = limitMinor, paymentDueDay = dueDayValue, statementDay = stmtDayValue,
+                        minPaymentPercent = minPctValue, minPaymentFloorMinor = minFloorMinor, currency = currency)
                 }
             }) { Text(stringResource(R.string.save)) }
         },

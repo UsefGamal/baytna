@@ -41,6 +41,7 @@ internal object Payloads {
         "currency" to a.currency, "openingBalanceMinor" to a.openingBalanceMinor, "ownerUserId" to a.ownerUserId,
         "isShared" to a.isShared, "isActive" to a.isActive, "createdAt" to a.createdAt, "updatedAt" to a.updatedAt, "version" to a.version,
         "creditLimitMinor" to a.creditLimitMinor, "paymentDueDay" to a.paymentDueDay,
+        "statementDay" to a.statementDay, "minPaymentPercent" to a.minPaymentPercent, "minPaymentFloorMinor" to a.minPaymentFloorMinor,
     )
 
     fun of(c: CategoryEntity) = obj(

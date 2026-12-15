@@ -303,14 +303,20 @@ class PlanningRepositoryTest {
     @Test fun creditCardKeepsLimitAndDueDayOnlyForCards() = runTest {
         val ids = setup()
         val card = repo.saveAccount(ids.household, null, null, "CIB Visa", AccountType.CREDIT_CARD, -2_500_00, true, null,
-            creditLimitMinor = 20_000_00, paymentDueDay = 31)
+            creditLimitMinor = 20_000_00, paymentDueDay = 31, statementDay = 11, minPaymentPercent = 5, minPaymentFloorMinor = 100_00)
         val a = repo.observeSnapshot().first()!!.accounts.single { it.id == card }
         assertEquals(20_000_00L, a.creditLimitMinor)
         assertEquals(28, a.paymentDueDay)
-        repo.saveAccount(ids.household, card, a.version, "CIB", AccountType.BANK, 0, true, null, creditLimitMinor = 1, paymentDueDay = 5)
+        assertEquals(11, a.statementDay)
+        assertEquals(5, a.minPaymentPercent)
+        assertEquals(100_00L, a.minPaymentFloorMinor)
+        repo.saveAccount(ids.household, card, a.version, "CIB", AccountType.BANK, 0, true, null, creditLimitMinor = 1, paymentDueDay = 5,
+            statementDay = 3, minPaymentPercent = 5)
         val bank = repo.observeSnapshot().first()!!.accounts.single { it.id == card }
         assertEquals(null, bank.creditLimitMinor)
         assertEquals(null, bank.paymentDueDay)
+        assertEquals(null, bank.statementDay)
+        assertEquals(null, bank.minPaymentPercent)
     }
 
     // ------------------------------------------------------------------ reminders

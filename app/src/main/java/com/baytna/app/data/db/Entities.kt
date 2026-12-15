@@ -74,6 +74,12 @@ data class AccountEntity(
     val creditLimitMinor: Long? = null,
     /** Credit cards: day of the month the payment is due (1-28). Added in schema 6. */
     val paymentDueDay: Int? = null,
+    /** Credit cards: day of the month the bank closes the statement (1-28). Added in schema 9. */
+    val statementDay: Int? = null,
+    /** Credit cards: minimum payment as a percent of the statement; null = 5. Added in schema 9. */
+    val minPaymentPercent: Int? = null,
+    /** Credit cards: the smallest minimum payment the bank asks for, in minor units. Added in schema 9. */
+    val minPaymentFloorMinor: Long? = null,
 )
 
 @Entity(

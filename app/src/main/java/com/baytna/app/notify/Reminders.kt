@@ -20,6 +20,7 @@ import androidx.work.WorkerParameters
 import com.baytna.app.BaytnaApp
 import com.baytna.app.MainActivity
 import com.baytna.app.R
+import com.baytna.app.data.repo.cardStatus
 import com.baytna.app.data.prefs.SettingsStore
 import com.baytna.app.data.repo.BaytnaRepository
 import com.baytna.app.data.repo.plan
@@ -174,18 +175,36 @@ class Reminders(
         return out
     }
 
-    /** Credit cards with money owed, from three days before their payment due day until the day itself. */
+    /**
+     * Credit cards with a payment to make: 7, 3 and 1 day before the due date, on the day, and once the day after
+     * if the statement is still unpaid. Each step has its own key, so each is shown once.
+     */
     private suspend fun cardPayments(today: LocalDate, locale: java.util.Locale): List<Reminder> {
         val snapshot = repo.observeSnapshot().first() ?: return emptyList()
         return snapshot.accounts.filter { it.isActive && it.type == com.baytna.domain.model.AccountType.CREDIT_CARD }.mapNotNull { card ->
-            val day = card.paymentDueDay ?: return@mapNotNull null
-            val owed = snapshot.balances[card.id]?.takeIf { it.isNegative }?.let { -it } ?: return@mapNotNull null
-            val due = today.withDayOfMonth(day)
-            if (today.isBefore(due.minusDays(3)) || today.isAfter(due)) return@mapNotNull null
+            val status = snapshot.cardStatus(card, today) ?: return@mapNotNull null
+            if (status.isOverdue) {
+                return@mapNotNull Reminder(
+                    "card:${card.id}:${status.nextDue.minusMonths(1)}:late",
+                    context.getString(R.string.reminder_card_overdue, card.name),
+                    context.getString(R.string.reminder_card_owed, Fmt.money(context, status.overdue, locale, currency = card.currency)),
+                )
+            }
+            val due = status.statementDue.takeIf { it.isPositive } ?: return@mapNotNull null
+            val step = when (status.daysLeft) {
+                0 -> 0
+                1 -> 1
+                in 2..3 -> 3
+                in 4..7 -> 7
+                else -> return@mapNotNull null
+            }
+            val minimum = if (status.minimum.isPositive && status.minimum < due)
+                " " + context.getString(R.string.reminder_card_minimum, Fmt.money(context, status.minimum, locale, currency = card.currency)) else ""
             Reminder(
-                "card:${card.id}:$due",
-                context.getString(if (due == today) R.string.reminder_card_due_today else R.string.reminder_card_due, card.name, day),
-                context.getString(R.string.reminder_card_owed, Fmt.money(context, owed, locale, currency = card.currency)),
+                "card:${card.id}:${status.nextDue}:$step",
+                if (step == 0) context.getString(R.string.reminder_card_due_today, card.name)
+                else context.getString(R.string.reminder_card_due_in, card.name, status.daysLeft),
+                context.getString(R.string.reminder_card_owed, Fmt.money(context, due, locale, currency = card.currency)) + minimum,
             )
         }
     }

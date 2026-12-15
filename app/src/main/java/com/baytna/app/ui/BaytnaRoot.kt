@@ -61,6 +61,7 @@ import androidx.navigation.navArgument
 import com.baytna.app.AppContainer
 import com.baytna.app.R
 import com.baytna.app.ui.screens.CapturedScreen
+import com.baytna.app.ui.screens.SubscriptionsScreen
 import com.baytna.app.ui.screens.DebtDetailScreen
 import com.baytna.app.ui.screens.DebtsScreen
 import com.baytna.app.ui.screens.RatesScreen
@@ -295,6 +296,7 @@ private fun MainScaffold(
             composable("savings") { SavingsScreen(vm, state, nav) }
             composable("goal/{id}") { entry -> GoalDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
             composable("recurring") { RecurringScreen(vm, state, nav) }
+            composable("subscriptions") { SubscriptionsScreen(vm, state, nav) }
             composable("captured") { CapturedScreen(vm, state, nav) }
             composable("debts") { DebtsScreen(vm, state, nav) }
             composable("rates") { RatesScreen(vm, state, nav) }

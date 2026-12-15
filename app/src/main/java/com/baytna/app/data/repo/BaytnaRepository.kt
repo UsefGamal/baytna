@@ -392,6 +392,9 @@ class BaytnaRepository(
         ownerUserId: String?,
         creditLimitMinor: Long? = null,
         paymentDueDay: Int? = null,
+        statementDay: Int? = null,
+        minPaymentPercent: Int? = null,
+        minPaymentFloorMinor: Long? = null,
         /** Only used for a new account: an account keeps its currency for life, so its history stays consistent. */
         currency: String = CurrencyCode.EGP.name,
     ): String = db.withTransaction {
@@ -401,9 +404,13 @@ class BaytnaRepository(
         val isCard = type == AccountType.CREDIT_CARD
         val limit = creditLimitMinor?.takeIf { isCard && it > 0 }
         val dueDay = paymentDueDay?.takeIf { isCard }?.coerceIn(1, 28)
+        val stmtDay = statementDay?.takeIf { isCard }?.coerceIn(1, 28)
+        val minPct = minPaymentPercent?.takeIf { isCard }?.coerceIn(1, 100)
+        val minFloor = minPaymentFloorMinor?.takeIf { isCard && it > 0 }
         if (id == null) {
             val a = AccountEntity(newId(), householdId, name.trim(), type, currency, openingMinor,
-                if (isShared) null else ownerUserId, isShared, true, t, t, creditLimitMinor = limit, paymentDueDay = dueDay)
+                if (isShared) null else ownerUserId, isShared, true, t, t, creditLimitMinor = limit, paymentDueDay = dueDay,
+                statementDay = stmtDay, minPaymentPercent = minPct, minPaymentFloorMinor = minFloor)
             accounts.insert(a)
             enqueue(householdId, "account", a.id, SyncOutboxEntity.OP_CREATE, Payloads.of(a), null)
             a.id
@@ -412,7 +419,8 @@ class BaytnaRepository(
             checkVersion("account", id, a.version, expectedVersion)
             val u = a.copy(name = name.trim(), type = type, openingBalanceMinor = openingMinor, isShared = isShared,
                 ownerUserId = if (isShared) null else ownerUserId, updatedAt = t, version = a.version + 1,
-                creditLimitMinor = limit, paymentDueDay = dueDay)
+                creditLimitMinor = limit, paymentDueDay = dueDay, statementDay = stmtDay, minPaymentPercent = minPct,
+                minPaymentFloorMinor = minFloor)
             accounts.update(u)
             enqueue(householdId, "account", id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), a.version)
             id
@@ -983,6 +991,18 @@ class BaytnaRepository(
         val u = r.copy(isActive = active, updatedAt = now(), version = r.version + 1)
         planning.updateRule(u)
         enqueue(r.householdId, Records.RULE, id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), r.version)
+    }
+
+    /** Points recurring rules at another account, for example every subscription of a card that is being replaced. */
+    suspend fun moveRecurring(ids: List<String>, toAccountId: String) = db.withTransaction {
+        val target = accounts.get(toAccountId) ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+        for (id in ids) {
+            val r = planning.getRule(id) ?: continue
+            if (r.householdId != target.householdId || r.accountId == toAccountId || r.destinationAccountId == toAccountId) continue
+            val u = r.copy(accountId = toAccountId, updatedAt = now(), version = r.version + 1)
+            planning.updateRule(u)
+            enqueue(r.householdId, Records.RULE, id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), r.version)
+        }
     }
 
     suspend fun deleteRecurring(id: String, expectedVersion: Int) = db.withTransaction {

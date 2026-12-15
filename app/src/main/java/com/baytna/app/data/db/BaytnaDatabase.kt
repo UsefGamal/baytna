@@ -27,7 +27,7 @@ import androidx.room.RoomDatabase
         ExchangeRateEntity::class,
         ReceiptEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class BaytnaDatabase : RoomDatabase() {

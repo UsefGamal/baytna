@@ -17,8 +17,12 @@ import java.time.temporal.ChronoUnit
 
 enum class ChangeDirection { UP, DOWN, UNCHANGED, NEW, STOPPED }
 
-/** Net spending (expenses minus refunds, floored at zero) for one category in the current and previous month. */
-data class CategoryTrendRow(val categoryId: String?, val current: Money, val previous: Money) {
+/**
+ * Net spending (expenses minus refunds, floored at zero) for one category in the current and previous month.
+ * [share] is this category's whole-percent share of the current month's spending; the shares of all rows add up to
+ * 100 (largest remainder). Null when the current month has no spending.
+ */
+data class CategoryTrendRow(val categoryId: String?, val current: Money, val previous: Money, val share: Int? = null) {
     val difference: Money get() = current - previous
 
     /** Null when the previous month had no spending in this category: a percentage from zero means nothing. */
@@ -278,7 +282,9 @@ object AdvancedInsightsCalculator {
         val rows = (cur.keys + prev.keys).distinct().map { id ->
             CategoryTrendRow(id, floor(cur[id]), floor(prev[id]))
         }.filter { it.current.isPositive || it.previous.isPositive }
-        return CategoryTrends(CategoryTrends(rows, hasPreviousData).sorted(CategoryTrendSort.AMOUNT), hasPreviousData)
+        val shares = Percent.distribute(rows.map { it.current.minor })
+        val withShares = if (shares == null) rows else rows.mapIndexed { i, r -> r.copy(share = shares[i]) }
+        return CategoryTrends(CategoryTrends(withShares, hasPreviousData).sorted(CategoryTrendSort.AMOUNT), hasPreviousData)
     }
 
     private fun floor(m: Money?) = if (m == null || m.isNegative) Money.ZERO else m

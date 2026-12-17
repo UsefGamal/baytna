@@ -818,4 +818,21 @@
     <string name="reminder_card_due_in">%1$s payment is due in %2$d days</string>
     <string name="reminder_card_overdue">%1$s payment is overdue</string>
     <string name="reminder_card_minimum">Minimum %1$s.</string>
+    <!-- Insights redesign -->
+    <string name="insights_compared_with">Compared with %1$s</string>
+    <string name="insights_jump_overview">Overview</string>
+    <string name="insights_jump_budget">Budget</string>
+    <string name="financial_overview">Financial overview</string>
+    <string name="cash_flow_rate">Cash-flow rate</string>
+    <string name="change_new_activity">New: no %1$s last period</string>
+    <string name="change_no_previous_activity">No previous activity</string>
+    <string name="what_stands_out">What stands out</string>
+    <string name="show_more_count">Show %1$d more</string>
+    <string name="household_breakdown">Household breakdown</string>
+    <string name="tab_paid_by">Paid by</string>
+    <string name="tab_payer_ownership">Payer × classification</string>
+    <string name="category_share_caption" formatted="false">Shares add up to 100%. Compared with the previous budget month where there is one. Tap a category for its transactions.</string>
+    <string name="palette_fresh">Fresh &amp; calm</string>
+    <string name="income_lower">income</string>
+    <string name="expenses_lower">expenses</string>
 </resources>

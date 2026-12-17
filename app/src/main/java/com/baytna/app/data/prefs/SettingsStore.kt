@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** The app's color palette. Evergreen is the default; Nile is the deep-blue alternative. */
-enum class AppPalette { EVERGREEN, NILE }
+enum class AppPalette { EVERGREEN, NILE, FRESH }
 
 data class Settings(
     /** Which household member is using this phone. Set from the cloud membership once the phone is linked. */

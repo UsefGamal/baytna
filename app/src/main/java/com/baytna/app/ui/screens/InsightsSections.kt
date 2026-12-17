@@ -2,7 +2,6 @@ package com.baytna.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,11 +12,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,9 +46,6 @@ import com.baytna.app.ui.netColor
 import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.domain.finance.BudgetMath
 import com.baytna.domain.finance.BudgetReport
-import com.baytna.domain.finance.CategoryTrendSort
-import com.baytna.domain.finance.CategoryTrends
-import com.baytna.domain.finance.ChangeDirection
 import com.baytna.domain.finance.LargeExpense
 import com.baytna.domain.finance.Observation
 import com.baytna.domain.finance.ObservationTarget
@@ -208,72 +202,6 @@ internal fun AllocationCard(report: BudgetReport, onOpenBudget: () -> Unit) {
 }
 
 @Composable
-internal fun CategoryTrendsCard(trends: CategoryTrends, snapshot: HouseholdSnapshot, onCategory: (String?) -> Unit) {
-    val locale = currentLocale()
-    SectionCard(title = stringResource(R.string.category_trends)) {
-        if (trends.rows.isEmpty()) {
-            Text(stringResource(R.string.no_spending_yet))
-            return@SectionCard
-        }
-        if (!trends.hasPreviousData) Caption(stringResource(R.string.category_trends_no_previous))
-        var sortName by rememberSaveable { mutableStateOf(CategoryTrendSort.AMOUNT.name) }
-        val sort = CategoryTrendSort.valueOf(sortName)
-        if (trends.hasPreviousData) {
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CategoryTrendSort.entries.forEach { s ->
-                    FilterChip(sort == s, { sortName = s.name }, label = {
-                        Text(stringResource(when (s) {
-                            CategoryTrendSort.AMOUNT -> R.string.sort_amount
-                            CategoryTrendSort.LARGEST_INCREASE -> R.string.sort_increase
-                            CategoryTrendSort.LARGEST_DECREASE -> R.string.sort_decrease
-                        }))
-                    })
-                }
-            }
-        }
-        var showAll by rememberSaveable { mutableStateOf(false) }
-        val rows = trends.sorted(sort)
-        (if (showAll) rows else rows.take(TREND_PREVIEW)).forEach { row ->
-            val cat = row.categoryId?.let { snapshot.categoriesById[it] }
-            val change = when (row.direction) {
-                ChangeDirection.NEW -> stringResource(R.string.trend_new)
-                ChangeDirection.STOPPED -> stringResource(R.string.trend_stopped)
-                else -> row.changePercent?.let { signedPercent(it, locale) } ?: ""
-            }
-            Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) { onCategory(row.categoryId) }.padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(8.dp).background(cat?.colorValue() ?: MaterialTheme.colorScheme.primary, CircleShape))
-                Spacer(Modifier.width(8.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(cat?.displayName() ?: stringResource(R.string.uncategorized), style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (trends.hasPreviousData) {
-                        Text(stringResource(R.string.trend_was, money(row.previous), money(row.difference, signed = true)),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                Text(money(row.current), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                if (trends.hasPreviousData) {
-                    // Neutral colour on purpose: a rise or a fall is not good or bad without context.
-                    Text(change, Modifier.width(64.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        if (rows.size > TREND_PREVIEW) {
-            TextButton(onClick = { showAll = !showAll }) {
-                Text(if (showAll) stringResource(R.string.show_fewer) else stringResource(R.string.show_all_count, rows.size))
-            }
-        }
-        Caption(stringResource(R.string.category_trends_caption))
-    }
-}
-
-private const val TREND_PREVIEW = 6
-
-@Composable
 internal fun LargestExpensesCard(
     largest: List<LargeExpense>,
     snapshot: HouseholdSnapshot,
@@ -285,13 +213,10 @@ internal fun LargestExpensesCard(
             Text(stringResource(R.string.largest_expenses_empty))
             return@SectionCard
         }
-        var ten by rememberSaveable { mutableStateOf(false) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!ten, { ten = false }, label = { Text(stringResource(R.string.top_n, 5)) })
-            FilterChip(ten, { ten = true }, label = { Text(stringResource(R.string.top_n, 10)) })
-        }
+        // Top five up front; "Show all" lists every expense the domain ranked (up to ten), largest first.
+        var showAll by rememberSaveable { mutableStateOf(false) }
         val tx = snapshot.transactions.associateBy { it.id }
-        largest.take(if (ten) 10 else 5).forEach { e ->
+        largest.take(if (showAll) largest.size else LARGEST_PREVIEW).forEach { e ->
             val note = tx[e.entryId]?.note?.takeIf { it.isNotBlank() }
             val details = listOfNotNull(
                 Fmt.date(e.occurredAtEpochMs, locale),
@@ -320,24 +245,31 @@ internal fun LargestExpensesCard(
                     color = LocalFinanceColors.current.expense)
             }
         }
+        if (largest.size > LARGEST_PREVIEW) {
+            TextButton(onClick = { showAll = !showAll }) {
+                Text(if (showAll) stringResource(R.string.show_fewer) else stringResource(R.string.show_all_count, largest.size))
+            }
+        }
         Caption(stringResource(R.string.largest_caption))
     }
 }
 
+private const val LARGEST_PREVIEW = 5
+
 /**
- * Payer by classification. Each amount opens the matching transactions. The caption says plainly that this is
- * not a balance between members.
+ * Payer by classification, shown as a tab of the household section. Each amount opens the matching transactions.
+ * The caption says plainly that this is not a balance between members.
  */
 @Composable
-internal fun PayerOwnershipCard(
+internal fun PayerOwnershipTable(
     breakdown: PayerOwnershipBreakdown,
     name: (String) -> String,
     onFilter: (payerId: String?, ownership: Ownership?) -> Unit,
 ) {
-    SectionCard(title = stringResource(R.string.payer_by_ownership)) {
+    Column(Modifier.fillMaxWidth()) {
         if (breakdown.isEmpty) {
             Text(stringResource(R.string.no_spending_yet))
-            return@SectionCard
+            return@Column
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             Text(stringResource(R.string.col_payer), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,

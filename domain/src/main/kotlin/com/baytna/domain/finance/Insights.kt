@@ -26,6 +26,27 @@ object Percent {
             .divide(BigDecimal.valueOf(total), 0, RoundingMode.HALF_UP).toInt()
     }
 
+    /**
+     * Whole-percent shares of [parts] that add up to exactly 100, by largest remainder: each part gets the floor of
+     * its exact share, then the leftover points go to the largest remainders (ties to the earlier part). Negative
+     * parts count as zero. Null when the parts do not add up to a positive total, so a zero total shows no shares.
+     */
+    fun distribute(parts: List<Long>): List<Int>? {
+        val clean = parts.map { if (it < 0) 0L else it }
+        val total = clean.fold(BigDecimal.ZERO) { a, v -> a + BigDecimal.valueOf(v) }
+        if (total.signum() <= 0) return null
+        val exact = clean.map { BigDecimal.valueOf(it).multiply(BigDecimal(100)) }
+        val floors = exact.map { it.divide(total, 0, RoundingMode.DOWN).toInt() }.toMutableList()
+        val remainders = exact.mapIndexed { i, e -> i to (e - BigDecimal(floors[i]).multiply(total)) }
+        var left = 100 - floors.sum()
+        for ((i, _) in remainders.sortedWith(compareByDescending<Pair<Int, BigDecimal>> { it.second }.thenBy { it.first })) {
+            if (left <= 0) break
+            floors[i] += 1
+            left--
+        }
+        return floors
+    }
+
     /** Change from [previous] to [current] in whole percent. Null when there is no positive previous value to compare with. */
     fun change(current: Long, previous: Long): Int? {
         if (previous <= 0) return null

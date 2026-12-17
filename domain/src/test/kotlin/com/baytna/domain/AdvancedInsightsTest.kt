@@ -9,6 +9,7 @@ import com.baytna.domain.finance.ChangeDirection
 import com.baytna.domain.finance.InsightsCalculator
 import com.baytna.domain.finance.Observation
 import com.baytna.domain.finance.PaceStatus
+import com.baytna.domain.finance.Percent
 import com.baytna.domain.finance.HistoryFilter
 import com.baytna.domain.model.AllocationType
 import com.baytna.domain.model.Ownership
@@ -61,6 +62,35 @@ class AdvancedInsightsTest {
         assertEquals("transport", t.sorted(CategoryTrendSort.LARGEST_INCREASE).first().categoryId)
         assertEquals("fun", t.sorted(CategoryTrendSort.LARGEST_DECREASE).first().categoryId)
         assertEquals("transport", t.sorted(CategoryTrendSort.AMOUNT).first().categoryId)
+    }
+
+    @Test fun categorySharesAddUpToExactlyOneHundred() {
+        // 1,500 / 1,100 / 500 / 200 of 3,300: rounded on their own these give 45 + 33 + 15 + 6 = 99.
+        val t = AdvancedInsightsCalculator.categoryTrends(december, november, hasPreviousData = true)
+        val byId = t.rows.associateBy { it.categoryId }
+        assertEquals(46, byId["transport"]!!.share)
+        assertEquals(33, byId["groceries"]!!.share)
+        assertEquals(15, byId["fun"]!!.share)
+        assertEquals(6, byId["health"]!!.share)
+        assertEquals(100, t.rows.sumOf { it.share ?: 0 })
+    }
+
+    @Test fun categorySharesAreNullWithoutSpendingThisMonth() {
+        // Only last month had spending: rows remain for the comparison, but there is no share of a zero total.
+        val t = AdvancedInsightsCalculator.categoryTrends(emptyList(), november, hasPreviousData = true)
+        assertTrue(t.rows.isNotEmpty())
+        assertTrue(t.rows.all { it.share == null })
+    }
+
+    @Test fun distributeUsesLargestRemainderAndHandlesEdgeCases() {
+        assertEquals(listOf(34, 33, 33), Percent.distribute(listOf(1L, 1L, 1L)))
+        assertEquals(listOf(100), Percent.distribute(listOf(7L)))
+        assertEquals(listOf(0, 100), Percent.distribute(listOf(0L, 5L)))
+        assertNull(Percent.distribute(listOf(0L, 0L)))
+        assertNull(Percent.distribute(emptyList<Long>()))
+        // Very large piastre amounts do not overflow.
+        val big = Percent.distribute(listOf(Long.MAX_VALUE / 2, Long.MAX_VALUE / 2))!!
+        assertEquals(100, big.sum())
     }
 
     @Test fun categoryTrendsWithoutPreviousDataHaveNoPreviousAmounts() {

@@ -818,4 +818,21 @@
     <string name="reminder_card_due_in">سداد %1$s مستحق بعد %2$d يوم</string>
     <string name="reminder_card_overdue">سداد %1$s متأخر</string>
     <string name="reminder_card_minimum">الحد الأدنى %1$s.</string>
+    <!-- Insights redesign -->
+    <string name="insights_compared_with">مقارنة بـ %1$s</string>
+    <string name="insights_jump_overview">نظرة عامة</string>
+    <string name="insights_jump_budget">الميزانية</string>
+    <string name="financial_overview">الملخص المالي</string>
+    <string name="cash_flow_rate">نسبة صافي التدفق</string>
+    <string name="change_new_activity">جديد: لا %1$s في الفترة السابقة</string>
+    <string name="change_no_previous_activity">لا نشاط سابق</string>
+    <string name="what_stands_out">ما يلفت الانتباه</string>
+    <string name="show_more_count">عرض %1$d أخرى</string>
+    <string name="household_breakdown">توزيع إنفاق البيت</string>
+    <string name="tab_paid_by">من دفع</string>
+    <string name="tab_payer_ownership">الدافع × التصنيف</string>
+    <string name="category_share_caption" formatted="false">مجموع النسب 100%. المقارنة بشهر الميزانية السابق إن وُجد. اضغط على فئة لعرض معاملاتها.</string>
+    <string name="palette_fresh">هادئ ومنعش</string>
+    <string name="income_lower">دخل</string>
+    <string name="expenses_lower">مصروفات</string>
 </resources>

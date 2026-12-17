@@ -1,6 +1,22 @@
 package com.baytna.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import com.baytna.app.data.repo.HouseholdSnapshot
+import com.baytna.app.ui.Fmt
+import com.baytna.domain.finance.AdvancedInsights
+import com.baytna.domain.finance.CategoryTrendSort
+import com.baytna.domain.finance.CategoryTrends
+import com.baytna.domain.finance.ChangeDirection
+import com.baytna.domain.finance.Observation
+import java.time.YearMonth
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +30,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -79,14 +94,16 @@ import java.text.NumberFormat
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Every number here comes from the domain layer, so Home and Insights never disagree on the same metric. */
+/**
+ * Insights, laid out as the redesign pack asks: header and period, financial overview, what stands out, trend,
+ * one category section, household breakdown, largest expenses, then budget and savings goals only when they exist.
+ * Every number here comes from the domain layer, so Home and Insights never disagree on the same metric.
+ */
 @Composable
 fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val month by vm.month.collectAsStateWithLifecycle()
     val budgetState by vm.budget.collectAsStateWithLifecycle()
     val snapshot = state.snapshot
-    val finance = LocalFinanceColors.current
-    val locale = currentLocale()
     val startDay = state.settings.monthStartDay
     val memberIds = remember(snapshot) { snapshot.members.map { it.id } }
     val all = remember(snapshot, month, startDay, memberIds) {
@@ -95,14 +112,10 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             savingsAccountIds = snapshot.savingsAccountIds,
         )
     }
-    val insights = all.period
-    val flow = insights.flow
     val moved = remember(snapshot, month, startDay) {
         CashFlowCalculator.movedToSavings(snapshot.ledgerIn(Period.month(month, startDay)), snapshot.savingsAccountIds)
     }
-    val trend = all.trend
-    val comparison = all.comparison
-    // Budget insights only exist once the month has a budget with limits; during the pilot they stay hidden.
+    // Budget insights only exist once the month has a budget with limits; until then they stay hidden.
     val period = remember(month, startDay) { Period.month(month, startDay) }
     val report = remember(budgetState, snapshot, period) {
         budgetState?.let { b ->
@@ -120,11 +133,14 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     }
     val pace = remember(report, period) { BudgetInsights.pace(report, period, System.currentTimeMillis()) }
     val name: (String) -> String = { id -> snapshot.membersById[id]?.displayName ?: "?" }
-    val palette = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, finance.transfer, MaterialTheme.colorScheme.secondary)
+    val hasBudget = report != null && BudgetInsights.hasActiveBudget(report)
+    val hasPlan = report != null && BudgetInsights.hasPlan(report)
 
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val sectionIndex = remember { mutableMapOf<InsightSection, Int>() }
+    // Observations jump to an InsightSection; the header chips jump to a JumpTarget.
+    val sectionIndex = remember { mutableMapOf<Any, Int>() }
+    val scrollTo: (Any) -> Unit = { key -> sectionIndex[key]?.let { scope.launch { listState.animateScrollToItem(it) } } }
     val openFilter: (HistoryFilter) -> Unit = { nav.navigate(Routes.history(it)) }
     val openCategory: (String?) -> Unit = { id -> openFilter(HistoryFilter.spendingIn(id)) }
     val openBudget = { nav.navigateTabRoute("budgets") }
@@ -132,83 +148,290 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         when (t) {
             is ObservationTarget.Category -> openCategory(t.categoryId)
             is ObservationTarget.Transaction -> nav.navigate(Routes.editTransaction(id = t.entryId))
-            is ObservationTarget.Section -> sectionIndex[t.section]?.let { scope.launch { listState.animateScrollToItem(it) } }
+            is ObservationTarget.Section -> scrollTo(t.section)
         }
     }
+    val jumps = listOfNotNull(JumpTarget.OVERVIEW, JumpTarget.CATEGORIES, JumpTarget.HOUSEHOLD,
+        JumpTarget.BUDGET.takeIf { hasBudget || hasPlan })
 
     LazyColumn(state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         var index = 0
-        fun section(s: InsightSection? = null, content: @Composable () -> Unit) {
-            if (s != null) sectionIndex[s] = index
+        fun section(vararg keys: Any, content: @Composable () -> Unit) {
+            keys.forEach { sectionIndex[it] = index }
             index++
             item { content() }
         }
-        section { MonthSelector(month, vm::setMonth, startDay = startDay) }
-        if (all.observations.isNotEmpty()) section { ObservationsCard(all.observations, snapshot, onObservation) }
-        if (report != null && BudgetInsights.hasActiveBudget(report)) section { BudgetPerformanceCard(report, pace, snapshot, openBudget) }
-        if (report != null && BudgetInsights.hasPlan(report)) section { AllocationCard(report, openBudget) }
-        section(InsightSection.INCOME_VS_EXPENSES) {
-            SectionCard(title = stringResource(R.string.income_vs_expenses)) {
-                // Net cash flow leads; the rate is a secondary line, never labelled as savings.
-                Text(stringResource(R.string.net_cash_flow), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(money(flow.net, signed = true), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                    color = netColor(flow.net))
-                val rate = flow.netCashFlowRateTenths
-                Text(
-                    if (rate != null) stringResource(R.string.net_rate_retained, tenthsPercent(rate, locale))
-                    else stringResource(R.string.net_rate_undefined),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(8.dp))
-                StatLine(stringResource(R.string.income), money(flow.income), finance.income)
-                StatLine(stringResource(R.string.expenses), money(flow.expenses), finance.expense)
-                if (moved.minor != 0L) {
-                    StatLine(stringResource(R.string.moved_to_savings), money(Money(-moved.minor), signed = true), finance.transfer)
-                    val available = flow.net - moved
-                    StatLine(stringResource(R.string.available_to_spend), money(available, signed = true), netColor(available), bold = true)
-                }
-                if (comparison != null && !comparison.isEmpty) {
-                    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    comparison.incomeChangePercent?.let {
-                        CompareLine(stringResource(R.string.vs_previous_income), it, money(comparison.incomeDifference, signed = true), locale)
-                    }
-                    comparison.expensesChangePercent?.let {
-                        CompareLine(stringResource(R.string.vs_previous_expenses), it, money(comparison.expensesDifference, signed = true), locale)
-                    }
-                    if (all.inProgress) Caption(stringResource(R.string.compare_in_progress))
-                } else if (all.previous == null) {
-                    Caption(stringResource(R.string.compare_no_previous))
-                }
-            }
+        section {
+            InsightsHeader(month, vm::setMonth, startDay, all.previous != null, jumps) { scrollTo(it) }
         }
-        section(InsightSection.TREND) { TrendCard(trend) }
-        section(InsightSection.CATEGORY_TRENDS) { CategoryTrendsCard(all.categoryTrends, snapshot, openCategory) }
-        section(InsightSection.CATEGORIES) {
-            SectionCard(title = stringResource(R.string.spending_by_category)) {
-                var showAll by rememberSaveable { mutableStateOf(false) }
-                val rows = insights.categories
-                if (rows.isEmpty()) Text(stringResource(R.string.no_spending_yet))
-                (if (showAll) rows else rows.take(CATEGORY_PREVIEW)).forEach { row ->
-                    val cat = row.categoryId?.let { snapshot.categoriesById[it] }
-                    Column(Modifier.clickable(role = Role.Button) { openCategory(row.categoryId) }.padding(vertical = 4.dp)) {
-                        AmountShareRow(cat?.displayName() ?: stringResource(R.string.uncategorized), money(row.amount), row.percent, locale)
-                        Bar(row.percent / 100f, cat?.colorValue() ?: MaterialTheme.colorScheme.primary)
-                    }
-                }
-                if (rows.size > CATEGORY_PREVIEW) {
-                    TextButton(onClick = { showAll = !showAll }) {
-                        Text(if (showAll) stringResource(R.string.show_fewer) else stringResource(R.string.show_all_count, rows.size))
-                    }
-                }
-            }
+        section(JumpTarget.OVERVIEW, InsightSection.INCOME_VS_EXPENSES) { OverviewCard(all, moved) }
+        if (all.observations.isNotEmpty()) section { StandsOutCard(all.observations, snapshot, onObservation) }
+        section(InsightSection.TREND) { TrendCard(all.trend) }
+        section(JumpTarget.CATEGORIES, InsightSection.CATEGORIES, InsightSection.CATEGORY_TRENDS) {
+            CategoryCard(all.categoryTrends, snapshot, openCategory)
+        }
+        section(JumpTarget.HOUSEHOLD, InsightSection.PAYER_OWNERSHIP) {
+            HouseholdCard(all, name, openFilter)
         }
         section(InsightSection.LARGEST_EXPENSES) {
             LargestExpensesCard(all.largestExpenses, snapshot) { nav.navigate(Routes.editTransaction(id = it)) }
         }
-        section {
-            SectionCard(title = stringResource(R.string.by_payer)) {
-                // Who paid, not who the expense belongs to: that split is the next card.
+        if (hasBudget) section(JumpTarget.BUDGET) { BudgetPerformanceCard(report!!, pace, snapshot, openBudget) }
+        if (hasPlan) {
+            if (hasBudget) section { AllocationCard(report!!, openBudget) }
+            else section(JumpTarget.BUDGET) { AllocationCard(report!!, openBudget) }
+        }
+        goalInsights?.let { gi ->
+            section { SavingsGoalsCard(gi, planning.goals.associate { it.id to it.name }) { id -> nav.navigate("goal/$id") } }
+        }
+    }
+}
+
+private enum class JumpTarget { OVERVIEW, CATEGORIES, HOUSEHOLD, BUDGET }
+
+/** Title, the budget month with its dates, what it is compared with, and chips that jump to each part of the page. */
+@Composable
+private fun InsightsHeader(
+    month: YearMonth,
+    onMonth: (YearMonth) -> Unit,
+    startDay: Int,
+    hasPrevious: Boolean,
+    jumps: List<JumpTarget>,
+    onJump: (JumpTarget) -> Unit,
+) {
+    val locale = currentLocale()
+    Column {
+        Text(stringResource(R.string.tab_insights), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() })
+        MonthSelector(month, onMonth, startDay = startDay)
+        if (hasPrevious) {
+            Text(stringResource(R.string.insights_compared_with, Fmt.monthTitle(month.minusMonths(1), locale)),
+                Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            jumps.forEach { j ->
+                AssistChip(onClick = { onJump(j) }, label = {
+                    Text(stringResource(when (j) {
+                        JumpTarget.OVERVIEW -> R.string.insights_jump_overview
+                        JumpTarget.CATEGORIES -> R.string.categories
+                        JumpTarget.HOUSEHOLD -> R.string.household
+                        JumpTarget.BUDGET -> R.string.insights_jump_budget
+                    }))
+                })
+            }
+        }
+    }
+}
+
+/** "How did we do?": income and expenses side by side, net cash flow as the result, then the comparison. */
+@Composable
+private fun OverviewCard(all: AdvancedInsights, moved: Money) {
+    val finance = LocalFinanceColors.current
+    val locale = currentLocale()
+    val flow = all.period.flow
+    SectionCard(title = stringResource(R.string.financial_overview)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BigFigure(stringResource(R.string.income), money(flow.income), finance.income, Modifier.weight(1f))
+            BigFigure(stringResource(R.string.expenses), money(flow.expenses), finance.expense, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(10.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(12.dp),
+        ) {
+            Text(stringResource(R.string.net_cash_flow), style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(money(flow.net, signed = true), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                color = netColor(flow.net))
+            // The rate is a secondary line and is never labelled as savings.
+            val rate = flow.netCashFlowRateTenths
+            Text(
+                if (rate != null) stringResource(R.string.cash_flow_rate) + " · " + tenthsPercent(rate, locale)
+                else stringResource(R.string.net_rate_undefined),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (moved.minor != 0L) {
+            Spacer(Modifier.height(6.dp))
+            StatLine(stringResource(R.string.moved_to_savings), money(Money(-moved.minor), signed = true), finance.transfer)
+            val available = flow.net - moved
+            StatLine(stringResource(R.string.available_to_spend), money(available, signed = true), netColor(available), bold = true)
+        }
+        val comparison = all.comparison
+        val previous = all.previous
+        if (comparison != null && previous != null) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            ChangeLine(stringResource(R.string.vs_previous_income), comparison.incomeChangePercent, comparison.incomeDifference,
+                flow.income, previous.flow.income, stringResource(R.string.income_lower), locale)
+            ChangeLine(stringResource(R.string.vs_previous_expenses), comparison.expensesChangePercent, comparison.expensesDifference,
+                flow.expenses, previous.flow.expenses, stringResource(R.string.expenses_lower), locale)
+            if (all.inProgress) Caption(stringResource(R.string.compare_in_progress))
+        } else {
+            Caption(stringResource(R.string.compare_no_previous))
+        }
+    }
+}
+
+@Composable
+private fun BigFigure(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = color)
+    }
+}
+
+/**
+ * One comparison line. A percentage only when last period had a positive value; from zero it says "New" with the
+ * amount, and with nothing either side it says there was no previous activity. Neutral colour: more or less is not
+ * good or bad by itself.
+ */
+@Composable
+private fun ChangeLine(label: String, percent: Int?, difference: Money, current: Money, previous: Money, noun: String, locale: Locale) {
+    val value = when {
+        percent != null -> arrow(percent) + signedPercent(percent, locale) + " (" + money(difference, signed = true) + ")"
+        current.isPositive && !previous.isPositive -> stringResource(R.string.change_new_activity, noun) + " (" + money(current) + ")"
+        else -> stringResource(R.string.change_no_previous_activity)
+    }
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
+    }
+}
+
+private fun arrow(change: Int): String = when {
+    change > 0 -> "↑ "
+    change < 0 -> "↓ "
+    else -> ""
+}
+
+/** At most three observations up front, the rest behind "Show N more". They arrive ranked from the domain. */
+@Composable
+private fun StandsOutCard(observations: List<Observation>, snapshot: HouseholdSnapshot, onTap: (ObservationTarget) -> Unit) {
+    SectionCard(title = stringResource(R.string.what_stands_out)) {
+        var expanded by rememberSaveable { mutableStateOf(false) }
+        ObservationList(if (expanded) observations else observations.take(OBSERVATION_PREVIEW), snapshot, onTap)
+        if (observations.size > OBSERVATION_PREVIEW) {
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) stringResource(R.string.show_fewer)
+                    else stringResource(R.string.show_more_count, observations.size - OBSERVATION_PREVIEW))
+            }
+        }
+        Caption(stringResource(R.string.observations_caption))
+    }
+}
+
+private const val OBSERVATION_PREVIEW = 3
+
+/**
+ * The one category section: amount, share of this month's spending (adds up to 100%), and change against the
+ * previous budget month. Replaces the separate "Category trends" and "Spending by category" cards.
+ */
+@Composable
+private fun CategoryCard(trends: CategoryTrends, snapshot: HouseholdSnapshot, onCategory: (String?) -> Unit) {
+    val locale = currentLocale()
+    SectionCard(title = stringResource(R.string.spending_by_category)) {
+        val spending = trends.rows.filter { it.current.isPositive }
+        if (spending.isEmpty()) {
+            Text(stringResource(R.string.no_spending_yet))
+            if (!trends.hasPreviousData) return@SectionCard
+        }
+        val fallback = MaterialTheme.colorScheme.primary
+        SegmentedBar(trends.sorted(CategoryTrendSort.AMOUNT).filter { it.current.isPositive }.map { row ->
+            row.current.minor to (row.categoryId?.let { snapshot.categoriesById[it] }?.colorValue() ?: fallback)
+        })
+        var sortName by rememberSaveable { mutableStateOf(CategoryTrendSort.AMOUNT.name) }
+        val sort = CategoryTrendSort.valueOf(sortName)
+        if (trends.hasPreviousData) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CategoryTrendSort.entries.forEach { s ->
+                    FilterChip(sort == s, { sortName = s.name }, label = {
+                        Text(stringResource(when (s) {
+                            CategoryTrendSort.AMOUNT -> R.string.sort_amount
+                            CategoryTrendSort.LARGEST_INCREASE -> R.string.sort_increase
+                            CategoryTrendSort.LARGEST_DECREASE -> R.string.sort_decrease
+                        }))
+                    })
+                }
+            }
+        } else {
+            Caption(stringResource(R.string.category_trends_no_previous))
+        }
+        var showAll by rememberSaveable { mutableStateOf(false) }
+        val rows = trends.sorted(sort)
+        (if (showAll) rows else rows.take(CATEGORY_PREVIEW)).forEach { row ->
+            val cat = row.categoryId?.let { snapshot.categoriesById[it] }
+            val color = cat?.colorValue() ?: fallback
+            val change = when (row.direction) {
+                ChangeDirection.NEW -> stringResource(R.string.trend_new)
+                ChangeDirection.STOPPED -> stringResource(R.string.trend_stopped)
+                else -> row.changePercent?.let { signedPercent(it, locale) } ?: ""
+            }
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onCategory(row.categoryId) }.padding(vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).background(color, CircleShape))
+                    Spacer(Modifier.width(8.dp))
+                    Text(cat?.displayName() ?: stringResource(R.string.uncategorized), Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.width(8.dp))
+                    Text(money(row.current), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    Text(row.share?.let { percentText(it, locale) } ?: "", Modifier.width(48.dp),
+                        style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (trends.hasPreviousData) {
+                    // Neutral colour on purpose: a rise or a fall is not good or bad without context.
+                    Text(stringResource(R.string.trend_was, money(row.previous), money(row.difference, signed = true)) +
+                        if (change.isNotEmpty()) " · $change" else "",
+                        Modifier.padding(start = 18.dp), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (row.share != null) Bar(row.share!! / 100f, color, Modifier.padding(start = 18.dp, top = 4.dp))
+            }
+        }
+        if (rows.size > CATEGORY_PREVIEW) {
+            TextButton(onClick = { showAll = !showAll }) {
+                Text(if (showAll) stringResource(R.string.show_fewer) else stringResource(R.string.show_all_count, rows.size))
+            }
+        }
+        Caption(stringResource(R.string.category_share_caption))
+    }
+}
+
+private const val CATEGORY_PREVIEW = 5
+
+private enum class HouseholdTab { PAID_BY, SHARED_PERSONAL, PAYER_OWNERSHIP }
+
+/**
+ * Who paid, how spending is classified, and the two crossed, as three tabs of one section. Payer and
+ * classification stay separate dimensions, and nothing here is a balance between members.
+ */
+@Composable
+private fun HouseholdCard(all: AdvancedInsights, name: (String) -> String, openFilter: (HistoryFilter) -> Unit) {
+    val finance = LocalFinanceColors.current
+    val locale = currentLocale()
+    val insights = all.period
+    val palette = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, finance.transfer,
+        MaterialTheme.colorScheme.secondary)
+    SectionCard(title = stringResource(R.string.household_breakdown)) {
+        var tabName by rememberSaveable { mutableStateOf(HouseholdTab.PAID_BY.name) }
+        val tab = HouseholdTab.valueOf(tabName)
+        Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HouseholdTab.entries.forEach { t ->
+                FilterChip(tab == t, { tabName = t.name }, label = {
+                    Text(stringResource(when (t) {
+                        HouseholdTab.PAID_BY -> R.string.tab_paid_by
+                        HouseholdTab.SHARED_PERSONAL -> R.string.shared_vs_personal
+                        HouseholdTab.PAYER_OWNERSHIP -> R.string.tab_payer_ownership
+                    }))
+                })
+            }
+        }
+        when (tab) {
+            HouseholdTab.PAID_BY -> {
+                // Who paid, not who the expense belongs to.
                 if (insights.payers.isEmpty()) {
                     Text(stringResource(R.string.no_spending_yet))
                 } else {
@@ -222,39 +445,33 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                     Caption(stringResource(R.string.payer_caption, money(insights.payerTotal)))
                 }
             }
-        }
-        section {
-            SectionCard(title = stringResource(R.string.shared_vs_personal)) {
+            HouseholdTab.SHARED_PERSONAL -> {
                 val o = insights.ownership
-                val segments = listOf(o.shared.minor to palette[0]) +
-                    o.personal.mapIndexed { i, p -> p.amount.minor to palette[(i + 1) % palette.size] }
-                if (o.total.isPositive) {
-                    SegmentedBar(segments)
+                if (!o.total.isPositive) {
+                    Text(stringResource(R.string.no_spending_yet))
+                } else {
+                    SegmentedBar(listOf(o.shared.minor to palette[0]) +
+                        o.personal.mapIndexed { i, p -> p.amount.minor to palette[(i + 1) % palette.size] })
                     Spacer(Modifier.height(8.dp))
+                    Box(Modifier.clickable(role = Role.Button) { openFilter(HistoryFilter.spending(ownership = Ownership.SHARED)) }) {
+                        AmountShareRow(stringResource(R.string.shared), money(o.shared), o.sharedPercent, locale, dot = palette[0])
+                    }
+                    o.personal.forEachIndexed { i, p ->
+                        AmountShareRow(stringResource(R.string.personal_of_member, name(p.userId)), money(p.amount), p.percent, locale,
+                            dot = palette[(i + 1) % palette.size])
+                    }
+                    HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    Text(stringResource(R.string.ownership_total, money(o.total)), style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold)
                 }
-                Box(Modifier.clickable(role = Role.Button) { openFilter(HistoryFilter.spending(ownership = Ownership.SHARED)) }) {
-                    AmountShareRow(stringResource(R.string.shared), money(o.shared), o.sharedPercent, locale, dot = palette[0])
-                }
-                o.personal.forEachIndexed { i, p ->
-                    AmountShareRow(stringResource(R.string.personal_of_member, name(p.userId)), money(p.amount), p.percent, locale,
-                        dot = palette[(i + 1) % palette.size])
-                }
-                HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Text(stringResource(R.string.ownership_total, money(o.total)), style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold)
                 Caption(stringResource(R.string.personal_visible_note))
             }
-        }
-        section(InsightSection.PAYER_OWNERSHIP) {
-            PayerOwnershipCard(all.payerOwnership, name) { payer, own -> openFilter(HistoryFilter.spending(payerId = payer, ownership = own)) }
-        }
-        goalInsights?.let { gi ->
-            section { SavingsGoalsCard(gi, planning.goals.associate { it.id to it.name }) { id -> nav.navigate("goal/$id") } }
+            HouseholdTab.PAYER_OWNERSHIP -> PayerOwnershipTable(all.payerOwnership, name) { payer, own ->
+                openFilter(HistoryFilter.spending(payerId = payer, ownership = own))
+            }
         }
     }
 }
-
-private const val CATEGORY_PREVIEW = 6
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable

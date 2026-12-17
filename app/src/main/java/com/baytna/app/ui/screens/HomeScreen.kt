@@ -169,9 +169,8 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         if (due.isNotEmpty()) {
             item {
-                SectionTitle(stringResource(R.string.due_soon), Icons.Filled.EventAvailable, stringResource(R.string.see_all)) {
-                    nav.navigate("recurring")
-                }
+                SectionTitle(stringResource(R.string.due_soon), Icons.Filled.EventAvailable, stringResource(R.string.see_all),
+                    onAction = { nav.navigate("recurring") })
             }
             items(due.take(3), key = { "due_" + it.id }) { r -> DueRow(vm, state, r, today) { confirming = r } }
         }

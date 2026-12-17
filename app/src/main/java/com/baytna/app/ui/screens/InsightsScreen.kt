@@ -1,5 +1,21 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.DonutLarge
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.baytna.domain.finance.CategoryTrendRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -154,6 +170,13 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     val jumps = listOfNotNull(JumpTarget.OVERVIEW, JumpTarget.CATEGORIES, JumpTarget.HOUSEHOLD,
         JumpTarget.BUDGET.takeIf { hasBudget || hasPlan })
 
+    // The jump chip for the section at the top of the screen is highlighted.
+    val currentJump by remember(jumps) {
+        derivedStateOf {
+            jumps.lastOrNull { (sectionIndex[it] ?: Int.MAX_VALUE) <= listState.firstVisibleItemIndex } ?: JumpTarget.OVERVIEW
+        }
+    }
+
     LazyColumn(state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         var index = 0
         fun section(vararg keys: Any, content: @Composable () -> Unit) {
@@ -162,7 +185,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             item { content() }
         }
         section {
-            InsightsHeader(month, vm::setMonth, startDay, all.previous != null, jumps) { scrollTo(it) }
+            InsightsHeader(month, vm::setMonth, startDay, all.previous != null, jumps, currentJump) { scrollTo(it) }
         }
         section(JumpTarget.OVERVIEW, InsightSection.INCOME_VS_EXPENSES) { OverviewCard(all, moved) }
         if (all.observations.isNotEmpty()) section { StandsOutCard(all.observations, snapshot, onObservation) }
@@ -197,12 +220,14 @@ private fun InsightsHeader(
     startDay: Int,
     hasPrevious: Boolean,
     jumps: List<JumpTarget>,
+    current: JumpTarget,
     onJump: (JumpTarget) -> Unit,
 ) {
     val locale = currentLocale()
     Column {
         Text(stringResource(R.string.tab_insights), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
             modifier = Modifier.semantics { heading() })
+        Spacer(Modifier.height(8.dp))
         MonthSelector(month, onMonth, startDay = startDay)
         if (hasPrevious) {
             Text(stringResource(R.string.insights_compared_with, Fmt.monthTitle(month.minusMonths(1), locale)),
@@ -212,7 +237,13 @@ private fun InsightsHeader(
         Spacer(Modifier.height(8.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             jumps.forEach { j ->
-                AssistChip(onClick = { onJump(j) }, label = {
+                FilterChip(
+                    selected = j == current, onClick = { onJump(j) }, shape = RoundedCornerShape(50),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    label = {
                     Text(stringResource(when (j) {
                         JumpTarget.OVERVIEW -> R.string.insights_jump_overview
                         JumpTarget.CATEGORIES -> R.string.categories
@@ -231,16 +262,23 @@ private fun OverviewCard(all: AdvancedInsights, moved: Money) {
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
     val flow = all.period.flow
-    SectionCard(title = stringResource(R.string.financial_overview)) {
+    SectionCard(title = stringResource(R.string.financial_overview), icon = Icons.Filled.BarChart) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BigFigure(stringResource(R.string.income), money(flow.income), finance.income, Modifier.weight(1f))
             BigFigure(stringResource(R.string.expenses), money(flow.expenses), finance.expense, Modifier.weight(1f))
         }
         Spacer(Modifier.height(10.dp))
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+          Icon(
+              if (flow.net.isNegative) Icons.AutoMirrored.Filled.TrendingDown else Icons.AutoMirrored.Filled.TrendingUp, null,
+              Modifier.size(28.dp), tint = netColor(flow.net),
+          )
+          Spacer(Modifier.width(12.dp))
+          Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.net_cash_flow), style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(money(flow.net, signed = true), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
@@ -252,6 +290,7 @@ private fun OverviewCard(all: AdvancedInsights, moved: Money) {
                 else stringResource(R.string.net_rate_undefined),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+          }
         }
         if (moved.minor != 0L) {
             Spacer(Modifier.height(6.dp))
@@ -310,7 +349,7 @@ private fun arrow(change: Int): String = when {
 /** At most three observations up front, the rest behind "Show N more". They arrive ranked from the domain. */
 @Composable
 private fun StandsOutCard(observations: List<Observation>, snapshot: HouseholdSnapshot, onTap: (ObservationTarget) -> Unit) {
-    SectionCard(title = stringResource(R.string.what_stands_out)) {
+    SectionCard(title = stringResource(R.string.what_stands_out), icon = Icons.Filled.AutoAwesome) {
         var expanded by rememberSaveable { mutableStateOf(false) }
         ObservationList(if (expanded) observations else observations.take(OBSERVATION_PREVIEW), snapshot, onTap)
         if (observations.size > OBSERVATION_PREVIEW) {
@@ -332,16 +371,14 @@ private const val OBSERVATION_PREVIEW = 3
 @Composable
 private fun CategoryCard(trends: CategoryTrends, snapshot: HouseholdSnapshot, onCategory: (String?) -> Unit) {
     val locale = currentLocale()
-    SectionCard(title = stringResource(R.string.spending_by_category)) {
+    SectionCard(title = stringResource(R.string.spending_by_category), icon = Icons.Filled.DonutLarge) {
         val spending = trends.rows.filter { it.current.isPositive }
         if (spending.isEmpty()) {
             Text(stringResource(R.string.no_spending_yet))
             if (!trends.hasPreviousData) return@SectionCard
         }
         val fallback = MaterialTheme.colorScheme.primary
-        SegmentedBar(trends.sorted(CategoryTrendSort.AMOUNT).filter { it.current.isPositive }.map { row ->
-            row.current.minor to (row.categoryId?.let { snapshot.categoriesById[it] }?.colorValue() ?: fallback)
-        })
+        if (spending.isNotEmpty()) CategoryDonut(trends.sorted(CategoryTrendSort.AMOUNT).filter { it.current.isPositive }, snapshot)
         var sortName by rememberSaveable { mutableStateOf(CategoryTrendSort.AMOUNT.name) }
         val sort = CategoryTrendSort.valueOf(sortName)
         if (trends.hasPreviousData) {
@@ -415,7 +452,7 @@ private fun HouseholdCard(all: AdvancedInsights, name: (String) -> String, openF
     val insights = all.period
     val palette = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary, finance.transfer,
         MaterialTheme.colorScheme.secondary)
-    SectionCard(title = stringResource(R.string.household_breakdown)) {
+    SectionCard(title = stringResource(R.string.household_breakdown), icon = Icons.Filled.Groups) {
         var tabName by rememberSaveable { mutableStateOf(HouseholdTab.PAID_BY.name) }
         val tab = HouseholdTab.valueOf(tabName)
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -481,7 +518,7 @@ private fun TrendCard(trend: Trend) {
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
     val fmt = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
-    SectionCard(title = stringResource(R.string.six_month_trend)) {
+    SectionCard(title = stringResource(R.string.six_month_trend), icon = Icons.Filled.Timeline) {
         if (!hasHistory) {
             Caption(stringResource(R.string.trend_empty))
             return@SectionCard
@@ -746,3 +783,67 @@ private fun Legend(label: String, color: Color) {
         Text(label, style = MaterialTheme.typography.labelSmall)
     }
 }
+
+/**
+ * Spending by category as a donut with this month's total in the middle and a legend of the four largest
+ * categories plus "Others". Shares come from the domain, so they add up to 100%. Screen readers get one
+ * sentence with every share instead of the drawing.
+ */
+@Composable
+private fun CategoryDonut(rows: List<CategoryTrendRow>, snapshot: HouseholdSnapshot) {
+    val locale = currentLocale()
+    val fallback = MaterialTheme.colorScheme.primary
+    val othersColor = MaterialTheme.colorScheme.outline
+    val total = Money(rows.sumOf { it.current.minor })
+    val top = rows.take(DONUT_TOP)
+    val rest = rows.drop(DONUT_TOP)
+    val othersLabel = stringResource(R.string.category_others)
+    data class Slice(val label: String, val amount: Long, val share: Int?, val color: Color)
+    val slices = top.map { r ->
+        val cat = r.categoryId?.let { snapshot.categoriesById[it] }
+        Slice(cat?.displayName() ?: stringResource(R.string.uncategorized), r.current.minor, r.share, cat?.colorValue() ?: fallback)
+    } + if (rest.isEmpty()) emptyList() else listOf(
+        Slice(othersLabel, rest.sumOf { it.current.minor }, rest.mapNotNull { it.share }.sum(), othersColor),
+    )
+    val spoken = slices.joinToString(", ") { it.label + " " + (it.share?.let { s -> percentText(s, locale) } ?: "") }
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) { contentDescription = spoken },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize().clearAndSetSemantics { }) {
+                val stroke = 18.dp.toPx()
+                val inset = stroke / 2
+                val arcSize = Size(size.width - stroke, size.height - stroke)
+                val sum = slices.sumOf { it.amount }.toFloat().coerceAtLeast(1f)
+                val gap = if (slices.size > 1) 2f else 0f
+                var start = -90f
+                slices.forEach { sl ->
+                    val sweep = sl.amount / sum * 360f
+                    drawArc(sl.color, start + gap / 2, (sweep - gap).coerceAtLeast(0.5f), useCenter = false,
+                        topLeft = Offset(inset, inset), size = arcSize, style = Stroke(stroke))
+                    start += sweep
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
+                Text(money(total), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(horizontal = 22.dp))
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f).clearAndSetSemantics { }, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            slices.forEach { sl ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).background(sl.color, CircleShape))
+                    Spacer(Modifier.width(8.dp))
+                    Text(sl.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis)
+                    Text(sl.share?.let { percentText(it, locale) } ?: "", style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+private const val DONUT_TOP = 4

@@ -9,6 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,43 +60,108 @@ import com.baytna.domain.money.Money
 import com.baytna.domain.time.Period
 import java.time.YearMonth
 
+/**
+ * The shared budget-month selector used by Home, History, Budget and Insights. It always shows the household's own
+ * reporting period (month start day), never a calendar month, and changing it on one page changes all four.
+ */
 @Composable
 fun MonthSelector(month: YearMonth, onChange: (YearMonth) -> Unit, modifier: Modifier = Modifier, startDay: Int = 1) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        IconButton(onClick = { onChange(month.minusMonths(1)) }) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.previous_month))
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(Fmt.monthTitle(month, currentLocale()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            if (startDay > 1) {
-                // Named the same way as the More > Budget month start day setting, so the odd range explains itself.
-                Text(stringResource(R.string.budget_month_label, Fmt.periodRange(Period.month(month, startDay), currentLocale())), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onChange(month.minusMonths(1)) }) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.previous_month))
             }
-        }
-        IconButton(onClick = { onChange(month.plusMonths(1)) }) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.next_month))
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(Fmt.monthTitle(month, currentLocale()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (startDay > 1) {
+                    // Named the same way as the More > Budget month start day setting, so the odd range explains itself.
+                    Text(stringResource(R.string.budget_month_label, Fmt.periodRange(Period.month(month, startDay), currentLocale())),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center)
+                }
+            }
+            IconButton(onClick = { onChange(month.plusMonths(1)) }) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.next_month))
+            }
         }
     }
 }
 
+/**
+ * The card every section sits in. [title] is a heading for screen readers; [icon] is decorative; [action] with
+ * [onAction] adds a "See all"-style link at the end of the title row. [container] tints the whole card (alerts,
+ * highlights, due soon).
+ */
 @Composable
-fun SectionCard(modifier: Modifier = Modifier, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
+fun SectionCard(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    icon: ImageVector? = null,
+    action: String? = null,
+    onAction: (() -> Unit)? = null,
+    container: Color = MaterialTheme.colorScheme.surfaceContainer,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val plain = container == MaterialTheme.colorScheme.surfaceContainer
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = container),
+        border = if (plain) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
     ) {
         Column(Modifier.padding(16.dp)) {
             if (title != null) {
-                Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SectionTitle(title, icon, action, onAction)
                 Spacer(Modifier.height(8.dp))
             }
             content()
         }
     }
+}
+
+/** A bold section title with an optional leading icon and a trailing "See all"-style link. */
+@Composable
+fun SectionTitle(title: String, icon: ImageVector? = null, action: String? = null, onAction: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (icon != null) {
+            Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (action != null && onAction != null) LinkButton(action, onAction)
+    }
+}
+
+/** "See all" with a direction-aware arrow, as a 48 dp text button. */
+@Composable
+fun LinkButton(text: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 8.dp)) {
+        Text(text, style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.width(2.dp))
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp))
+    }
+}
+
+/** A round, lightly tinted icon, as used for categories, accounts and observations. */
+@Composable
+fun IconBadge(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+    Box(modifier.size(size).clip(CircleShape).background(tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.55f))
+    }
+}
+
+/** A small rounded status label, such as "Not set up". */
+@Composable
+fun StatusPill(text: String, container: Color = MaterialTheme.colorScheme.tertiaryContainer,
+               content: Color = MaterialTheme.colorScheme.onTertiaryContainer) {
+    Text(text, Modifier.clip(RoundedCornerShape(50)).background(container).padding(horizontal = 10.dp, vertical = 4.dp),
+        style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1)
 }
 
 @Composable
@@ -155,7 +226,13 @@ fun typeLabel(type: TransactionType): String = stringResource(
 )
 
 @Composable
-fun TransactionRow(tx: TransactionEntity, snapshot: HouseholdSnapshot, showDate: Boolean = false, onClick: () -> Unit) {
+fun TransactionRow(
+    tx: TransactionEntity,
+    snapshot: HouseholdSnapshot,
+    showDate: Boolean = false,
+    horizontalPadding: Dp = 16.dp,
+    onClick: () -> Unit,
+) {
     val category = tx.categoryId?.let { snapshot.categoriesById[it] }
     val account = snapshot.accountsById[tx.accountId]
     val destination = tx.destinationAccountId?.let { snapshot.accountsById[it] }
@@ -163,16 +240,11 @@ fun TransactionRow(tx: TransactionEntity, snapshot: HouseholdSnapshot, showDate:
     val ownerName = tx.personalOwnerUserId?.let { snapshot.membersById[it]?.displayName }
     val deleted = tx.deletedAt != null
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = horizontalPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val tint = category?.colorValue() ?: LocalFinanceColors.current.transfer
-        Box(Modifier.size(40.dp).clip(CircleShape).background(tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-            Icon(
-                if (tx.type == TransactionType.TRANSFER) Icons.Filled.SwapHoriz else CategoryIcons.of(category?.icon ?: "other"),
-                contentDescription = null, tint = tint, modifier = Modifier.size(22.dp),
-            )
-        }
+        IconBadge(if (tx.type == TransactionType.TRANSFER) Icons.Filled.SwapHoriz else CategoryIcons.of(category?.icon ?: "other"), tint)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             val splitCount = com.baytna.domain.model.Splits.decode(tx.splits).size

@@ -1,6 +1,25 @@
 package com.baytna.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.TrackChanges
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.ui.draw.clip
+import com.baytna.app.ui.IconBadge
+import com.baytna.app.ui.SectionTitle
+import com.baytna.app.ui.StatusPill
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -111,38 +130,47 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(snapshot.household.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.hello_member, state.me.displayName), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Home, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(6.dp))
+                        Text(snapshot.household.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
+                    Text(stringResource(R.string.hello_member, state.me.displayName), style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold)
                 }
+                SyncChip(state.pendingSync, linked = state.settings.linkedHouseholdId == state.snapshot.household.id) { nav.navigate("cloud") }
                 val hidden = state.settings.hideAmounts
-                IconButton(onClick = { vm.setHideAmounts(!hidden) }) {
+                FilledTonalIconButton(onClick = { vm.setHideAmounts(!hidden) }) {
                     Icon(
                         if (hidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                         contentDescription = stringResource(if (hidden) R.string.show_amounts else R.string.hide_amounts),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                SyncChip(state.pendingSync, linked = state.settings.linkedHouseholdId == state.snapshot.household.id) { nav.navigate("cloud") }
             }
         }
         if (extras.drafts.isNotEmpty()) {
             item(key = "captured") {
-                SectionCard(Modifier.clickable { nav.navigate("captured") }) {
-                    Text(stringResource(R.string.capture_home_banner, extras.drafts.size), style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.capture_home_hint), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SectionCard(Modifier.clickable { nav.navigate("captured") }, container = MaterialTheme.colorScheme.tertiaryContainer) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.NotificationsActive, null, tint = finance.warning)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.capture_home_banner, extras.drafts.size), style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                            Text(stringResource(R.string.capture_home_hint), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                    }
                 }
             }
         }
         if (due.isNotEmpty()) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.due_soon), style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                    androidx.compose.material3.TextButton(onClick = { nav.navigate("recurring") }) { Text(stringResource(R.string.see_all)) }
-                }
+                SectionTitle(stringResource(R.string.due_soon), Icons.Filled.EventAvailable, stringResource(R.string.see_all),
+                    onAction = { nav.navigate("recurring") })
             }
             items(due.take(3), key = { "due_" + it.id }) { r -> DueRow(vm, state, r, today) { confirming = r } }
         }
@@ -150,7 +178,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         // Account cards show each account in its own currency.
         item { AccountCards(snapshot, snapshot.nativeLedgerIn(period), onOpen = { nav.navigate(Routes.account(it)) }) { nav.navigate("accounts") } }
         item {
-            SectionCard(title = stringResource(R.string.cash_flow_this_month)) {
+            SectionCard(title = stringResource(R.string.cash_flow_this_month), icon = Icons.Filled.BarChart) {
                 StatLine(stringResource(R.string.income), money(flow.income), finance.income)
                 StatLine(stringResource(R.string.expenses), money(flow.expenses), finance.expense)
                 if (flow.refunds.isPositive) {
@@ -172,7 +200,8 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         if (highlights.isNotEmpty()) {
             item {
-                SectionCard(title = stringResource(R.string.highlights_title)) {
+                SectionCard(title = stringResource(R.string.highlights_title), icon = Icons.Filled.Lightbulb,
+                    container = MaterialTheme.colorScheme.tertiaryContainer) {
                     ObservationList(highlights, snapshot) { t ->
                         when (t) {
                             is com.baytna.domain.finance.ObservationTarget.Category -> nav.navigate(
@@ -187,17 +216,20 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         item {
             val b = budget
-            SectionCard(title = stringResource(R.string.budget_this_month)) {
+            SectionCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle(stringResource(R.string.budget_this_month), Icons.Filled.TrackChanges, modifier = Modifier.weight(1f))
+                    if (b == null) StatusPill(stringResource(R.string.budget_not_set))
+                }
+                Spacer(Modifier.height(8.dp))
                 if (b == null) {
                     // A real call to action instead of a one-line notice: what a budget is for, then the button.
-                    Text(stringResource(R.string.budget_not_set), style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(R.string.budget_empty_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.budget_empty_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.height(4.dp))
                     Text(stringResource(R.string.budget_empty_body), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
-                    FilledTonalButton(onClick = { nav.navigate("budgets") }) { Text(stringResource(R.string.set_up_budget)) }
+                    Button(onClick = { nav.navigate("budgets") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.set_up_budget)) }
                 } else {
                     val report = BudgetMath.report(Money(b.budget.planningIncomeMinor), b.allocations.map { it.toAllocation() }, byCategory)
                     val warning = BudgetMath.warningFor(report.totalActual, report.totalAvailable)
@@ -220,46 +252,50 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
         }
         item {
-            // Home keeps only the top three; the full breakdown with shares lives on Insights.
-            SectionCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.top_categories), Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (insights.categories.size > 3) {
-                        TextButton(onClick = {
-                            nav.navigate("insights") {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }) { Text(stringResource(R.string.see_all)) }
-                    }
+            // Home keeps only the top three as tiles; the full breakdown with shares lives on Insights.
+            val openInsights = {
+                nav.navigate("insights") {
+                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
                 }
+            }
+            SectionCard(
+                title = stringResource(R.string.top_categories),
+                action = stringResource(R.string.see_all).takeIf { insights.categories.size > 3 },
+                onAction = openInsights,
+            ) {
                 val rows = insights.categories.take(3)
                 if (rows.isEmpty()) Text(stringResource(R.string.no_spending_yet), style = MaterialTheme.typography.bodyMedium)
                 val max = rows.maxOfOrNull { it.amount.minor } ?: 1L
-                rows.forEach { row ->
-                    val cat = row.categoryId?.let { snapshot.categoriesById[it] }
-                    Column(Modifier.padding(vertical = 4.dp)) {
-                        Row {
-                            Text(cat?.displayName() ?: stringResource(R.string.uncategorized), Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium)
-                            Text(money(row.amount), style = MaterialTheme.typography.bodyMedium)
-                        }
-                        Bar(row.amount.minor.toFloat() / max, cat?.colorValue() ?: MaterialTheme.colorScheme.primary)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rows.forEach { row ->
+                        val cat = row.categoryId?.let { snapshot.categoriesById[it] }
+                        CategoryTile(
+                            name = cat?.displayName() ?: stringResource(R.string.uncategorized),
+                            icon = com.baytna.app.ui.CategoryIcons.of(cat?.icon ?: "other"),
+                            color = cat?.colorValue() ?: MaterialTheme.colorScheme.primary,
+                            amount = money(row.amount),
+                            fraction = row.amount.minor.toFloat() / max,
+                            modifier = Modifier.weight(1f),
+                        ) { nav.navigate(Routes.history(com.baytna.domain.finance.HistoryFilter.spendingIn(row.categoryId))) }
                     }
+                    // Keep tiles the same width when there are fewer than three categories.
+                    repeat(3 - rows.size) { if (rows.isNotEmpty()) Spacer(Modifier.weight(1f)) }
                 }
             }
         }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.recent_transactions), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { nav.navigate("transactions") }) { Text(stringResource(R.string.see_all)) }
+            SectionCard(
+                title = stringResource(R.string.recent_transactions),
+                action = stringResource(R.string.see_all),
+                onAction = { nav.navigateTabRoute("transactions") },
+            ) {
+                if (recent.isEmpty()) EmptyState(stringResource(R.string.no_transactions_month))
+                recent.forEach { tx ->
+                    TransactionRow(tx, snapshot, showDate = true, horizontalPadding = 0.dp) { nav.navigate(Routes.editTransaction(id = tx.id)) }
+                }
             }
-        }
-        if (recent.isEmpty()) item { EmptyState(stringResource(R.string.no_transactions_month)) }
-        items(recent, key = { it.id }) { tx ->
-            TransactionRow(tx, snapshot, showDate = true) { nav.navigate(Routes.editTransaction(id = tx.id)) }
         }
         item { Spacer(Modifier.height(72.dp)) }
     }
@@ -273,10 +309,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
 fun AccountCards(snapshot: HouseholdSnapshot, monthLedger: List<LedgerEntry>, onOpen: (String) -> Unit = {}, onManage: () -> Unit) {
     val accounts = remember(snapshot) { snapshot.accounts.filter { it.isActive } }
     Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.accounts), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = onManage) { Text(stringResource(R.string.see_all)) }
-        }
+        SectionTitle(stringResource(R.string.accounts), action = stringResource(R.string.see_all), onAction = onManage)
         if (accounts.isEmpty()) {
             EmptyState(stringResource(R.string.no_active_accounts))
             return@Column
@@ -320,12 +353,19 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
     val owner = account.ownerUserId?.let { snapshot.membersById[it]?.displayName }
     val cur = account.currency
     SectionCard(Modifier.clickable(onClickLabel = stringResource(R.string.open_account), onClick = onOpen)) {
-        Text(account.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(
-            listOfNotNull(accountTypeLabel(account.type), if (account.isShared) stringResource(R.string.shared) else owner)
-                .joinToString(" · "),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(accountIcon(account.type), MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(account.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(
+                    listOfNotNull(accountTypeLabel(account.type), if (account.isShared) stringResource(R.string.shared) else owner)
+                        .joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.account_balance), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -372,14 +412,16 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
 fun SyncChip(pending: Int, linked: Boolean, onClick: () -> Unit) {
     if (linked && pending == 0) {
         // All synced: a quiet icon and word instead of a chip, still tappable to open sync settings.
-        Row(
-            Modifier.minimumInteractiveComponentSize().clickable(onClick = onClick).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.CloudDone, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(R.string.sync_on_short), style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.minimumInteractiveComponentSize().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+            Row(
+                Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.CloudDone, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.sync_on_short), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
         }
         return
     }
@@ -425,5 +467,40 @@ fun Bar(fraction: Float, color: androidx.compose.ui.graphics.Color, modifier: Mo
         modifier.padding(top = 4.dp).fillMaxWidth().height(6.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, shape),
     ) {
         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).background(color, shape))
+    }
+}
+
+private fun accountIcon(type: AccountType): androidx.compose.ui.graphics.vector.ImageVector = when (type) {
+    AccountType.CASH -> Icons.Filled.Payments
+    AccountType.BANK -> Icons.Filled.AccountBalance
+    AccountType.CREDIT_CARD -> Icons.Filled.CreditCard
+    AccountType.SAVINGS -> Icons.Filled.Savings
+    else -> Icons.Filled.AccountBalanceWallet
+}
+
+/** One of Home's three top-category tiles: icon, name, amount and a thin bar scaled to the largest of the three. */
+@Composable
+private fun CategoryTile(
+    name: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: androidx.compose.ui.graphics.Color,
+    amount: String,
+    fraction: Float,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        IconBadge(icon, color, size = 36.dp)
+        Spacer(Modifier.height(6.dp))
+        Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(amount, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+        Bar(fraction, color)
     }
 }

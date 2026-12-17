@@ -56,6 +56,7 @@
     <string name="spending_by_category">Spending by category</string>
     <string name="no_spending_yet">No spending yet.</string>
     <string name="uncategorized">Uncategorized</string>
+    <string name="category_others">Others</string>
     <string name="recent_transactions">Recent transactions</string>
     <string name="see_all">See all</string>
     <string name="no_transactions_month">No transactions this month. Tap + to add one.</string>
@@ -67,6 +68,7 @@
     <string name="filter_all">All</string>
     <string name="show_deleted">Show deleted</string>
     <string name="no_transactions_match">No transactions match.</string>
+    <string name="clear_filters">Clear filters</string>
     <string name="type_income">Income</string>
     <string name="type_expense">Expense</string>
     <string name="type_transfer">Transfer</string>

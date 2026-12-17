@@ -1,5 +1,14 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.TrackChanges
+import com.baytna.app.ui.CategoryIcons
+import com.baytna.app.ui.IconBadge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -116,9 +125,32 @@ fun ObservationList(observations: List<Observation>, snapshot: HouseholdSnapshot
             Modifier.fillMaxWidth().clickable(role = Role.Button) { onTap(o.target) }.padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val (icon, tint) = observationIcon(o, snapshot)
+            IconBadge(icon, tint, size = 36.dp)
+            Spacer(Modifier.width(12.dp))
             Text(observationText(o, snapshot), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** A decorative icon for each observation: the category's own icon and colour where there is one. */
+@Composable
+private fun observationIcon(o: Observation, snapshot: HouseholdSnapshot): Pair<androidx.compose.ui.graphics.vector.ImageVector, androidx.compose.ui.graphics.Color> {
+    val finance = LocalFinanceColors.current
+    val primary = MaterialTheme.colorScheme.primary
+    fun category(id: String?) = id?.let { snapshot.categoriesById[it] }.let { c ->
+        CategoryIcons.of(c?.icon ?: "other") to (c?.colorValue() ?: primary)
+    }
+    return when (o) {
+        is Observation.ExpensesChanged -> Icons.Filled.BarChart to finance.expense
+        is Observation.IncomeChanged -> Icons.Filled.BarChart to finance.income
+        is Observation.CategoryIncrease -> category(o.categoryId)
+        is Observation.CategoryDecrease -> category(o.categoryId)
+        is Observation.TopCategory -> category(o.categoryId)
+        is Observation.LargeSingleExpense -> category(o.categoryId)
+        is Observation.MostlyShared -> Icons.Filled.Groups to primary
+        is Observation.Concentrated -> Icons.Filled.PieChart to primary
     }
 }
 
@@ -140,7 +172,7 @@ internal fun BudgetPerformanceCard(
 ) {
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
-    SectionCard(title = stringResource(R.string.budget_performance)) {
+    SectionCard(title = stringResource(R.string.budget_performance), icon = Icons.Filled.TrackChanges) {
         StatLine(stringResource(R.string.budget_allocated), money(report.totalAvailable), MaterialTheme.colorScheme.onSurface)
         StatLine(stringResource(R.string.budget_spent), money(report.totalActual), finance.expense)
         StatLine(stringResource(R.string.budget_remaining), money(report.totalRemaining), netColor(report.totalRemaining), bold = true)
@@ -188,7 +220,7 @@ internal fun PaceLine(pace: SpendingPace) {
 internal fun AllocationCard(report: BudgetReport, onOpenBudget: () -> Unit) {
     val plan = report.plan
     val finance = LocalFinanceColors.current
-    SectionCard(title = stringResource(R.string.allocation_insights)) {
+    SectionCard(title = stringResource(R.string.allocation_insights), icon = Icons.Filled.CalendarMonth) {
         StatLine(stringResource(R.string.planning_income), money(plan.planningIncome), MaterialTheme.colorScheme.onSurface)
         StatLine(stringResource(R.string.allocated_total), money(plan.totalAllocated), MaterialTheme.colorScheme.onSurface)
         if (plan.savingsAllocations.isPositive) {
@@ -208,7 +240,7 @@ internal fun LargestExpensesCard(
     onOpen: (String) -> Unit,
 ) {
     val locale = currentLocale()
-    SectionCard(title = stringResource(R.string.largest_expenses)) {
+    SectionCard(title = stringResource(R.string.largest_expenses), icon = Icons.AutoMirrored.Filled.ReceiptLong) {
         if (largest.isEmpty()) {
             Text(stringResource(R.string.largest_expenses_empty))
             return@SectionCard
@@ -227,6 +259,9 @@ internal fun LargestExpensesCard(
                 Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(e.entryId) }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val cat = e.categoryId?.let { snapshot.categoriesById[it] }
+                IconBadge(CategoryIcons.of(cat?.icon ?: "other"), cat?.colorValue() ?: MaterialTheme.colorScheme.primary, size = 36.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(categoryLabel(e.categoryId, snapshot), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -336,7 +371,7 @@ internal fun SavingsGoalsCard(
     onGoal: (String) -> Unit,
 ) {
     val finance = LocalFinanceColors.current
-    SectionCard(title = stringResource(R.string.savings_goals)) {
+    SectionCard(title = stringResource(R.string.savings_goals), icon = Icons.Filled.Savings) {
         StatLine(stringResource(R.string.goals_put_aside_month), money(insights.contributed), finance.income, bold = true)
         if (insights.withdrawn.isPositive) {
             StatLine(stringResource(R.string.goals_taken_out_month), money(insights.withdrawn), finance.expense)

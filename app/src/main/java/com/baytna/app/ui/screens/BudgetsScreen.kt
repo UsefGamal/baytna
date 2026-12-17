@@ -1,5 +1,25 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.TrackChanges
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import com.baytna.app.ui.CategoryIcons
+import com.baytna.app.ui.IconBadge
+import com.baytna.app.ui.SectionTitle
+import com.baytna.app.ui.colorValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -80,11 +100,22 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
         val bs = budgetState
         if (bs == null) {
             item {
-                SectionCard(title = stringResource(R.string.no_budget_for, Fmt.monthTitle(month, locale))) {
-                    Text(stringResource(R.string.budget_explainer), style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(12.dp))
+                SectionCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconBadge(Icons.Filled.TrackChanges, MaterialTheme.colorScheme.primary, size = 64.dp)
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.no_budget_for, Fmt.monthTitle(month, locale)), style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                            Spacer(Modifier.height(4.dp))
+                            Text(stringResource(R.string.budget_explainer), style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
                     Button(onClick = { vm.launch { createMonthlyBudget(snapshot.household.id, month, copyPrevious = true, startDay = state.settings.monthStartDay) } },
                         modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_from_last_month)) }
+                    Spacer(Modifier.height(8.dp))
                     OutlinedButton(onClick = { vm.launch { createMonthlyBudget(snapshot.household.id, month, copyPrevious = false, startDay = state.settings.monthStartDay) } },
                         modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_empty_budget)) }
                 }
@@ -96,7 +127,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
         val plan = report.plan
 
         item {
-            SectionCard(title = stringResource(R.string.zero_based_plan)) {
+            SectionCard(title = stringResource(R.string.zero_based_plan), icon = Icons.Filled.CalendarMonth) {
                 Row(Modifier.fillMaxWidth().clickable { editIncome = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.planning_income), Modifier.weight(1f))
                     Text(money(plan.planningIncome), fontWeight = FontWeight.SemiBold)
@@ -105,17 +136,29 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                 PlanLine(stringResource(R.string.savings_allocations), money(-plan.savingsAllocations))
                 PlanLine(stringResource(R.string.reserve), money(-plan.reserve))
                 if (plan.otherAllocations.minor != 0L) PlanLine(stringResource(R.string.other_planned), money(-plan.otherAllocations))
-                HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.unallocated), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                    Text(money(plan.unallocated), fontWeight = FontWeight.Bold,
-                        color = if (plan.isOverAllocated) finance.expense else MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.height(8.dp))
+                // The result of the plan in its own tinted box: green with a tick when balanced, red with a warning when over.
+                val over = plan.isOverAllocated
+                val boxColor = if (over) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
+                val onBox = if (over) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(boxColor).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(if (over) Icons.Filled.Warning else Icons.Filled.CheckCircle, null, tint = onBox)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.unallocated), fontWeight = FontWeight.SemiBold, color = onBox)
+                        val note = when {
+                            over -> stringResource(R.string.over_allocated)
+                            plan.unallocated.minor == 0L && plan.planningIncome.isPositive -> stringResource(R.string.every_pound_assigned)
+                            else -> null
+                        }
+                        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = onBox) }
+                    }
+                    Text(money(plan.unallocated), fontWeight = FontWeight.Bold, color = onBox)
                 }
-                if (plan.isOverAllocated) Text(stringResource(R.string.over_allocated), color = finance.expense,
-                    style = MaterialTheme.typography.bodySmall)
-                else if (plan.unallocated.minor == 0L && plan.planningIncome.isPositive)
-                    Text(stringResource(R.string.every_pound_assigned), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.allocations_not_transactions), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SwitchRow(stringResource(R.string.rollover_next_month), bs.budget.rolloverEnabled, { enabled ->
@@ -125,51 +168,79 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
         }
 
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.category_limits), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { editAllocation = AllocationEdit(AllocationType.CATEGORY_LIMIT, null) }) { Text(stringResource(R.string.add)) }
-            }
-        }
-        if (report.lines.isEmpty()) item {
-            Text(stringResource(R.string.no_category_limits), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        items(report.lines, key = { it.allocation.id }) { line ->
-            val cat = line.allocation.categoryId?.let { snapshot.categoriesById[it] }
-            val entity = bs.allocations.first { it.id == line.allocation.id }
-            SectionCard(Modifier.clickable { editAllocation = AllocationEdit(AllocationType.CATEGORY_LIMIT, entity) }) {
-                Row {
-                    Text(cat?.displayName() ?: "", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(R.string.spent_of_limit, money(line.actual), money(line.available)),
-                        style = MaterialTheme.typography.bodyMedium)
+            SectionCard(
+                title = stringResource(R.string.category_limits), icon = Icons.Filled.Category,
+                action = stringResource(R.string.add),
+                onAction = { editAllocation = AllocationEdit(AllocationType.CATEGORY_LIMIT, null) },
+            ) {
+                if (report.lines.isEmpty()) {
+                    Text(stringResource(R.string.no_category_limits), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Spacer(Modifier.height(8.dp))
-                BudgetProgress(line.percentUsed, line.warning)
-                Spacer(Modifier.height(4.dp))
-                val extras = listOfNotNull(
-                    stringResource(R.string.remaining_amount, money(line.remaining)),
-                    if (line.allocation.rollover.minor != 0L) stringResource(R.string.includes_rollover, money(line.allocation.rollover, signed = true)) else null,
-                    warningLabel(line.warning),
-                )
-                Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                    color = if (line.remaining.isNegative) finance.expense else MaterialTheme.colorScheme.onSurfaceVariant)
+                report.lines.forEachIndexed { i, line ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    val cat = line.allocation.categoryId?.let { snapshot.categoriesById[it] }
+                    val entity = bs.allocations.first { it.id == line.allocation.id }
+                    Row(
+                        Modifier.fillMaxWidth().clickable { editAllocation = AllocationEdit(AllocationType.CATEGORY_LIMIT, entity) }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconBadge(CategoryIcons.of(cat?.icon ?: "other"), cat?.colorValue() ?: MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(cat?.displayName() ?: "", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    stringResource(R.string.remaining_amount, money(line.remaining)),
+                                    style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
+                                    color = if (line.remaining.isNegative) finance.expense else MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(stringResource(R.string.spent_of_limit, money(line.actual), money(line.available)),
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.height(6.dp))
+                            BudgetProgress(line.percentUsed, line.warning)
+                            val extras = listOfNotNull(
+                                if (line.allocation.rollover.minor != 0L) stringResource(R.string.includes_rollover, money(line.allocation.rollover, signed = true)) else null,
+                                warningLabel(line.warning),
+                            )
+                            if (extras.isNotEmpty()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                                    color = if (line.remaining.isNegative) finance.expense else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
             }
         }
 
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.savings_and_reserve), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { editAllocation = AllocationEdit(AllocationType.SAVINGS, null) }) { Text(stringResource(R.string.add_savings)) }
-                TextButton(onClick = { editAllocation = AllocationEdit(AllocationType.RESERVE, null) }) { Text(stringResource(R.string.add_reserve)) }
-            }
-        }
-        val others = bs.allocations.filter { it.allocationType != AllocationType.CATEGORY_LIMIT }
-        items(others, key = { it.id }) { a ->
-            Row(
-                Modifier.fillMaxWidth().clickable { editAllocation = AllocationEdit(a.allocationType, a) }.padding(vertical = 8.dp),
-            ) {
-                Text(a.label ?: allocationTypeLabel(a.allocationType), Modifier.weight(1f))
-                Text(money(Money(a.allocatedMinor)), fontWeight = FontWeight.SemiBold)
+            SectionCard {
+                SectionTitle(stringResource(R.string.savings_and_reserve), Icons.Filled.Savings)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { editAllocation = AllocationEdit(AllocationType.SAVINGS, null) }) { Text(stringResource(R.string.add_savings)) }
+                    TextButton(onClick = { editAllocation = AllocationEdit(AllocationType.RESERVE, null) }) { Text(stringResource(R.string.add_reserve)) }
+                }
+                val others = bs.allocations.filter { it.allocationType != AllocationType.CATEGORY_LIMIT }
+                others.forEachIndexed { i, a ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { editAllocation = AllocationEdit(a.allocationType, a) }.padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconBadge(
+                            if (a.allocationType == AllocationType.RESERVE) Icons.Filled.Shield else Icons.Filled.Savings,
+                            LocalFinanceColors.current.transfer,
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(a.label?.takeIf { it.isNotBlank() } ?: allocationTypeLabel(a.allocationType), Modifier.weight(1f),
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(money(Money(a.allocatedMinor)), fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
         item { Spacer(Modifier.height(24.dp)) }

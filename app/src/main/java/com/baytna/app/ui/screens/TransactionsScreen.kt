@@ -1,5 +1,23 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -129,14 +147,29 @@ private fun HistoryList(vm: MainViewModel, state: AppState.Ready, nav: NavContro
     }
     val grouped = remember(filtered) { filtered.groupBy { Fmt.localDate(it.occurredAt) } }
 
-    LazyColumn(Modifier.fillMaxWidth()) {
-        item { MonthSelector(month, vm::setMonth, Modifier.padding(horizontal = 8.dp), startDay = state.settings.monthStartDay) }
+    val filtersActive = query.isNotBlank() || typeFilter != null || !filter.isEmpty || showDeleted
+    val pill = RoundedCornerShape(50)
+    val selectedChip = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    )
+
+    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+        item { MonthSelector(month, vm::setMonth, startDay = state.settings.monthStartDay) }
         item {
-            Column(Modifier.padding(horizontal = 16.dp)) {
+            Column(Modifier.padding(top = 12.dp)) {
                 OutlinedTextField(
-                    query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = pill,
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    trailingIcon = if (query.isNotEmpty()) {
+                        { IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, stringResource(R.string.clear)) } }
+                    } else null,
                     placeholder = { Text(stringResource(R.string.search_transactions)) },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    ),
                 )
                 HistoryFilterRow(filter, snapshot) { filter = it }
                 if (!filter.spendingOnly) {
@@ -144,31 +177,66 @@ private fun HistoryList(vm: MainViewModel, state: AppState.Ready, nav: NavContro
                         Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        FilterChip(typeFilter == null, { typeFilter = null }, label = { Text(stringResource(R.string.filter_all)) })
+                        FilterChip(typeFilter == null, { typeFilter = null }, label = { Text(stringResource(R.string.filter_all)) },
+                            shape = pill, colors = selectedChip)
                         TransactionType.entries.forEach { t ->
                             FilterChip(typeFilter == t.name, { typeFilter = if (typeFilter == t.name) null else t.name },
-                                label = { Text(typeLabel(t)) })
+                                label = { Text(typeLabel(t)) }, shape = pill, colors = selectedChip)
                         }
-                        FilterChip(showDeleted, { showDeleted = !showDeleted }, label = { Text(stringResource(R.string.show_deleted)) })
+                        FilterChip(showDeleted, { showDeleted = !showDeleted }, label = { Text(stringResource(R.string.show_deleted)) },
+                            shape = pill)
                     }
                 }
                 total?.let {
+                    // The filtered total sits in its own band so it reads as the sum of the list below.
                     Text(
                         stringResource(R.string.filtered_total, money(it)), style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(vertical = 8.dp),
+                        fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer).padding(vertical = 10.dp),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                 }
             }
         }
-        if (filtered.isEmpty()) item { EmptyState(stringResource(R.string.no_transactions_match)) }
+        if (filtered.isEmpty()) {
+            item {
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(Icons.Filled.SearchOff, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.no_transactions_match), style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center)
+                    if (filtersActive) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(onClick = {
+                            query = ""; typeFilter = null; showDeleted = false; filter = HistoryFilter()
+                        }) { Text(stringResource(R.string.clear_filters)) }
+                    }
+                }
+            }
+        }
+        // One card per day: a tinted date band, then that day's transactions.
         grouped.forEach { (date, txs) ->
             item(key = "h$date") {
-                Text(
-                    Fmt.dayHeader(date, locale), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                )
+                Card(
+                    Modifier.fillMaxWidth().padding(top = 12.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Text(
+                        Fmt.dayHeader(date, locale), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(horizontal = 16.dp, vertical = 10.dp).semantics { heading() },
+                    )
+                    txs.forEach { tx -> TransactionRow(tx, snapshot) { nav.navigate(Routes.editTransaction(id = tx.id)) } }
+                }
             }
-            items(txs, key = { it.id }) { tx -> TransactionRow(tx, snapshot) { nav.navigate(Routes.editTransaction(id = tx.id)) } }
         }
         item { Spacer(Modifier.height(80.dp)) }
     }
@@ -236,6 +304,7 @@ private fun PickerChip(label: String, value: String?, onClear: () -> Unit, optio
             selected = value != null, onClick = { open = true },
             label = { Text(value ?: label, maxLines = 1) },
             trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) },
+            shape = RoundedCornerShape(50),
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (value != null) {

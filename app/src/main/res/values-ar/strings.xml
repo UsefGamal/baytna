@@ -56,6 +56,7 @@
     <string name="spending_by_category">الإنفاق حسب الفئة</string>
     <string name="no_spending_yet">لا يوجد إنفاق بعد.</string>
     <string name="uncategorized">بدون فئة</string>
+    <string name="category_others">أخرى</string>
     <string name="recent_transactions">أحدث المعاملات</string>
     <string name="see_all">عرض الكل</string>
     <string name="no_transactions_month">لا توجد معاملات هذا الشهر. اضغط + للإضافة.</string>
@@ -67,6 +68,7 @@
     <string name="filter_all">الكل</string>
     <string name="show_deleted">إظهار المحذوف</string>
     <string name="no_transactions_match">لا توجد معاملات مطابقة.</string>
+    <string name="clear_filters">مسح عوامل التصفية</string>
     <string name="type_income">دخل</string>
     <string name="type_expense">مصروف</string>
     <string name="type_transfer">تحويل</string>

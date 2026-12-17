@@ -183,6 +183,7 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 ChipRow {
                     FilterChip(palette == AppPalette.EVERGREEN, { vm.setPalette(AppPalette.EVERGREEN) }, label = { Text(stringResource(R.string.palette_evergreen)) })
                     FilterChip(palette == AppPalette.NILE, { vm.setPalette(AppPalette.NILE) }, label = { Text(stringResource(R.string.palette_nile)) })
+                    FilterChip(palette == AppPalette.FRESH, { vm.setPalette(AppPalette.FRESH) }, label = { Text(stringResource(R.string.palette_fresh)) })
                 }
             }
         }

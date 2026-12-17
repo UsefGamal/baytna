@@ -279,11 +279,140 @@ private val NileDarkColors = with(NileTokens) {
     )
 }
 
+/**
+ * Fresh & calm palette (Insights redesign pack, 2026-12): teal brand on a pale sage background, selectable in
+ * More > Appearance > Color theme. The pack's swatches are kept where they pass contrast; text tones are a step
+ * deeper where the swatch is below 4.5:1 (secondary text #788780 and expense #C66B70 on light surfaces).
+ */
+object FreshTokens {
+    // Light
+    val Teal = Color(0xFF477F75)
+    val TealDeep = Color(0xFF2C534C)
+    val Sage = Color(0xFFB9D6CC)
+    val SageMist = Color(0xFFE3EFEA)
+    val Background = Color(0xFFF4F7F6)
+    val White = Color(0xFFFFFFFF)
+    val SurfaceHigh = Color(0xFFE9EFEC)
+    val Divider = Color(0xFFDDE6E2)
+    val Text = Color(0xFF263832)
+    val MutedGrey = Color(0xFF788780) // borders and icons; text uses SecondaryText
+    val SecondaryText = Color(0xFF5E6D66)
+    val Slate = Color(0xFF4C625A)
+    val Error = Color(0xFFB3261E)
+    val IncomeText = Color(0xFF247A59)
+    val ExpenseText = Color(0xFFA84F56)
+    val WarningText = Color(0xFF8A5F16)
+    val TransferText = Color(0xFF3A6E9E)
+
+    // Dark
+    val DarkBackground = Color(0xFF17221F)
+    val DarkCard = Color(0xFF24332E)
+    val DarkElevated = Color(0xFF2C3D37)
+    val DarkHighest = Color(0xFF344740)
+    val DarkPrimary = Color(0xFFA3D0C0)
+    val DarkOnPrimary = Color(0xFF17221F)
+    val DarkPrimaryContainer = Color(0xFF2F4D45)
+    val DarkSelected = Color(0xFF35564C)
+    val DarkOnSelected = Color(0xFFDDEFE8)
+    val DarkText = Color(0xFFF0F5F2)
+    val DarkSecondaryText = Color(0xFFA5B5AE)
+    val DarkOutline = Color(0xFF71827B)
+    val DarkDivider = Color(0xFF364740)
+    val DarkSlate = Color(0xFFB9D6CC)
+    val DarkIncome = Color(0xFF7FD0A6)
+    val DarkExpense = Color(0xFFEE949A)
+    val DarkWarning = Color(0xFFE3B567)
+    val DarkTransfer = Color(0xFF8DB6E0)
+    val DarkError = Color(0xFFFF8A80)
+}
+
+private val FreshLightFinance = with(FreshTokens) {
+    FinanceColors(income = IncomeText, expense = ExpenseText, warning = WarningText, transfer = TransferText)
+}
+private val FreshDarkFinance = with(FreshTokens) {
+    FinanceColors(income = DarkIncome, expense = DarkExpense, warning = DarkWarning, transfer = DarkTransfer)
+}
+
+private val FreshLightColors = with(FreshTokens) {
+    lightColorScheme(
+        primary = Teal,
+        onPrimary = White,
+        primaryContainer = SageMist,
+        onPrimaryContainer = TealDeep,
+        secondary = Slate,
+        onSecondary = White,
+        secondaryContainer = Sage,
+        onSecondaryContainer = TealDeep,
+        tertiary = WarningText,
+        onTertiary = White,
+        tertiaryContainer = Color(0xFFF5EAD6),
+        onTertiaryContainer = Color(0xFF4A3208),
+        background = Background,
+        onBackground = Text,
+        surface = Background,
+        onSurface = Text,
+        surfaceVariant = Divider,
+        onSurfaceVariant = SecondaryText,
+        surfaceTint = Teal,
+        surfaceContainerLowest = White,
+        surfaceContainerLow = White,
+        surfaceContainer = White,
+        surfaceContainerHigh = SurfaceHigh,
+        surfaceContainerHighest = Divider,
+        surfaceBright = White,
+        surfaceDim = Divider,
+        inverseSurface = Text,
+        inverseOnSurface = Background,
+        inversePrimary = DarkPrimary,
+        outline = MutedGrey,
+        outlineVariant = Divider,
+        error = Error,
+    )
+}
+
+private val FreshDarkColors = with(FreshTokens) {
+    darkColorScheme(
+        primary = DarkPrimary,
+        onPrimary = DarkOnPrimary,
+        primaryContainer = DarkPrimaryContainer,
+        onPrimaryContainer = DarkOnSelected,
+        secondary = DarkSlate,
+        onSecondary = DarkOnPrimary,
+        secondaryContainer = DarkSelected,
+        onSecondaryContainer = DarkOnSelected,
+        tertiary = DarkWarning,
+        onTertiary = Color(0xFF3D2A05),
+        tertiaryContainer = Color(0xFF4A3A1C),
+        onTertiaryContainer = Color(0xFFF5E2BF),
+        background = DarkBackground,
+        onBackground = DarkText,
+        surface = DarkBackground,
+        onSurface = DarkText,
+        surfaceVariant = DarkElevated,
+        onSurfaceVariant = DarkSecondaryText,
+        surfaceTint = DarkPrimary,
+        surfaceContainerLowest = DarkBackground,
+        surfaceContainerLow = DarkCard,
+        surfaceContainer = DarkCard,
+        surfaceContainerHigh = DarkElevated,
+        surfaceContainerHighest = DarkHighest,
+        surfaceBright = DarkHighest,
+        surfaceDim = DarkBackground,
+        inverseSurface = DarkText,
+        inverseOnSurface = DarkBackground,
+        inversePrimary = Teal,
+        outline = DarkOutline,
+        outlineVariant = DarkDivider,
+        error = DarkError,
+    )
+}
+
 @Composable
 fun BaytnaTheme(darkTheme: Boolean, palette: AppPalette = AppPalette.EVERGREEN, content: @Composable () -> Unit) {
     val (colors, finance) = when (palette) {
         AppPalette.EVERGREEN -> if (darkTheme) DarkColors to DarkFinance else LightColors to LightFinance
         AppPalette.NILE -> if (darkTheme) NileDarkColors to NileDarkFinance else NileLightColors to NileLightFinance
+        AppPalette.FRESH -> if (darkTheme) FreshDarkColors to FreshDarkFinance else FreshLightColors to FreshLightFinance
     }
     CompositionLocalProvider(LocalFinanceColors provides finance) {
         MaterialTheme(colorScheme = colors, content = content)

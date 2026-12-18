@@ -49,3 +49,44 @@ the default. Swatches follow the pack; secondary text and expense red are a step
   history screen has no date range or amount sort filter yet.
 - Unusual-expense detection: no defensible baseline yet.
 - Split transactions: not in the data model yet, so ranking rules for them are not needed.
+
+# KPI and chart correction (December 2026)
+
+Source: Baytna Insights KPI, Financial Semantics & Chart Redesign brief, 2026-12-18.
+
+## KPI contract (all in `:domain`, integer piastres)
+
+| Figure | Formula | Source |
+|---|---|---|
+| Income | Income entries in the budget month, savings accounts excluded | `CashFlowCalculator.summarize` |
+| Expenses | Expenses minus refunds, savings accounts excluded | `CashFlowCalculator.summarize` |
+| Net cash flow | Income - expenses (no transfers) | `CashFlowSummary.net` |
+| Moved into savings | Transfers from a non-savings account into a Savings-type account | `CashFlowCalculator.savingsMovements` |
+| Taken from savings | Transfers from a Savings-type account to a non-savings account | same |
+| Net savings movement | Moved in - taken out | `SavingsMovement.net` |
+| Remaining after expenses & savings | Net cash flow - net savings movement. Not a balance | `FinancialSummary.remainingAfterSavings` |
+| Expense ratio, savings transfer rate, remaining ratio | Each / income, tenths of a percent, null unless income > 0, never capped | `FinancialSummary` |
+| Top 5 expenses share | Net of linked refunds / net expenses | `AdvancedInsights.topExpensesTotal/Percent` |
+| Goal progress | Cumulative recorded goal amount / target | `GoalMonth.saved/progressTenths/remaining` |
+| Goal monthly activity | Only goal movement records dated in the month | `GoalMonth.contributed/withdrawn/movementsInMonth` |
+
+## What changed
+
+- "Available to spend" is retired from Insights; the figure is "Remaining after expenses & savings" with a note that
+  it is not an account balance. Home still uses the old label (out of scope of this change).
+- The 6-month chart shows income and expenses only. Savings transfers have their own "Savings account movements"
+  chart with gross moved-in (solid) and taken-out (outlined) bars. Both charts and the net cash-flow bars share one
+  selected month. Without a Savings-type account that chart says movements cannot be identified.
+- Selected-month details list income, expenses, net cash flow, moved in, taken out, net savings movement, remaining
+  and the three ratios.
+- The category donut is replaced by one 100% stacked bar above the ranked list.
+- Savings goals show cumulative progress (saved / target, percent, left) per goal; monthly contributions and
+  withdrawals appear only when goal records exist in the month.
+
+## Known limitations
+
+- A goal's starting balance entered as a contribution record is, by the data, a contribution on that date. Nothing
+  separates an opening balance from a real contribution.
+- A linked goal follows transfers into its account from the goal's creation date, so the same transfer shows both as
+  "Moved into savings" and as a goal contribution. They are separate figures and are never added together.
+- Savings inflow/outflow drill-down to History is not added: History has no transfer-direction filter yet.

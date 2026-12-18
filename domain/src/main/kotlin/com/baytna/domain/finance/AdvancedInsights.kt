@@ -215,6 +215,10 @@ object ObservationRules {
 
 data class AdvancedInsights(
     val period: PeriodInsights,
+    /** Income, expenses, savings movements, remaining and ratios for the selected budget month. */
+    val summary: FinancialSummary,
+    /** False when no account is a Savings-type account, so savings movements cannot be shown. */
+    val savingsTracked: Boolean,
     /** Number of expense transactions in the month (refunds not counted). */
     val expenseCount: Int,
     /** True while today falls inside the selected budget month. */
@@ -227,9 +231,16 @@ data class AdvancedInsights(
     val payerOwnership: PayerOwnershipBreakdown,
     /** Largest expenses, up to the limit asked for. */
     val largestExpenses: List<LargeExpense>,
+    /** Net total of the top [TOP_EXPENSES] expenses, and its whole-percent share of net expenses (null without expenses). */
+    val topExpensesTotal: Money = Money.ZERO,
+    val topExpensesPercent: Int? = null,
     /** Most relevant first; Home shows the first one or two. */
     val observations: List<Observation>,
-)
+) {
+    companion object {
+        const val TOP_EXPENSES = 5
+    }
+}
 
 object AdvancedInsightsCalculator {
     /**
@@ -261,8 +272,11 @@ object AdvancedInsightsCalculator {
         val expenseCount = current.count { it.type == TransactionType.EXPENSE }
         val inProgress = period.contains(nowEpochMs)
 
+        val topTotal = largest.take(AdvancedInsights.TOP_EXPENSES).sumOf { it.net.minor }
         val result = AdvancedInsights(
             period = insights,
+            summary = FinancialSummary(insights.flow, CashFlowCalculator.savingsMovements(current, savingsAccountIds)),
+            savingsTracked = savingsAccountIds.isNotEmpty(),
             expenseCount = expenseCount,
             inProgress = inProgress,
             previous = previous,
@@ -271,6 +285,8 @@ object AdvancedInsightsCalculator {
             categoryTrends = categoryTrends,
             payerOwnership = payerOwnership(current, memberIds),
             largestExpenses = largest,
+            topExpensesTotal = Money(topTotal),
+            topExpensesPercent = Percent.of(topTotal, insights.flow.expenses.minor),
             observations = emptyList(),
         )
         return result.copy(observations = observations(result))

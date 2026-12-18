@@ -138,16 +138,21 @@ class InsightsTest {
         )
         val t = InsightsCalculator.trend(ledger, YearMonth.of(2026, 12), 1, nowEpochMs = dec, savingsAccountIds = setOf("savings"))
         val n = t.months[4]
-        assertEquals(Money(20_000_00), n.toSavings)
-        assertEquals(Money(31_000_00), n.remainingIncome)
-        assertEquals(Money.ZERO, n.fromSavings)
-        assertEquals(Money(14_000_00), n.availableToSpend)
+        assertEquals(Money(20_000_00), n.savings.movedIn)
+        assertEquals(Money.ZERO, n.savings.takenOut)
+        assertEquals(Money(14_000_00), n.remainingAfterSavings)
         val d = t.months[5]
-        assertEquals(Money(7_000_00), d.fromSavings)
-        assertEquals(Money(10_000_00), d.remainingIncome)
-        assertEquals(Money(1_000_00), d.availableToSpend)
-        // Without savings accounts nothing is split.
+        // Gross movements stay separate; the net is in minus out.
+        assertEquals(Money(1_000_00), d.savings.movedIn)
+        assertEquals(Money(8_000_00), d.savings.takenOut)
+        assertEquals(Money(-7_000_00), d.movedToSavings)
+        assertEquals(Money(1_000_00), d.remainingAfterSavings)
+        assertTrue(t.savingsTracked)
+        assertTrue(t.hasSavingsMovements)
+        // Without savings accounts nothing is identified as a savings movement.
         val plain = InsightsCalculator.trend(ledger, YearMonth.of(2026, 12), 1, nowEpochMs = dec)
-        assertEquals(Money.ZERO, plain.months[4].toSavings)
+        assertTrue(plain.months[4].savings.isEmpty)
+        assertFalse(plain.savingsTracked)
+        assertFalse(plain.hasSavingsMovements)
     }
 }

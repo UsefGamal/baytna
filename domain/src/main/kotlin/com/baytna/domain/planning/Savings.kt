@@ -89,7 +89,11 @@ object LinkedGoalMath {
         }
 }
 
-/** What one goal received in a budget month, and whether that keeps it on course for its target date. */
+/**
+ * One goal in a budget month. [saved] is the cumulative amount recorded toward the goal up to the end of the month
+ * (or today, for the month in progress): it is progress, never a monthly contribution. [contributed] and [withdrawn]
+ * come only from the goal's own movement records dated inside the month.
+ */
 data class GoalMonth(
     val goalId: String,
     val contributed: Money,
@@ -97,8 +101,18 @@ data class GoalMonth(
     /** Monthly amount needed as the month began; null without a target date, or when it was already reached. */
     val needed: Money?,
     val status: GoalMonthStatus,
+    val saved: Money = Money.ZERO,
+    val target: Money = Money.ZERO,
+    /** Number of movement records dated inside the month. */
+    val movementsInMonth: Int = 0,
 ) {
     val net: Money get() = contributed - withdrawn
+
+    /** Left to reach the target, never below zero. Zero without a target. */
+    val remaining: Money get() = Money(maxOf(0L, target.minor - saved.minor))
+
+    /** Progress in tenths of a percent (867 = 86.7%), not capped. Null without a positive target. */
+    val progressTenths: Long? get() = com.baytna.domain.finance.Percent.tenths(saved.minor, target.minor)
 }
 
 enum class GoalMonthStatus { REACHED, ON_TRACK, BEHIND, NO_DEADLINE }
@@ -114,6 +128,9 @@ data class SavingsGoalInsights(
     val contributed: Money get() = Money(goals.sumOf { it.contributed.minor })
     val withdrawn: Money get() = Money(goals.sumOf { it.withdrawn.minor })
     val net: Money get() = contributed - withdrawn
+
+    /** True when any goal has a contribution or withdrawal recorded in the month. */
+    val hasMonthActivity: Boolean get() = goals.any { it.movementsInMonth > 0 }
     val behind: List<GoalMonth> get() = goals.filter { it.status == GoalMonthStatus.BEHIND }
     val onTrack: List<GoalMonth> get() = goals.filter { it.status == GoalMonthStatus.ON_TRACK }
 }
@@ -139,7 +156,8 @@ object SavingsGoalInsightsCalculator {
                 needed != null && (contributed - withdrawn) >= needed -> GoalMonthStatus.ON_TRACK
                 else -> GoalMonthStatus.BEHIND
             }
-            GoalMonth(g.id, contributed, withdrawn, needed, status) to now
+            GoalMonth(g.id, contributed, withdrawn, needed, status, saved = now.saved, target = g.target,
+                movementsInMonth = inMonth.size) to now
         }
         return SavingsGoalInsights(
             goals = rows.map { it.first },

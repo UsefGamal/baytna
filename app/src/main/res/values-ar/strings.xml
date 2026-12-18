@@ -40,10 +40,6 @@
     <string name="expenses">المصروفات</string>
     <string name="expenses_net_of_refunds">المصروفات بعد خصم استردادات %1$s.</string>
     <string name="net_cash_flow">صافي التدفق</string>
-    <string name="saving">الادخار</string>
-    <string name="left_over">المتبقي</string>
-    <string name="trend_shares">صرفت %1$d%% من الدخل وادخرت %2$d%%.</string>
-    <string name="trend_spent_share">صرفت %1$d%% من الدخل.</string>
     <string name="moved_to_savings">حُوِّل إلى الادخار</string>
     <string name="available_to_spend">المتاح للإنفاق</string>
     <string name="transfers_excluded">التحويلات بين الحسابات لا تُحسب دخلاً ولا مصروفاً.</string>
@@ -56,7 +52,6 @@
     <string name="spending_by_category">الإنفاق حسب الفئة</string>
     <string name="no_spending_yet">لا يوجد إنفاق بعد.</string>
     <string name="uncategorized">بدون فئة</string>
-    <string name="category_others">أخرى</string>
     <string name="recent_transactions">أحدث المعاملات</string>
     <string name="see_all">عرض الكل</string>
     <string name="no_transactions_month">لا توجد معاملات هذا الشهر. اضغط + للإضافة.</string>
@@ -133,7 +128,6 @@
     <string name="income_vs_expenses">الدخل مقابل المصروفات</string>
     <string name="net_rate">معدل صافي التدفق: %1$s%% من الدخل</string>
     <string name="net_rate_undefined">معدل صافي التدفق يحتاج دخلاً هذا الشهر.</string>
-    <string name="six_month_trend">آخر 6 شهور</string>
     <string name="by_payer">الإنفاق حسب من دفع</string>
     <string name="shared_vs_personal">مشترك مقابل شخصي</string>
     <string name="this_phone_belongs_to">هذا الهاتف خاص بـ</string>
@@ -463,12 +457,10 @@
     <string name="net_rate_retained">صافي التدفق · %1$s من الدخل متبقي</string>
     <string name="vs_previous_income">الدخل مقارنة بالفترة السابقة</string>
     <string name="vs_previous_expenses">المصروفات مقارنة بالفترة السابقة</string>
-    <string name="trend_subtitle">الدخل والمصروفات والادخار كل شهر جنبًا إلى جنب. الادخار هو ما حُوِّل إلى الادخار ناقص ما سُحب منه. اضغط على شهر لتعرف أرقامه.</string>
     <string name="trend_empty">لا يوجد سجل بعد. تظهر الشهور هنا بعد تسجيل دخل أو مصروفات.</string>
     <string name="trend_no_data">لا توجد بيانات لهذا الشهر</string>
     <string name="trend_zero">لا يوجد دخل أو مصروفات هذا الشهر</string>
     <string name="taken_from_savings">سُحب من الادخار</string>
-    <string name="trend_covered_by_savings">المصروفات أعلى من الدخل هذا الشهر، فغُطي جزء منها من الادخار.</string>
     <string name="show_all_count">عرض الكل (%1$d)</string>
     <string name="show_fewer">عرض أقل</string>
     <string name="payer_caption">مصروفات البيت التي دفعها كل فرد · الإجمالي %1$s</string>
@@ -551,9 +543,6 @@
     <string name="goal_linked_hint">التحويلات إلى حساب الادخار هذا منذ إنشاء الهدف تُحسب له، ولا تُعد مصروفات أبدًا.</string>
     <string name="err_goal_account">اختر حساب ادخار نشطًا غير مرتبط بهدف آخر.</string>
     <string name="err_goal_follows_account">هذا الهدف مرتبط بحساب ادخار. سجّل تحويلًا إلى ذلك الحساب بدلًا من ذلك.</string>
-    <string name="goals_put_aside_month">المُدّخر للأهداف هذا الشهر</string>
-    <string name="goals_taken_out_month">المسحوب من الأهداف هذا الشهر</string>
-    <string name="goals_total_saved">المُدّخر في الأهداف</string>
     <string name="goals_on_track_count">%1$d من %2$d أهداف لها موعد حصلت على ما تحتاجه هذا الشهر</string>
     <string name="goal_on_track">على المسار هذا الشهر</string>
     <string name="goal_behind_needed">متأخر: يحتاج %1$s هذا الشهر</string>
@@ -825,7 +814,6 @@
     <string name="insights_jump_overview">نظرة عامة</string>
     <string name="insights_jump_budget">الميزانية</string>
     <string name="financial_overview">الملخص المالي</string>
-    <string name="cash_flow_rate">نسبة صافي التدفق</string>
     <string name="change_new_activity">جديد: لا %1$s في الفترة السابقة</string>
     <string name="change_no_previous_activity">لا نشاط سابق</string>
     <string name="what_stands_out">ما يلفت الانتباه</string>
@@ -837,4 +825,32 @@
     <string name="palette_fresh">هادئ ومنعش</string>
     <string name="income_lower">دخل</string>
     <string name="expenses_lower">مصروفات</string>
+    <string name="where_money_went">أين ذهب المال</string>
+    <string name="moved_into_savings">حُوِّل إلى الادخار</string>
+    <string name="net_savings_movement">صافي حركة الادخار</string>
+    <string name="remaining_after_savings">المتبقي بعد المصروفات والادخار</string>
+    <string name="remaining_explainer">ما تبقى من الدخل بعد المصروفات المسجلة وصافي التحويلات إلى الادخار. ليس رصيد حساب.</string>
+    <string name="net_cash_flow_def">الدخل ناقص المصروفات. لا تدخل فيه التحويلات إلى الادخار.</string>
+    <string name="expense_ratio">نسبة المصروفات</string>
+    <string name="savings_transfer_rate">نسبة التحويل للادخار</string>
+    <string name="remaining_ratio">نسبة المتبقي</string>
+    <string name="ratios_need_income">تظهر النسب عندما يكون للشهر دخل.</string>
+    <string name="ratio_defs">نسبة المصروفات = المصروفات ÷ الدخل. نسبة التحويل للادخار = صافي حركة الادخار ÷ الدخل.</string>
+    <string name="ratio_defs_expense">نسبة المصروفات = المصروفات ÷ الدخل.</string>
+    <string name="income_vs_expenses_trend">الدخل مقابل المصروفات · 6 شهور</string>
+    <string name="trend_subtitle_ie">الدخل والمصروفات لكل شهر ميزانية على مقياس واحد. اضغط على شهر لتعرف أرقامه.</string>
+    <string name="savings_movements">حركة حسابات الادخار</string>
+    <string name="savings_movements_helper">تحويلات بين الحسابات، ليست دخلاً ولا مصروفات.</string>
+    <string name="savings_untracked">لا يوجد حساب من نوع ادخار، لذلك لا يمكن تمييز التحويلات إلى الادخار ومنه. اجعل نوع الحساب ادخارًا لتظهر هنا.</string>
+    <string name="savings_none_6m">لا توجد تحويلات إلى حسابات الادخار أو منها في هذه الشهور الستة.</string>
+    <string name="savings_month_desc">%1$s: حُوِّل إلى الادخار %2$s، سُحب من الادخار %3$s</string>
+    <string name="savings_not_expenses_note">التحويلات إلى الادخار حركة بين الحسابات وليست مصروفات.</string>
+    <string name="category_total">المصروف %1$s</string>
+    <string name="top_expenses_share">أكبر %1$d مصروفات: %2$s · %3$s من إجمالي المصروفات</string>
+    <string name="goal_progress_line">اكتمل %1$s · متبقٍ %2$s</string>
+    <string name="goals_month_contributions">المساهمات في شهر الميزانية</string>
+    <string name="goals_month_withdrawals">المسحوبات في شهر الميزانية</string>
+    <string name="goals_month_net">صافي المساهمات في الأهداف هذا الشهر</string>
+    <string name="goals_no_month_activity">لا توجد مساهمات أو مسحوبات مسجلة للأهداف في شهر الميزانية هذا.</string>
+    <string name="goal_month_activity">هذا الشهر: أُضيف %1$s، وسُحب %2$s</string>
 </resources>

@@ -52,21 +52,28 @@ object CashFlowCalculator {
     }
 
     /**
-     * Net money moved from spending accounts into savings accounts (transfers in minus transfers out).
-     * It is not an expense, but it is no longer available to spend.
+     * Gross transfers into and out of savings accounts. A transfer from a non-savings account into a savings account
+     * is moved in; a transfer from a savings account to a non-savings account is taken out; a transfer between two
+     * savings accounts, or between two ordinary accounts, is neither. Never income or expense. Empty without savings
+     * accounts.
      */
-    fun movedToSavings(entries: Iterable<LedgerEntry>, savingsAccountIds: Set<String>): Money {
-        if (savingsAccountIds.isEmpty()) return Money(0)
-        var moved = 0L
+    fun savingsMovements(entries: Iterable<LedgerEntry>, savingsAccountIds: Set<String>): SavingsMovement {
+        if (savingsAccountIds.isEmpty()) return SavingsMovement.NONE
+        var movedIn = 0L
+        var takenOut = 0L
         for (e in entries) {
             if (e.deleted || e.type != TransactionType.TRANSFER) continue
             val fromSavings = e.accountId in savingsAccountIds
             val toSavings = e.destinationAccountId in savingsAccountIds
-            if (toSavings && !fromSavings) moved += e.amount.minor
-            if (fromSavings && !toSavings) moved -= e.amount.minor
+            if (toSavings && !fromSavings) movedIn += e.amount.minor
+            if (fromSavings && !toSavings) takenOut += e.amount.minor
         }
-        return Money(moved)
+        return SavingsMovement(Money(movedIn), Money(takenOut))
     }
+
+    /** Net savings movement: moved in minus taken out. Negative when more came out of savings than went in. */
+    fun movedToSavings(entries: Iterable<LedgerEntry>, savingsAccountIds: Set<String>): Money =
+        savingsMovements(entries, savingsAccountIds).net
 
     /** Net spending (expenses minus refunds) per category id. Null key = uncategorized. */
     fun spendingByCategory(entries: Iterable<LedgerEntry>): Map<String?, Money> {
@@ -120,3 +127,17 @@ object CashFlowCalculator {
 }
 
 data class SharedPersonalSplit(val shared: Money, val personalByOwner: Map<String, Money>)
+
+/**
+ * Gross movements between savings accounts and the other accounts in a period. These are transfers: they are never
+ * income or expenses, and a transfer in a month is not assumed to be funded by that month's income.
+ */
+data class SavingsMovement(val movedIn: Money, val takenOut: Money) {
+    /** Net savings movement: [movedIn] minus [takenOut]. */
+    val net: Money get() = movedIn - takenOut
+    val isEmpty: Boolean get() = movedIn.minor == 0L && takenOut.minor == 0L
+
+    companion object {
+        val NONE = SavingsMovement(Money.ZERO, Money.ZERO)
+    }
+}

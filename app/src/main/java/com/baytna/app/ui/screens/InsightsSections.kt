@@ -65,6 +65,7 @@ import com.baytna.domain.planning.GoalMonthStatus
 import com.baytna.domain.planning.SavingsGoalInsights
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.model.Ownership
+import com.baytna.domain.money.Money
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -236,6 +237,8 @@ internal fun AllocationCard(report: BudgetReport, onOpenBudget: () -> Unit) {
 @Composable
 internal fun LargestExpensesCard(
     largest: List<LargeExpense>,
+    topTotal: Money,
+    topPercent: Int?,
     snapshot: HouseholdSnapshot,
     onOpen: (String) -> Unit,
 ) {
@@ -244,6 +247,11 @@ internal fun LargestExpensesCard(
         if (largest.isEmpty()) {
             Text(stringResource(R.string.largest_expenses_empty))
             return@SectionCard
+        }
+        // Concentration of the top five, on the same net-of-refunds basis as total expenses.
+        if (topPercent != null) {
+            Text(stringResource(R.string.top_expenses_share, minOf(largest.size, LARGEST_PREVIEW), money(topTotal),
+                percentText(topPercent, locale)), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         }
         // Top five up front; "Show all" lists every expense the domain ranked (up to ten), largest first.
         var showAll by rememberSaveable { mutableStateOf(false) }
@@ -363,7 +371,11 @@ private fun LinkRow(label: String, value: String, color: androidx.compose.ui.gra
     }
 }
 
-/** What went toward savings goals this budget month, and which goals are keeping pace. Never part of cash flow. */
+/**
+ * Savings goals: each goal's cumulative progress toward its target, and separately what its own contribution and
+ * withdrawal records add up to in this budget month. A goal balance is never a monthly contribution, and goal
+ * figures are never part of cash flow or savings-account movements.
+ */
 @Composable
 internal fun SavingsGoalsCard(
     insights: SavingsGoalInsights,
@@ -371,13 +383,15 @@ internal fun SavingsGoalsCard(
     onGoal: (String) -> Unit,
 ) {
     val finance = LocalFinanceColors.current
+    val locale = currentLocale()
     SectionCard(title = stringResource(R.string.savings_goals), icon = Icons.Filled.Savings) {
-        StatLine(stringResource(R.string.goals_put_aside_month), money(insights.contributed), finance.income, bold = true)
-        if (insights.withdrawn.isPositive) {
-            StatLine(stringResource(R.string.goals_taken_out_month), money(insights.withdrawn), finance.expense)
+        if (insights.hasMonthActivity) {
+            StatLine(stringResource(R.string.goals_month_contributions), money(insights.contributed), MaterialTheme.colorScheme.onSurface)
+            StatLine(stringResource(R.string.goals_month_withdrawals), money(insights.withdrawn), MaterialTheme.colorScheme.onSurface)
+            StatLine(stringResource(R.string.goals_month_net), money(insights.net, signed = true), MaterialTheme.colorScheme.onSurface, bold = true)
+        } else {
+            Caption(stringResource(R.string.goals_no_month_activity))
         }
-        StatLine(stringResource(R.string.goals_total_saved), stringResource(R.string.saved_of_target,
-            money(insights.totalSaved), money(insights.totalTarget)), MaterialTheme.colorScheme.onSurface)
         if (insights.goals.any { it.status != GoalMonthStatus.NO_DEADLINE && it.status != GoalMonthStatus.REACHED }) {
             Caption(stringResource(R.string.goals_on_track_count, insights.onTrack.size, insights.onTrack.size + insights.behind.size))
         }
@@ -387,22 +401,40 @@ internal fun SavingsGoalsCard(
                 GoalMonthStatus.REACHED -> stringResource(R.string.goal_reached) to finance.income
                 GoalMonthStatus.ON_TRACK -> stringResource(R.string.goal_on_track) to finance.income
                 GoalMonthStatus.BEHIND -> (g.needed?.let { stringResource(R.string.goal_behind_needed, money(it)) }
-                    ?: stringResource(R.string.goal_past_date)) to finance.expense
+                    ?: stringResource(R.string.goal_past_date)) to finance.warning
                 GoalMonthStatus.NO_DEADLINE -> stringResource(R.string.goal_no_date) to MaterialTheme.colorScheme.onSurfaceVariant
             }
+            val progress = g.progressTenths
             Row(
                 Modifier.fillMaxWidth().clickable(role = Role.Button) { onGoal(g.goalId) }.padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(names[g.goalId] ?: "", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Cumulative progress, not this month's activity.
+                    Text(
+                        if (g.target.isPositive) stringResource(R.string.saved_of_target, money(g.saved), money(g.target)) else money(g.saved),
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                    )
+                    if (progress != null) {
+                        Bar((progress / 1000f).coerceIn(0f, 1f), finance.transfer, Modifier.padding(vertical = 4.dp))
+                        Text(stringResource(R.string.goal_progress_line, tenthsPercentText(progress, locale), money(g.remaining)),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (g.movementsInMonth > 0) {
+                        Text(stringResource(R.string.goal_month_activity, money(g.contributed), money(g.withdrawn)),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text(statusText, style = MaterialTheme.typography.bodySmall, color = color)
                 }
-                Text(money(g.net, signed = true), fontWeight = FontWeight.SemiBold,
-                    color = if (g.net.isNegative) finance.expense else MaterialTheme.colorScheme.onSurface)
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Caption(stringResource(R.string.goals_not_expenses_note))
     }
 }
+
+internal fun tenthsPercentText(tenths: Long, locale: Locale): String = java.text.NumberFormat.getPercentInstance(locale).apply {
+    minimumFractionDigits = 1
+    maximumFractionDigits = 1
+}.format(tenths / 1000.0)

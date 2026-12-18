@@ -47,6 +47,16 @@ object Percent {
         return floors
     }
 
+    /**
+     * [part] / [total] in tenths of a percent (867 = 86.7%), rounded half-up away from zero, never capped: a ratio
+     * can be negative or above 100%. Null when [total] is not positive.
+     */
+    fun tenths(part: Long, total: Long): Long? {
+        if (total <= 0) return null
+        return BigDecimal.valueOf(part).multiply(BigDecimal(1000))
+            .divide(BigDecimal.valueOf(total), 0, RoundingMode.HALF_UP).toLong()
+    }
+
     /** Change from [previous] to [current] in whole percent. Null when there is no positive previous value to compare with. */
     fun change(current: Long, previous: Long): Int? {
         if (previous <= 0) return null
@@ -57,10 +67,28 @@ object Percent {
 
 /** (income - expenses) / income in tenths of a percent (954 = 95.4%), rounded half-up. Null without income. */
 val CashFlowSummary.netCashFlowRateTenths: Long?
-    get() = if (income.minor > 0) {
-        BigDecimal.valueOf(net.minor).multiply(BigDecimal(1000))
-            .divide(BigDecimal.valueOf(income.minor), 0, RoundingMode.HALF_UP).toLong()
-    } else null
+    get() = Percent.tenths(net.minor, income.minor)
+
+/**
+ * The financial summary of one budget period, used by the Insights overview and each trend month.
+ *
+ * - Net cash flow = income - expenses (refunds net expenses; transfers excluded).
+ * - Net savings movement = moved into savings - taken from savings.
+ * - Remaining after expenses & savings = net cash flow - net savings movement. A reconciliation of recorded flows,
+ *   not an account balance and not money guaranteed to be available.
+ * - Ratios are in tenths of a percent of income and are null unless income is positive. They are never capped.
+ */
+data class FinancialSummary(val flow: CashFlowSummary, val savings: SavingsMovement) {
+    val income: Money get() = flow.income
+    val expenses: Money get() = flow.expenses
+    val netCashFlow: Money get() = flow.net
+    val netSavingsMovement: Money get() = savings.net
+    val remainingAfterSavings: Money get() = flow.net - savings.net
+
+    val expenseRatioTenths: Long? get() = Percent.tenths(expenses.minor, income.minor)
+    val savingsTransferRateTenths: Long? get() = Percent.tenths(savings.net.minor, income.minor)
+    val remainingRatioTenths: Long? get() = Percent.tenths(remainingAfterSavings.minor, income.minor)
+}
 
 data class CategoryShare(val categoryId: String?, val amount: Money, val percent: Int, val count: Int)
 
@@ -104,7 +132,8 @@ data class PeriodInsights(
 
 /**
  * One month of the trend chart. [hasData] is false for months before the household's first transaction or after
- * today, which are missing rather than empty. A month with data but no income or expenses is a zero-activity month.
+ * today, which are missing rather than empty. A month with data but no income, expenses or savings movement is a
+ * zero-activity month.
  */
 data class TrendMonth(
     val month: YearMonth,
@@ -112,20 +141,16 @@ data class TrendMonth(
     val hasData: Boolean,
     /** True for the budget month that contains today: its figures are still partial. */
     val inProgress: Boolean = false,
-    /** Net money moved into savings accounts this month (negative when more was pulled back out of savings). */
-    val movedToSavings: Money = Money(0),
+    /** Gross transfers into and out of savings accounts this month. */
+    val savings: SavingsMovement = SavingsMovement.NONE,
 ) {
-    /** Part of the month's net savings transfer that went into savings; zero when savings were drawn down. */
-    val toSavings: Money get() = Money(movedToSavings.minor.coerceAtLeast(0))
+    val summary: FinancialSummary get() = FinancialSummary(flow, savings)
 
-    /** Money pulled back from savings to the spending accounts, net of what went in. */
-    val fromSavings: Money get() = Money((-movedToSavings.minor).coerceAtLeast(0))
+    /** Net savings movement (negative when more was taken out of savings than moved in). */
+    val movedToSavings: Money get() = savings.net
 
-    /** Income left after the month's transfer to savings, never below zero. */
-    val remainingIncome: Money get() = Money((flow.income.minor - toSavings.minor).coerceAtLeast(0))
-
-    /** Net cash flow after savings transfers: income minus expenses minus what went to savings, plus what came back. */
-    val availableToSpend: Money get() = flow.net - movedToSavings
+    /** Net cash flow after net savings movement. See [FinancialSummary.remainingAfterSavings]. */
+    val remainingAfterSavings: Money get() = summary.remainingAfterSavings
 
     val isZeroActivity: Boolean get() = hasData && flow.income.minor == 0L && flow.expenses.minor == 0L
 
@@ -138,11 +163,18 @@ data class TrendMonth(
  * ended). The month in progress is shown on the chart but never averaged, because a half-finished month would pull
  * every average down. Missing months (before the first transaction) are never counted; zero-activity months are.
  */
-data class Trend(val months: List<TrendMonth>) {
+data class Trend(
+    val months: List<TrendMonth>,
+    /** False when the household has no Savings-type account, so savings movements cannot be identified. */
+    val savingsTracked: Boolean = false,
+) {
     private val complete get() = months.filter { it.isComplete }
 
     /** False when no month in the window has any income or expenses, so the chart has nothing to show. */
     val hasHistory: Boolean get() = months.any { it.hasData && !it.isZeroActivity }
+
+    /** True when any month with data moved money into or out of savings. */
+    val hasSavingsMovements: Boolean get() = savingsTracked && months.any { it.hasData && !it.savings.isEmpty }
 
     /** Number of complete months the averages are based on. */
     val completeMonths: Int get() = complete.size
@@ -242,9 +274,9 @@ object InsightsCalculator {
             val inMonth = live.filter { p.contains(it.occurredAtEpochMs) }
             TrendMonth(
                 m, CashFlowCalculator.summarize(inMonth), hasData, p.contains(nowEpochMs),
-                CashFlowCalculator.movedToSavings(inMonth, savingsAccountIds),
+                CashFlowCalculator.savingsMovements(inMonth, savingsAccountIds),
             )
         }
-        return Trend(months)
+        return Trend(months, savingsTracked = savingsAccountIds.isNotEmpty())
     }
 }

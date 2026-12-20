@@ -37,7 +37,7 @@ import java.time.format.TextStyle
  * pace?" while there is still a whole week ahead to act on it.
  */
 @Composable
-fun WeekCheckInCard(summary: WeekSummary) {
+fun WeekCheckInCard(summary: WeekSummary, partial: Boolean = false) {
     val locale = currentLocale()
     val onCard = MaterialTheme.colorScheme.onPrimary
     val soft = onCard.copy(alpha = 0.82f)
@@ -47,10 +47,11 @@ fun WeekCheckInCard(summary: WeekSummary) {
         Text(stringResource(R.string.week_check_in_range, range), style = MaterialTheme.typography.labelLarge, color = soft)
         Spacer(Modifier.height(4.dp))
         if (!summary.hasEntries) {
-            Text(stringResource(R.string.week_no_entries), style = MaterialTheme.typography.titleMedium, color = onCard)
+            Text(stringResource(if (partial) R.string.week_no_entries_yet else R.string.week_no_entries), style = MaterialTheme.typography.titleMedium, color = onCard)
             return@SectionCard
         }
-        val diff = summary.underUsual
+        // A week still in progress is not compared yet: half a week is always "under" a usual one.
+        val diff = if (partial) null else summary.underUsual
         val headline = when {
             diff == null -> stringResource(R.string.week_spent, money(summary.spent))
             diff.minor >= 0 -> stringResource(R.string.week_under_usual, money(diff))

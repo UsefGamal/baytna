@@ -14,7 +14,7 @@ if (hasFirebaseConfig) apply(plugin = "com.google.gms.google-services")
 
 android {
     namespace = "com.baytna.app"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.baytna.app"

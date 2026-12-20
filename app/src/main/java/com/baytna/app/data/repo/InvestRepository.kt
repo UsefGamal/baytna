@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.baytna.app.data.db.AssetPriceEntity
 import com.baytna.app.data.db.BaytnaDatabase
 import com.baytna.app.data.db.HoldingEntity
+import com.baytna.app.data.db.PortfolioHistoryEntity
 import com.baytna.app.data.db.RecurringRuleEntity
 import com.baytna.app.data.db.SyncOutboxEntity
 import com.baytna.app.data.sync.Records
@@ -18,6 +19,7 @@ import com.baytna.domain.invest.StockPricing
 import com.baytna.domain.invest.CertificateTerms
 import com.baytna.domain.invest.HoldingInput
 import com.baytna.domain.invest.HoldingKind
+import com.baytna.domain.invest.PortfolioPoint
 import com.baytna.domain.invest.PayoutFrequency
 import com.baytna.domain.invest.RateType
 import com.baytna.domain.model.AccountType
@@ -28,6 +30,7 @@ import com.baytna.domain.money.CurrencyCode
 import com.baytna.domain.money.Money
 import com.baytna.domain.planning.Frequency
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 /** The certificate part of a [HoldingDraft]. */
@@ -108,6 +111,26 @@ class InvestRepository(private val db: BaytnaDatabase, private val repo: BaytnaR
     private val members = db.memberDao()
 
     fun observeHoldings(householdId: String): Flow<List<HoldingEntity>> = dao.observeHoldings(householdId)
+
+    fun observePortfolioHistory(householdId: String): Flow<List<PortfolioPoint>> =
+        dao.observePortfolioHistory(householdId).map { rows ->
+            rows.map { PortfolioPoint(LocalDate.parse(it.day), Money(it.valueMinor), Money(it.costMinor)) }
+        }
+
+    /**
+     * Stores today's portfolio value and cost on this phone (the last reading of the day wins). Runs whenever data or
+     * prices change, so a day the app or the price worker ran has a point. A household with no holdings ever is skipped;
+     * after everything is sold, zero is still recorded so the money taken out shows.
+     */
+    suspend fun recordToday(snapshot: HouseholdSnapshot, today: LocalDate) {
+        val householdId = snapshot.household.id
+        val active = dao.activeHoldings(householdId).filter { it.kindOrNull() != null }
+        if (active.isEmpty() && !dao.hasPortfolioHistory(householdId)) return
+        val summary = com.baytna.domain.invest.Portfolio.summarize(
+            active.mapNotNull { it.toInput(stockPrices(snapshot.autoPriceRows)) }, snapshot.rates,
+        )
+        dao.upsertPortfolioDay(PortfolioHistoryEntity(householdId, today.toString(), summary.total.minor, summary.costOfValued.minor))
+    }
 
     suspend fun save(householdId: String, d: HoldingDraft): String = db.withTransaction {
         val existing = d.id?.let { dao.get(it) }

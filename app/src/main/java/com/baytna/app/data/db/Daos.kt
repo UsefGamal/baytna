@@ -431,4 +431,12 @@ interface InvestDao {
 
     @Insert suspend fun insert(row: HoldingEntity)
     @Update suspend fun update(row: HoldingEntity)
+
+    @Upsert suspend fun upsertPortfolioDay(row: PortfolioHistoryEntity)
+
+    @Query("SELECT * FROM portfolio_history WHERE householdId = :householdId ORDER BY day")
+    fun observePortfolioHistory(householdId: String): Flow<List<PortfolioHistoryEntity>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM portfolio_history WHERE householdId = :householdId)")
+    suspend fun hasPortfolioHistory(householdId: String): Boolean
 }

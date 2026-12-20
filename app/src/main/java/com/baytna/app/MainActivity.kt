@@ -84,6 +84,12 @@ class MainActivity : AppCompatActivity() {
         when (intent?.action) {
             ACTION_REVIEW_CAPTURED -> reviewCaptured = true
             Intent.ACTION_SEND -> {
+                if (intent.type?.startsWith("image/") == true) {
+                    // A portfolio screenshot: the import screen reads it on the phone and keeps nothing.
+                    val uri = sharedImage(intent)
+                    if (uri != null) com.baytna.app.capture.ScreenshotImport.pending.value = uri
+                    return
+                }
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() } ?: return
                 val container = (application as BaytnaApp).container
                 lifecycleScope.launch {
@@ -115,6 +121,11 @@ class MainActivity : AppCompatActivity() {
         outState.putBoolean(KEY_LOCKED, locked)
         outState.putLong(KEY_BACKGROUND_AT, if (backgroundAt == 0L) SystemClock.elapsedRealtime() else backgroundAt)
     }
+
+    @Suppress("DEPRECATION")
+    private fun sharedImage(intent: Intent): android.net.Uri? =
+        if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java)
+        else intent.getParcelableExtra(Intent.EXTRA_STREAM)
 
     private fun quickAddType(intent: Intent?): String? =
         if (intent?.action == ACTION_QUICK_ADD) intent.getStringExtra(EXTRA_TYPE) ?: "EXPENSE" else null

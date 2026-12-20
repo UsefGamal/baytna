@@ -114,6 +114,7 @@ internal object Payloads {
         "startDate" to h.startDate, "termMonths" to h.termMonths, "payoutFrequency" to h.payoutFrequency,
         "payoutAccountId" to h.payoutAccountId, "recurringRuleId" to h.recurringRuleId, "closedAt" to h.closedAt,
         "createdAt" to h.createdAt, "updatedAt" to h.updatedAt, "version" to h.version, "deletedAt" to h.deletedAt,
+        "symbol" to h.symbol,
     )
 
     fun of(d: DebtEntity) = obj(

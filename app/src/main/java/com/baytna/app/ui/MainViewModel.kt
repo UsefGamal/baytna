@@ -200,6 +200,12 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         }
     }
 
+    /** After a stock gets a ticker: fetches what is missing (its price) now rather than at the next daily run. */
+    fun fetchStockPricesSoon() = viewModelScope.launch {
+        if (!container.settings.settings.first().autoPrices) return@launch
+        runCatching { container.prices.refresh(force = false) }
+    }
+
     fun acceptHeldPrice(currency: String) = viewModelScope.launch { runCatching { container.prices.acceptHeld(currency) }.onFailure { errorChannel.trySend(it) } }
     fun dismissHeldPrice(currency: String) = viewModelScope.launch { runCatching { container.prices.dismissHeld(currency) }.onFailure { errorChannel.trySend(it) } }
 

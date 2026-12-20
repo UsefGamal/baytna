@@ -145,4 +145,34 @@ class PriceRepositoryTest {
         assertEquals(6_397_44L, viaUsd["GOLD24"])
         assertEquals(emptyMap<String, Long>(), PriceFeeds.xausSpot("""{"xau":{"price":4180.0,"currency":"USD","unit":"troy_oz"}}""", null))
     }
+
+    @Test fun fetchesSharePricesOnlyForHeldTickers() = runTest {
+        household()
+        quotes = mapOf(q("USD", 47_60), q("EUR", 51_20), q("SAR", 12_69), q("GOLD24", 6_373_71, "goldprice.dev"),
+            q("GOLD21", 5_577_00, "goldprice.dev"), q("GOLD18", 4_780_28, "goldprice.dev"))
+        var asked = emptyList<String>()
+        var held = listOf<String>()
+        val withStocks = PriceRepository(
+            db, repo,
+            stocks = com.baytna.app.data.prices.StockFetcher { symbols ->
+                asked = symbols
+                FetchResult(symbols.associate { s -> "EGX:$s".let { it to Quote(it, 82_500_000, "Yahoo Finance") } }, emptyList())
+            },
+            tickers = { held },
+        ) { fetches++; FetchResult(quotes, emptyList()) }
+
+        withStocks.refresh(force = false)
+        assertEquals(emptyList<String>(), asked) // no stocks, no share requests
+        assertEquals(1, fetches)
+
+        // A new ticker is fetched straight away, without fetching the fresh currency prices again.
+        held = listOf("COMI")
+        assertEquals(RefreshOutcome.UPDATED, withStocks.refresh(force = false).outcome)
+        assertEquals(listOf("COMI", "^CASE30"), asked)
+        assertEquals(1, fetches)
+        assertEquals(82_500_000L, db.currencyDao().getAssetPrice("EGX:COMI")!!.rateMinor)
+        // Share prices never appear among exchange rates.
+        assertNull(repo.observeSnapshot().first()!!.prices.firstOrNull { it.currency.startsWith("EGX:") })
+        assertEquals(RefreshOutcome.FRESH, withStocks.refresh(force = false).outcome)
+    }
 }

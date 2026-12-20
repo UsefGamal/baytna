@@ -64,7 +64,10 @@ object Capture {
         app.container.appScope.launch {
             try {
                 val id = runCatching { app.container.capture.capture(text, channel, sender, packageName, receivedAt) }.getOrNull()
-                if (id != null) app.container.capture.get(id)?.let { notifyNew(context, Money(it.amountMinor), it.counterparty) }
+                if (id != null) app.container.capture.get(id)?.let { d ->
+                    if (d.kind == com.baytna.app.data.repo.DraftKind.BROKER_FILL.name) notifyNew(context, null, d.symbol ?: "Thndr")
+                    else notifyNew(context, Money(d.amountMinor), d.counterparty)
+                }
             } finally {
                 done()
             }
@@ -98,7 +101,7 @@ object Capture {
     }
 
     @SuppressLint("MissingPermission") // checked just below
-    private fun notifyNew(context: Context, amount: Money, counterparty: String?) {
+    private fun notifyNew(context: Context, amount: Money?, counterparty: String?) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         if (Build.VERSION.SDK_INT >= 26) {
@@ -113,8 +116,11 @@ object Capture {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val locale = context.resources.configuration.locales[0]
-        val money = Fmt.money(context, amount, locale)
-        val text = if (counterparty.isNullOrBlank()) money else context.getString(R.string.capture_notification_at, money, counterparty)
+        val text = when {
+            amount == null -> context.getString(R.string.capture_notification_fill, counterparty.orEmpty())
+            counterparty.isNullOrBlank() -> Fmt.money(context, amount, locale)
+            else -> context.getString(R.string.capture_notification_at, Fmt.money(context, amount, locale), counterparty)
+        }
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(R.string.capture_notification_title))
@@ -164,7 +170,8 @@ class CaptureListener : NotificationListenerService() {
             ?.toString() ?: return
         val messagingApp = MESSAGING_HINTS.any { pkg.contains(it) }
         val sender = if (messagingApp) title else null
-        if (!messagingApp && com.baytna.domain.capture.AlertParser.sourceFor(null, pkg) == null) return
+        val broker = com.baytna.domain.capture.InvestAlerts.isBroker(pkg, "")
+        if (!messagingApp && !broker && com.baytna.domain.capture.AlertParser.sourceFor(null, pkg) == null) return
         Capture.captureAsync(this, text, CaptureChannel.NOTIFICATION, sender, if (messagingApp) null else pkg, sbn.postTime)
     }
 

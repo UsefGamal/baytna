@@ -56,6 +56,11 @@ import com.baytna.app.data.db.DebtPaymentEntity
 import com.baytna.app.data.db.GameyaEntity
 import com.baytna.app.data.repo.CaptureChannel
 import com.baytna.app.data.repo.CaptureRepository
+import com.baytna.app.data.repo.DraftKind
+import com.baytna.app.data.repo.kindOrNull
+import com.baytna.app.data.db.HoldingEntity
+import com.baytna.app.data.db.RecurringRuleEntity
+import com.baytna.domain.invest.FillSide
 import com.baytna.app.data.repo.noonCairo
 import com.baytna.app.data.repo.plan
 import com.baytna.app.ui.AppState
@@ -88,6 +93,8 @@ import kotlin.math.abs
 @Composable
 fun CapturedScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val extras by vm.extras.collectAsStateWithLifecycle()
+    val holdings by vm.holdings.collectAsStateWithLifecycle()
+    val planning by vm.planning.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     // Permissions and notification access change in system settings: read them again whenever the screen returns.
@@ -148,7 +155,12 @@ fun CapturedScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             }
             if (extras.drafts.isEmpty()) item { EmptyState(stringResource(R.string.capture_empty)) }
             items(extras.drafts, key = { it.id }) { d ->
-                DraftCard(d, state, onReview = { nav.navigate(Routes.editTransaction(draft = d.id)) }, onDismiss = { dismissing = d })
+                val review = { nav.navigate(Routes.editTransaction(draft = d.id)) }
+                when (DraftKind.of(d.kind)) {
+                    DraftKind.CERTIFICATE_PAYOUT -> PayoutDraftCard(vm, d, state, holdings, planning.rules, onReview = review, onDismiss = { dismissing = d })
+                    DraftKind.BROKER_FILL -> FillDraftCard(vm, d, state, holdings, onDismiss = { dismissing = d })
+                    DraftKind.TRANSACTION -> DraftCard(d, state, onReview = review, onDismiss = { dismissing = d })
+                }
             }
         }
     }
@@ -209,6 +221,110 @@ private fun DraftCard(d: CaptureDraftEntity, state: AppState.Ready, onReview: ()
         if (maybeDuplicate) Muted(stringResource(R.string.capture_maybe_duplicate))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onReview, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.capture_review)) }
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.capture_dismiss)) }
+        }
+    }
+}
+
+/**
+ * Certificate interest from a bank alert. When it matches a certificate whose payout is due, confirming posts that
+ * payout (the same entry Upcoming would post), so it is never counted twice. Otherwise it is reviewed as income.
+ */
+@Composable
+private fun PayoutDraftCard(
+    vm: MainViewModel,
+    d: CaptureDraftEntity,
+    state: AppState.Ready,
+    holdings: List<HoldingEntity>,
+    rules: List<RecurringRuleEntity>,
+    onReview: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val locale = currentLocale()
+    val finance = LocalFinanceColors.current
+    val cert = holdings.firstOrNull { it.id == d.holdingId && it.closedAt == null }
+    val rule = cert?.recurringRuleId?.let { id -> rules.firstOrNull { it.id == id && it.isActive && it.deletedAt == null } }
+    // The payout this alert is for: due within about a payout period of the alert.
+    val due = rule?.let { LocalDate.parse(it.nextDueDate) }
+    val received = java.time.Instant.ofEpochMilli(d.receivedAt).atZone(com.baytna.domain.time.CAIRO).toLocalDate()
+    val dueMatches = due != null && !due.isAfter(received.plusDays(10))
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.capture_payout_title), style = MaterialTheme.typography.titleMedium)
+                Muted(listOfNotNull(cert?.name, CaptureRepository.sourceLabel(d.source), Fmt.date(d.receivedAt, locale)).joinToString(" · "))
+            }
+            Text(money(Money(d.amountMinor), signed = true), color = finance.income, fontWeight = FontWeight.SemiBold)
+        }
+        when {
+            cert == null -> Muted(stringResource(R.string.capture_payout_no_match))
+            dueMatches -> Muted(stringResource(R.string.capture_payout_due, dateText(due!!)))
+            else -> Muted(stringResource(R.string.capture_payout_not_due))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (rule != null && dueMatches) {
+                Button(onClick = {
+                    vm.launch {
+                        val tx = confirmRecurring(rule.id, rule.version, Money(d.amountMinor), state.me.id)
+                        vm.container.capture.confirm(d.id, tx)
+                    }
+                }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.capture_payout_confirm)) }
+            } else {
+                Button(onClick = onReview, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.capture_review)) }
+            }
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.capture_dismiss)) }
+        }
+    }
+}
+
+/**
+ * A filled Thndr order. Confirming adds the units to (or takes them out of) the matching stock; with no match, a buy
+ * can start a new stock in a Savings account. Account balances do not change: the money moved to the broker earlier.
+ */
+@Composable
+private fun FillDraftCard(vm: MainViewModel, d: CaptureDraftEntity, state: AppState.Ready, holdings: List<HoldingEntity>, onDismiss: () -> Unit) {
+    val locale = currentLocale()
+    val side = runCatching { FillSide.valueOf(d.direction) }.getOrDefault(FillSide.BUY)
+    val units = d.unitsMicro ?: 0L
+    val priced = holdings.filter { it.closedAt == null && it.kindOrNull()?.isPriced == true }
+    var chosen by remember(d.id) { mutableStateOf(d.holdingId?.takeIf { id -> priced.any { it.id == id } }) }
+    val savings = state.snapshot.accounts.filter { it.type == com.baytna.domain.model.AccountType.SAVINGS && it.isActive }
+    var newIn by remember(d.id) { mutableStateOf(savings.firstOrNull()?.id) }
+    val unitsText = java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 6 }.format(units / 1_000_000.0)
+    val priceText = d.priceMicro?.let { java.text.NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 4 }.format(it / 1_000_000.0) }
+    val what = d.symbol ?: stringResource(R.string.capture_fill_shares)
+    SectionCard {
+        Text(
+            stringResource(if (side == FillSide.BUY) R.string.capture_fill_bought else R.string.capture_fill_sold, unitsText, what),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Muted(listOfNotNull(
+            priceText?.let { stringResource(R.string.capture_fill_at, it) },
+            d.amountMinor.takeIf { it > 0 }?.let { money(Money(it)) },
+            CaptureRepository.sourceLabel(d.source), Fmt.date(d.receivedAt, locale),
+        ).joinToString(" · "))
+        Text(stringResource(R.string.import_which_holding), style = MaterialTheme.typography.labelLarge)
+        FlowChips {
+            priced.forEach { h -> FilterChip(chosen == h.id, { chosen = h.id }, label = { Text(h.name) }) }
+            if (side == FillSide.BUY) FilterChip(chosen == null, { chosen = null }, label = { Text(stringResource(R.string.capture_fill_new)) })
+        }
+        if (chosen == null && side == FillSide.BUY) {
+            if (savings.isEmpty()) Muted(stringResource(R.string.invest_needs_savings))
+            else {
+                Text(stringResource(R.string.holding_kept_in), style = MaterialTheme.typography.labelLarge)
+                FlowChips { savings.forEach { a -> FilterChip(newIn == a.id, { newIn = a.id }, label = { Text(a.name) }) } }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val target = priced.firstOrNull { it.id == chosen }
+            val canApply = units > 0 && (target != null || (side == FillSide.BUY && newIn != null))
+            Button(enabled = canApply, onClick = {
+                vm.launch {
+                    if (target != null) vm.container.invest.applyFill(target.id, side, units, d.priceMicro, target.version)
+                    else vm.container.invest.createFromFill(state.snapshot.household.id, newIn!!, d.symbol ?: what, d.symbol, units, d.priceMicro)
+                    vm.container.capture.confirmApplied(d.id)
+                }
+            }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.capture_fill_apply)) }
             OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.capture_dismiss)) }
         }
     }

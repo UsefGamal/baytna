@@ -13,6 +13,7 @@ import com.baytna.app.data.repo.HouseholdSetup
 import com.baytna.app.data.repo.InvestRepository
 import com.baytna.app.data.repo.Payloads
 import com.baytna.app.data.repo.ValidationException
+import com.baytna.app.data.repo.toInput
 import com.baytna.app.data.sync.Records
 import com.baytna.domain.finance.ValidationError
 import com.baytna.domain.invest.HoldingKind
@@ -109,5 +110,47 @@ class InvestRepositoryTest {
         invest.setPrice(id, 21_500_000, fund.version)
         assertEquals(21_500_000L, db.investDao().get(id)!!.priceMicro)
         expectError(ValidationError.AMOUNT_NOT_POSITIVE) { invest.setPrice(id, 0, fund.version + 1) }
+    }
+
+    @Test fun stockTickerFillsAndScreenshotPrices() = runTest {
+        repo.createHousehold(HouseholdSetup("Home", "Yusuf", "Mariam", listOf(AccountSetup("Bank", AccountType.BANK, 1_000_00)), "en"))
+        val h = repo.observeSnapshot().first()!!.household.id
+        val savings = repo.saveAccount(h, null, null, "Thndr", AccountType.SAVINGS, 0, true, null)
+        val id = invest.save(h, HoldingDraft(kind = HoldingKind.STOCK, name = "CIB", accountId = savings,
+            unitsMicro = 100_000_000, priceMicro = 80_000_000, cost = Money(8_000_00), symbol = " comi.ca "))
+        assertEquals("COMI", db.investDao().get(id)!!.symbol)
+        assertEquals(listOf("COMI"), invest.tickers(h))
+        // The ticker syncs with the holding.
+        assertEquals("COMI", Records.holding(JSONObject(Payloads.of(db.investDao().get(id)!!))).symbol)
+
+        // A filled buy adds units and cost; the fill price becomes the latest price.
+        invest.applyFill(id, com.baytna.domain.invest.FillSide.BUY, 50_000_000, 82_000_000, db.investDao().get(id)!!.version)
+        var s = db.investDao().get(id)!!
+        assertEquals(150_000_000L, s.unitsMicro)
+        assertEquals(8_000_00L + 4_100_00L, s.costMinor)
+        assertEquals(82_000_000L, s.priceMicro)
+
+        // A sale takes out average cost.
+        invest.applyFill(id, com.baytna.domain.invest.FillSide.SELL, 75_000_000, 90_000_000, s.version)
+        s = db.investDao().get(id)!!
+        assertEquals(75_000_000L, s.unitsMicro)
+        assertEquals(6_050_00L, s.costMinor)
+
+        // A screenshot sets units and price.
+        invest.applySnapshot(id, 80_000_000, 85_500_000, s.version)
+        s = db.investDao().get(id)!!
+        assertEquals(80_000_000L, s.unitsMicro)
+        assertEquals(85_500_000L, s.priceMicro)
+
+        // A newer automatic price wins over the typed one; a newer typed one wins back.
+        val auto = mapOf("COMI" to com.baytna.domain.invest.AutoPrice(90_000_000, "Yahoo Finance", s.priceUpdatedAt!! + 1))
+        assertEquals(90_000_000L, s.toInput(auto)?.priceMicro)
+        assertEquals(85_500_000L, s.copy(priceUpdatedAt = s.priceUpdatedAt!! + 2).toInput(auto)?.priceMicro)
+
+        // A fill with no matching holding can start one.
+        val newId = invest.createFromFill(h, savings, "TMGH", "TMGH", 10_000_000, 55_000_000)
+        val created = db.investDao().get(newId)!!
+        assertEquals("TMGH", created.symbol)
+        assertEquals(550_00L, created.costMinor)
     }
 }

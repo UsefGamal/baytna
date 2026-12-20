@@ -127,6 +127,8 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.biometric)
+    // Reads portfolio screenshots on the phone (bundled Latin model, offline).
+    implementation(libs.mlkit.text.recognition)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

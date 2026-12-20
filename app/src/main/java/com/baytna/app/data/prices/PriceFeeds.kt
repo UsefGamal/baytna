@@ -1,6 +1,8 @@
 package com.baytna.app.data.prices
 
+import com.baytna.domain.invest.EgxSymbols
 import com.baytna.domain.invest.PriceMath
+import com.baytna.domain.invest.StockPricing
 import com.baytna.domain.money.CurrencyCode
 import com.baytna.domain.time.CAIRO
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +15,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
 
-/** One fetched price: [rateMinor] EGP piastres for one unit of [currency]. */
+/**
+ * One fetched price: [rateMinor] EGP piastres for one unit of [currency]. For EGX keys ("EGX:COMI", see [EgxSymbols])
+ * it is EGP per share × 1,000,000 instead (index points × 1,000,000 for the EGX30), like a holding's price.
+ */
 data class Quote(val currency: String, val rateMinor: Long, val source: String, val estimate: Boolean = false)
 
 data class FetchResult(val quotes: Map<String, Quote>, val failed: List<String>)
@@ -33,6 +38,7 @@ object PriceSources {
     const val FRANKFURTER_CBE = "frankfurter-cbe"
     const val GOLDPRICE_DEV = "goldprice.dev"
     const val XAUS = "xaus.com"
+    const val YAHOO = "Yahoo Finance"
 
     val FX = listOf(CurrencyCode.USD, CurrencyCode.EUR, CurrencyCode.SAR).map { it.name }
     val GOLD = listOf(CurrencyCode.GOLD24, CurrencyCode.GOLD21, CurrencyCode.GOLD18).map { it.name }
@@ -70,6 +76,21 @@ object PriceFeeds {
             }
         }
         return out
+    }
+
+    /**
+     * Yahoo Finance chart data (`v8/finance/chart/COMI.CA`): `chart.result[0].meta.regularMarketPrice`, or the last
+     * close when that is missing. Returns the price × 1,000,000, or null. Stocks must be quoted in EGP.
+     */
+    fun yahooChart(json: String, requireEgp: Boolean = true): Long? {
+        val result = JSONObject(json).optJSONObject("chart")?.optJSONArray("result")?.optJSONObject(0) ?: return null
+        val meta = result.optJSONObject("meta") ?: return null
+        if (requireEgp && !meta.optString("currency").equals("EGP", ignoreCase = true)) return null
+        val price = decimal(meta.opt("regularMarketPrice"))?.takeIf { it.signum() > 0 }
+            ?: result.optJSONObject("indicators")?.optJSONArray("quote")?.optJSONObject(0)?.optJSONArray("close")?.let { closes ->
+                (closes.length() - 1 downTo 0).asSequence().mapNotNull { i -> if (closes.isNull(i)) null else decimal(closes.opt(i)) }.firstOrNull()
+            }
+        return price?.let(StockPricing::micro)
     }
 
     /** goldprice.dev `carat?currency=EGP`: `{"currency": "EGP", "price_gram_24k": "6373.71", "price_gram_21k": ...}`. */
@@ -130,8 +151,25 @@ class HttpPriceFetcher(private val goldpriceKey: String) : PriceFetcher {
         FetchResult(quotes, failed)
     }
 
+    private fun read(url: String, headers: Map<String, String> = emptyMap()) = HttpGet.read(url, headers)
+
+    companion object {
+        val CURRENCY_API_URLS = listOf(
+            "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/egp.min.json",
+            "https://latest.currency-api.pages.dev/v1/currencies/egp.min.json",
+        )
+        const val FRANKFURTER_URL = "https://api.frankfurter.dev/v2/rates?base=EGP&quotes=USD,EUR,SAR&providers=cbe"
+        const val GOLDPRICE_URL = "https://api.goldprice.dev/v1/carat?currency=EGP"
+        const val XAUS_URL = "https://xaus.com/api/v1/spot?unit=gram&currency=EGP&compact=1"
+    }
+}
+
+/** Small HTTPS GETs for the price feeds. */
+internal object HttpGet {
+    private const val MAX_BYTES = 512 * 1024
+
     /** The body of a 200 response, or null on any error. HTTPS only, small bodies only, short timeouts. */
-    private fun read(url: String, headers: Map<String, String> = emptyMap()): String? {
+    fun read(url: String, headers: Map<String, String> = emptyMap()): String? {
         if (!url.startsWith("https://")) return null
         var conn: HttpURLConnection? = null
         return try {
@@ -169,15 +207,36 @@ class HttpPriceFetcher(private val goldpriceKey: String) : PriceFetcher {
         }
         return out.toByteArray()
     }
+}
 
-    companion object {
-        private const val MAX_BYTES = 512 * 1024
-        val CURRENCY_API_URLS = listOf(
-            "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/egp.min.json",
-            "https://latest.currency-api.pages.dev/v1/currencies/egp.min.json",
-        )
-        const val FRANKFURTER_URL = "https://api.frankfurter.dev/v2/rates?base=EGP&quotes=USD,EUR,SAR&providers=cbe"
-        const val GOLDPRICE_URL = "https://api.goldprice.dev/v1/carat?currency=EGP"
-        const val XAUS_URL = "https://xaus.com/api/v1/spot?unit=gram&currency=EGP&compact=1"
+/** Fetches share prices for EGX tickers; [FetchResult.quotes] are keyed by [EgxSymbols.key], priced × 1,000,000. */
+fun interface StockFetcher {
+    suspend fun fetch(symbols: List<String>): FetchResult
+}
+
+/**
+ * Daily EGX prices from Yahoo Finance's chart data (unofficial and unkeyed, so it can stop working; typed and screenshot
+ * prices remain the fallback). One request per ticker, plus the EGX30 index. Requests carry only the ticker.
+ */
+class YahooStockFetcher : StockFetcher {
+    override suspend fun fetch(symbols: List<String>): FetchResult = withContext(Dispatchers.IO) {
+        val quotes = mutableMapOf<String, Quote>()
+        for (symbol in symbols.distinct().take(MAX_SYMBOLS)) {
+            val y = java.net.URLEncoder.encode(EgxSymbols.yahoo(symbol), "UTF-8")
+            val price = HOSTS.firstNotNullOfOrNull { host ->
+                HttpGet.read("https://$host/v8/finance/chart/$y?range=5d&interval=1d", BROWSER)
+                    ?.let { runCatching { PriceFeeds.yahooChart(it, requireEgp = symbol != EgxSymbols.EGX30) }.getOrNull() }
+            } ?: continue
+            val key = EgxSymbols.key(symbol)
+            quotes[key] = Quote(key, price, PriceSources.YAHOO)
+        }
+        FetchResult(quotes, if (quotes.isEmpty() && symbols.isNotEmpty()) listOf(PriceSources.YAHOO) else emptyList())
+    }
+
+    private companion object {
+        val HOSTS = listOf("query1.finance.yahoo.com", "query2.finance.yahoo.com")
+        // Yahoo turns away requests that do not look like a browser.
+        val BROWSER = mapOf("User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Mobile Safari/537.36")
+        const val MAX_SYMBOLS = 40
     }
 }

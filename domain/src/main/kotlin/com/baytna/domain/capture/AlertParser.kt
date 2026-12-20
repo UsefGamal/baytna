@@ -4,7 +4,7 @@ import com.baytna.domain.money.Money
 import com.baytna.domain.money.MoneyParser
 
 /** Where a captured bank or wallet alert came from. */
-enum class CaptureSource { CIB, NBE, BANQUE_MISR, QNB, INSTAPAY, VODAFONE_CASH, OTHER }
+enum class CaptureSource { CIB, NBE, BANQUE_MISR, QNB, INSTAPAY, VODAFONE_CASH, OTHER, THNDR }
 
 /** Money left the account (DEBIT) or came in (CREDIT). */
 enum class AlertDirection { DEBIT, CREDIT }

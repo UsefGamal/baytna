@@ -1082,4 +1082,35 @@
     <string name="safe_to_spend_value">%1$s في اليوم</string>
     <string name="safe_to_spend_days">باقي %1$d يوم في شهر الميزانية</string>
     <string name="pace_marker_hint">الخط: أين يكون الإنفاق اليوم لو كان بمعدل ثابت</string>
+<string name="review_title">%1$s الخاص بكم</string>
+    <string name="review_open">مراجعة الشهر</string>
+    <string name="review_back">السابق</string>
+    <string name="review_next">التالي</string>
+    <string name="review_done">تم</string>
+    <string name="review_saved">المدّخر</string>
+    <string name="review_spent_headline">أنفقتم %1$s هذا الشهر.</string>
+    <string name="review_spent_below">كان الإنفاق أقل من شهركم المعتاد بنسبة %1$d%%.</string>
+    <string name="review_spent_above">كان الإنفاق أعلى من شهركم المعتاد بنسبة %1$d%%.</string>
+    <string name="review_spent_same">كان الإنفاق قريبًا من شهركم المعتاد.</string>
+    <string name="review_average_hint">الخط المتقطع: متوسط الأشهر الـ %1$d السابقة</string>
+    <string name="review_where_title">أين ذهب المال</string>
+    <string name="review_mover_up">%1$s زاد بمقدار %2$s.</string>
+    <string name="review_mover_down">%1$s انخفض بمقدار %2$s.</string>
+    <string name="review_share_of_spending">%1$d%% من الإنفاق</string>
+    <string name="review_new">جديد</string>
+    <string name="review_budget_title">نتيجة الميزانية</string>
+    <string name="review_budget_inside">ضمن الحد · %1$d%%</string>
+    <string name="review_budget_close">قريب من الحد · %1$d%%</string>
+    <string name="review_budget_over">تجاوز بمقدار %1$s</string>
+    <string name="review_budget_amounts">%1$s من %2$s</string>
+    <string name="review_costliest_day">يوم %1$s هو الأعلى إنفاقًا.</string>
+    <string name="review_no_spend_days">%1$d يوم بلا إنفاق.</string>
+    <string name="review_less">أقل</string>
+    <string name="review_more">أكثر</string>
+    <string name="review_no_spend_key">✓ = بلا إنفاق</string>
+    <string name="review_goals_title">الأهداف والادخار</string>
+    <string name="review_share">مشاركة صورة</string>
+    <string name="review_share_title">مشاركة هذه الصفحة كصورة؟</string>
+    <string name="review_share_body">المبالغ مخفية في الصورة إلا إذا قمتم بإظهارها.</string>
+    <string name="review_share_amounts">إظهار المبالغ في الصورة</string>
 </resources>

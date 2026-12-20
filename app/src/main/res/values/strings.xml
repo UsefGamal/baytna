@@ -1082,4 +1082,35 @@
     <string name="safe_to_spend_value">%1$s a day</string>
     <string name="safe_to_spend_days">%1$d days left in this budget month</string>
     <string name="pace_marker_hint">Line: where spending would be today at an even pace</string>
+<string name="review_title">Your %1$s</string>
+    <string name="review_open">Month in review</string>
+    <string name="review_back">Back</string>
+    <string name="review_next">Next</string>
+    <string name="review_done">Done</string>
+    <string name="review_saved">Saved</string>
+    <string name="review_spent_headline">You spent %1$s this month.</string>
+    <string name="review_spent_below">Spending was %1$d%% below your usual month.</string>
+    <string name="review_spent_above">Spending was %1$d%% above your usual month.</string>
+    <string name="review_spent_same">Spending was about the same as your usual month.</string>
+    <string name="review_average_hint">Dashed line: your average of the %1$d months before</string>
+    <string name="review_where_title">Where it went</string>
+    <string name="review_mover_up">%1$s rose by %2$s.</string>
+    <string name="review_mover_down">%1$s fell by %2$s.</string>
+    <string name="review_share_of_spending">%1$d%% of spending</string>
+    <string name="review_new">New</string>
+    <string name="review_budget_title">Budget scorecard</string>
+    <string name="review_budget_inside">Inside · %1$d%%</string>
+    <string name="review_budget_close">Close · %1$d%%</string>
+    <string name="review_budget_over">Over by %1$s</string>
+    <string name="review_budget_amounts">%1$s of %2$s</string>
+    <string name="review_costliest_day">%1$s cost the most.</string>
+    <string name="review_no_spend_days">%1$d days with no spending.</string>
+    <string name="review_less">Less</string>
+    <string name="review_more">More</string>
+    <string name="review_no_spend_key">✓ = no spending</string>
+    <string name="review_goals_title">Goals and savings</string>
+    <string name="review_share">Share image</string>
+    <string name="review_share_title">Share this page as an image?</string>
+    <string name="review_share_body">Amounts are hidden in the image unless you turn them on.</string>
+    <string name="review_share_amounts">Show amounts in the image</string>
 </resources>

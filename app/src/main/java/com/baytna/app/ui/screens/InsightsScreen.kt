@@ -192,7 +192,11 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             item { content() }
         }
         section {
-            InsightsHeader(month, vm::setMonth, startDay, all.previous != null, jumps, currentJump) { scrollTo(it) }
+            InsightsHeader(month, vm::setMonth, startDay, all.previous != null, jumps, currentJump,
+                onReview = if (all.summary.expenses.isPositive || all.summary.income.isPositive) {
+                    { nav.navigate(Routes.review(month)) }
+                } else null,
+            ) { scrollTo(it) }
         }
         section(JumpTarget.OVERVIEW, InsightSection.INCOME_VS_EXPENSES) { OverviewCard(all) }
         if (all.observations.isNotEmpty()) section { StandsOutCard(all.observations, snapshot, onObservation) }
@@ -231,6 +235,7 @@ private fun InsightsHeader(
     hasPrevious: Boolean,
     jumps: List<JumpTarget>,
     current: JumpTarget,
+    onReview: (() -> Unit)?,
     onJump: (JumpTarget) -> Unit,
 ) {
     val locale = currentLocale()
@@ -239,6 +244,11 @@ private fun InsightsHeader(
             modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(8.dp))
         MonthSelector(month, onMonth, startDay = startDay)
+        if (onReview != null) {
+            androidx.compose.material3.FilledTonalButton(onClick = onReview, Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                Text(stringResource(R.string.review_open))
+            }
+        }
         if (hasPrevious) {
             Text(stringResource(R.string.insights_compared_with, Fmt.monthTitle(month.minusMonths(1), locale)),
                 Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,

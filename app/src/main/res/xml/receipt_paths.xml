@@ -2,4 +2,6 @@
 <!-- Only the receipt staging folder in the cache is shared, so the camera app can write a new photo there. -->
 <paths>
     <cache-path name="receipt_staging" path="receipt-staging/" />
+    <!-- Month-in-review images the person chooses to share. -->
+    <cache-path name="shared_images" path="share/" />
 </paths>

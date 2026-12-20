@@ -44,7 +44,7 @@ import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 /** One reminder to show; [key] makes sure the same reminder is shown only once. */
-data class Reminder(val key: String, val title: String, val text: String)
+data class Reminder(val key: String, val title: String, val text: String, val route: String? = null)
 
 /**
  * Daily local reminders: recurring items due today or tomorrow (or overdue), and budget categories that reached
@@ -259,7 +259,8 @@ class Reminders(
         byCategory.entries.filter { it.key != null && it.value.minor > 0 }.maxByOrNull { it.value.minor }
             ?.let { top -> categories[top.key]?.displayName(context) }
             ?.let { parts += context.getString(R.string.recap_top, it) }
-        return Reminder("recap:$last", context.getString(R.string.recap_title, Fmt.monthTitle(last, locale)), parts.joinToString(" "))
+        return Reminder("recap:$last", context.getString(R.string.recap_title, Fmt.monthTitle(last, locale)), parts.joinToString(" "),
+            route = com.baytna.app.ui.Routes.review(last))
     }
 
     /** Shows reminders not shown before. Returns how many were posted. */
@@ -283,7 +284,15 @@ class Reminders(
                 .setContentTitle(r.title)
                 .setContentText(r.text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(r.text))
-                .setContentIntent(open)
+                .setContentIntent(r.route?.let { route ->
+                    PendingIntent.getActivity(
+                        context, r.key.hashCode(),
+                        Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_OPEN_ROUTE)
+                            .putExtra(MainActivity.EXTRA_ROUTE, route)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    )
+                } ?: open)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .build()

@@ -45,6 +45,9 @@ jobs:
       # The sideload build has no SMS permissions, so Play Protect lets it install. The Play build is compiled too,
       # to keep its SMS manifest and code building.
       - name: Build debug APKs
+        env:
+          # Optional: a goldprice.dev key raises the gold price quota; without it the keyless limit applies.
+          GOLDPRICE_DEV_KEY: ${{ secrets.GOLDPRICE_DEV_KEY }}
         run: ./gradlew :app:assembleSideloadDebug :app:assemblePlayDebug --stacktrace
 
       - name: Upload debug APK

@@ -22,12 +22,17 @@ import com.baytna.domain.time.CAIRO
 
 /** Manual dependency container. Small enough that a DI framework is not needed yet. */
 class AppContainer(context: Context) {
+    val appContext: Context = context.applicationContext
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val database = BaytnaDatabase.build(context)
     val settings = SettingsStore(context)
     val repository = BaytnaRepository(database, actor = { settings.settings.first().currentMemberId })
     val debts = DebtRepository(database, repository)
     val invest = com.baytna.app.data.repo.InvestRepository(database, repository)
+    /** API keys come from GitHub Actions secrets at build time (never from git); without one the keyless limits apply. */
+    val prices = com.baytna.app.data.repo.PriceRepository(
+        database, repository, com.baytna.app.data.prices.HttpPriceFetcher(BuildConfig.GOLDPRICE_DEV_KEY),
+    )
     val capture = CaptureRepository(database)
     val captureHints = PrefsCaptureHints(context)
     val reminders = Reminders(context, repository, settings, debts)

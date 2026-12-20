@@ -195,4 +195,27 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     }
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+/** Schema 11: automatic prices (synced), each phone's daily price history, and "use automatic price" on typed rates. */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        val hasUseAuto = db.query("PRAGMA table_info(`exchange_rates`)").use { c ->
+            val nameIndex = c.getColumnIndex("name")
+            generateSequence { if (c.moveToNext()) c.getString(nameIndex) else null }.any { it == "useAuto" }
+        }
+        if (!hasUseAuto) db.execSQL("ALTER TABLE `exchange_rates` ADD COLUMN `useAuto` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `asset_prices` (`id` TEXT NOT NULL, `householdId` TEXT NOT NULL, `currency` TEXT NOT NULL, " +
+                "`rateMinor` INTEGER NOT NULL, `source` TEXT NOT NULL, `estimate` INTEGER NOT NULL, `fetchedAt` INTEGER NOT NULL, " +
+                "`heldRateMinor` INTEGER, `heldSource` TEXT, `updatedBy` TEXT, `createdAt` INTEGER NOT NULL, " +
+                "`updatedAt` INTEGER NOT NULL, `version` INTEGER NOT NULL, PRIMARY KEY(`id`), " +
+                "FOREIGN KEY(`householdId`) REFERENCES `households`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_asset_prices_householdId` ON `asset_prices` (`householdId`)")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `price_history` (`currency` TEXT NOT NULL, `day` TEXT NOT NULL, " +
+                "`rateMinor` INTEGER NOT NULL, PRIMARY KEY(`currency`, `day`))",
+        )
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)

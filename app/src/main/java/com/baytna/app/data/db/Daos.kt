@@ -215,6 +215,7 @@ interface SyncDao {
     @Upsert suspend fun upsertGameya(row: GameyaEntity)
     @Upsert suspend fun upsertRate(row: ExchangeRateEntity)
     @Upsert suspend fun upsertHolding(row: HoldingEntity)
+    @Upsert suspend fun upsertAssetPrice(row: AssetPriceEntity)
 
     @Query("SELECT version FROM households WHERE id = :id") suspend fun householdVersion(id: String): Int?
     @Query("SELECT version FROM household_members WHERE id = :id") suspend fun memberVersion(id: String): Int?
@@ -232,6 +233,7 @@ interface SyncDao {
     @Query("SELECT version FROM gameyas WHERE id = :id") suspend fun gameyaVersion(id: String): Int?
     @Query("SELECT version FROM exchange_rates WHERE id = :id") suspend fun rateVersion(id: String): Int?
     @Query("SELECT version FROM holdings WHERE id = :id") suspend fun holdingVersion(id: String): Int?
+    @Query("SELECT version FROM asset_prices WHERE id = :id") suspend fun assetPriceVersion(id: String): Int?
 
     @Query("SELECT * FROM households WHERE id = :id") suspend fun household(id: String): HouseholdEntity?
 
@@ -303,6 +305,7 @@ interface BackupDao {
     @Query("DELETE FROM gameyas") suspend fun wipeGameyas()
     @Query("DELETE FROM exchange_rates") suspend fun wipeRates()
     @Query("DELETE FROM holdings") suspend fun wipeHoldings()
+    @Query("DELETE FROM asset_prices") suspend fun wipeAssetPrices()
     @Query("DELETE FROM activity_logs") suspend fun wipeActivity()
     @Query("DELETE FROM recurring_rules") suspend fun wipeRules()
     @Query("DELETE FROM goal_contributions") suspend fun wipeContributions()
@@ -382,6 +385,21 @@ interface CurrencyDao {
     @Query("SELECT * FROM exchange_rates WHERE id = :id") suspend fun getRate(id: String): ExchangeRateEntity?
     @Insert suspend fun insertRate(row: ExchangeRateEntity)
     @Update suspend fun updateRate(row: ExchangeRateEntity)
+
+    @Query("SELECT * FROM asset_prices WHERE householdId = :householdId ORDER BY currency")
+    fun observeAssetPrices(householdId: String): Flow<List<AssetPriceEntity>>
+
+    @Query("SELECT * FROM asset_prices WHERE householdId = :householdId") suspend fun assetPriceList(householdId: String): List<AssetPriceEntity>
+    @Query("SELECT * FROM asset_prices WHERE id = :id") suspend fun getAssetPrice(id: String): AssetPriceEntity?
+    @Insert suspend fun insertAssetPrice(row: AssetPriceEntity)
+    @Update suspend fun updateAssetPrice(row: AssetPriceEntity)
+
+    @Upsert suspend fun upsertPriceHistory(row: PriceHistoryEntity)
+
+    @Query("SELECT * FROM price_history WHERE day >= :fromDay ORDER BY day")
+    fun observePriceHistory(fromDay: String): Flow<List<PriceHistoryEntity>>
+
+    @Query("DELETE FROM price_history WHERE day < :beforeDay") suspend fun prunePriceHistory(beforeDay: String)
 
     @Query("SELECT * FROM receipts WHERE transactionId = :transactionId ORDER BY createdAt")
     fun observeReceipts(transactionId: String): Flow<List<ReceiptEntity>>

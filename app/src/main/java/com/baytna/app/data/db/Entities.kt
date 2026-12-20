@@ -390,7 +390,43 @@ data class ExchangeRateEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val version: Int = 1,
+    /** "Use automatic price": the typed rate steps aside while an automatic price exists. Schema 11. */
+    @ColumnInfo(defaultValue = "0") val useAuto: Boolean = false,
 )
+
+/**
+ * A price fetched automatically for one currency: [rateMinor] EGP piastres for one unit (one dollar, one gram of 21K
+ * gold). One row per currency, synced, so only one phone has to fetch each day. A typed [ExchangeRateEntity] wins over
+ * it (see `PriceResolver`). [heldRateMinor] is a newer price that moved more than 25% at once and waits for a person to
+ * confirm it. Schema 11.
+ */
+@Entity(
+    tableName = "asset_prices",
+    foreignKeys = [ForeignKey(entity = HouseholdEntity::class, parentColumns = ["id"], childColumns = ["householdId"])],
+    indices = [Index("householdId")],
+)
+data class AssetPriceEntity(
+    /** The currency code, so each currency has one row per household. */
+    @PrimaryKey val id: String,
+    val householdId: String,
+    val currency: String,
+    val rateMinor: Long,
+    /** Which feed it came from, for example "currency-api" or "goldprice.dev". */
+    val source: String,
+    /** Worked out from the world gold price rather than quoted for this karat. */
+    val estimate: Boolean,
+    val fetchedAt: Long,
+    val heldRateMinor: Long?,
+    val heldSource: String?,
+    val updatedBy: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val version: Int = 1,
+)
+
+/** Local-only: the automatic price of a currency on each day (the last one stored that day), for the week's change. Schema 11. */
+@Entity(tableName = "price_history", primaryKeys = ["currency", "day"])
+data class PriceHistoryEntity(val currency: String, val day: String, val rateMinor: Long)
 
 /**
  * Local-only (never synced or backed up): a receipt photo kept in the app's private storage on this phone.

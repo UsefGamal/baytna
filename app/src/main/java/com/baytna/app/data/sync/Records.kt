@@ -6,6 +6,7 @@ import com.baytna.app.data.db.DebtEntity
 import com.baytna.app.data.db.HoldingEntity
 import com.baytna.app.data.db.DebtPaymentEntity
 import com.baytna.app.data.db.ExchangeRateEntity
+import com.baytna.app.data.db.AssetPriceEntity
 import com.baytna.app.data.db.GameyaEntity
 import com.baytna.app.data.db.GoalContributionEntity
 import com.baytna.app.data.db.RecurringRuleEntity
@@ -50,9 +51,10 @@ internal object Records {
     const val GAMEYA = "gameya"
     const val RATE = "exchange_rate"
     const val HOLDING = "holding"
+    const val PRICE = "asset_price"
 
     /** Parents before children, so foreign keys hold when a batch is applied. */
-    val APPLY_ORDER = listOf(HOUSEHOLD, MEMBER, ACCOUNT, CATEGORY, BUDGET, TRANSACTION, ALLOCATION, GOAL, CONTRIBUTION, RULE, DEBT, DEBT_PAYMENT, GAMEYA, RATE, HOLDING, ACTIVITY)
+    val APPLY_ORDER = listOf(HOUSEHOLD, MEMBER, ACCOUNT, CATEGORY, BUDGET, TRANSACTION, ALLOCATION, GOAL, CONTRIBUTION, RULE, DEBT, DEBT_PAYMENT, GAMEYA, RATE, PRICE, HOLDING, ACTIVITY)
 
     private fun JSONObject.str(k: String): String? = if (!has(k) || isNull(k)) null else getString(k)
     private fun JSONObject.long(k: String, fallback: Long): Long = if (!has(k) || isNull(k)) fallback else getLong(k)
@@ -204,6 +206,15 @@ internal object Records {
         id = j.getString("id"), householdId = j.getString("householdId"), currency = j.getString("currency"),
         rateMinor = j.getLong("rateMinor"), updatedBy = j.str("updatedBy"),
         createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
+        useAuto = j.optBoolean("useAuto", false),
+    )
+
+    fun assetPrice(j: JSONObject) = AssetPriceEntity(
+        id = j.getString("id"), householdId = j.getString("householdId"), currency = j.getString("currency"),
+        rateMinor = j.getLong("rateMinor").also { require(it > 0) }, source = j.getString("source"),
+        estimate = j.optBoolean("estimate", false), fetchedAt = j.getLong("fetchedAt"),
+        heldRateMinor = j.longOrNull("heldRateMinor"), heldSource = j.str("heldSource"), updatedBy = j.str("updatedBy"),
+        createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
     )
 
     /** The current local row as a payload, or null if it does not exist (for example a deleted allocation). */
@@ -223,6 +234,7 @@ internal object Records {
         DEBT_PAYMENT -> db.debtDao().getPayment(id)?.let(Payloads::of)
         GAMEYA -> db.debtDao().getGameya(id)?.let(Payloads::of)
         RATE -> db.currencyDao().getRate(id)?.let(Payloads::of)
+        PRICE -> db.currencyDao().getAssetPrice(id)?.let(Payloads::of)
         else -> null
     }
 
@@ -245,6 +257,7 @@ internal object Records {
             GAMEYA -> dao.gameyaVersion(id)
             RATE -> dao.rateVersion(id)
             HOLDING -> dao.holdingVersion(id)
+            PRICE -> dao.assetPriceVersion(id)
             else -> null
         }
     }

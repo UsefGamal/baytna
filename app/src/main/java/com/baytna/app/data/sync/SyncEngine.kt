@@ -3,6 +3,8 @@ package com.baytna.app.data.sync
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
 import com.baytna.app.data.db.BaytnaDatabase
+import com.baytna.app.data.db.PriceHistoryEntity
+import com.baytna.app.data.prices.PriceDays
 import com.baytna.app.data.db.SyncCursorEntity
 import com.baytna.app.data.db.SyncOutboxEntity
 import com.baytna.app.data.db.SyncState
@@ -67,7 +69,12 @@ class SyncEngine(
                         pushed++
                         progressed = true
                     }
-                    is PushResult.Conflict -> {
+                    is PushResult.Conflict -> if (op.entityType == Records.PRICE) {
+                        // Both phones fetched the same day's price: nothing to choose between, take the cloud's.
+                        useTheirs(op.householdId, op.entityType, op.entityId)
+                        blocked += key
+                        progressed = true
+                    } else {
                         markBlocked(op, SyncOutboxEntity.STATUS_CONFLICT, "remote version ${result.remoteVersion}")
                         blocked += key
                         conflicts++
@@ -180,6 +187,10 @@ class SyncEngine(
                 Records.GAMEYA -> dao.upsertGameya(Records.gameya(j))
                 Records.RATE -> dao.upsertRate(Records.rate(j))
                 Records.HOLDING -> dao.upsertHolding(Records.holding(j))
+                Records.PRICE -> Records.assetPrice(j).let { p ->
+                    dao.upsertAssetPrice(p)
+                    db.currencyDao().upsertPriceHistory(PriceHistoryEntity(p.currency, PriceDays.of(p.fetchedAt), p.rateMinor))
+                }
                 else -> return Outcome.SKIPPED
             }
             Outcome.APPLIED

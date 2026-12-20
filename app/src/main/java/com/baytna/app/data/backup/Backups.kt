@@ -210,7 +210,7 @@ class Backups(
         val b = backup
         try {
             db.withTransaction {
-                dao.wipeOutbox(); dao.wipeCursors(); dao.wipeDrafts(); dao.wipeDebtPayments(); dao.wipeDebts(); dao.wipeGameyas(); dao.wipeRates(); dao.wipeHoldings()
+                dao.wipeOutbox(); dao.wipeCursors(); dao.wipeDrafts(); dao.wipeDebtPayments(); dao.wipeDebts(); dao.wipeGameyas(); dao.wipeRates(); dao.wipeHoldings(); dao.wipeAssetPrices()
                 dao.wipeActivity(); dao.wipeRules(); dao.wipeContributions(); dao.wipeGoals()
                 dao.wipeAllocations(); dao.wipeTransactions(); dao.wipeBudgets(); dao.wipeCategories(); dao.wipeAccounts()
                 dao.wipeMembers(); dao.wipeHouseholds()

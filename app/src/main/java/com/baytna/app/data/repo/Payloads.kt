@@ -6,6 +6,7 @@ import com.baytna.app.data.db.DebtEntity
 import com.baytna.app.data.db.HoldingEntity
 import com.baytna.app.data.db.DebtPaymentEntity
 import com.baytna.app.data.db.ExchangeRateEntity
+import com.baytna.app.data.db.AssetPriceEntity
 import com.baytna.app.data.db.GameyaEntity
 import com.baytna.app.data.db.GoalContributionEntity
 import com.baytna.app.data.db.RecurringRuleEntity
@@ -139,5 +140,13 @@ internal object Payloads {
     fun of(r: ExchangeRateEntity) = obj(
         "id" to r.id, "householdId" to r.householdId, "currency" to r.currency, "rateMinor" to r.rateMinor,
         "updatedBy" to r.updatedBy, "createdAt" to r.createdAt, "updatedAt" to r.updatedAt, "version" to r.version,
+        "useAuto" to r.useAuto,
+    )
+
+    fun of(p: AssetPriceEntity) = obj(
+        "id" to p.id, "householdId" to p.householdId, "currency" to p.currency, "rateMinor" to p.rateMinor,
+        "source" to p.source, "estimate" to p.estimate, "fetchedAt" to p.fetchedAt, "heldRateMinor" to p.heldRateMinor,
+        "heldSource" to p.heldSource, "updatedBy" to p.updatedBy, "createdAt" to p.createdAt, "updatedAt" to p.updatedAt,
+        "version" to p.version,
     )
 }

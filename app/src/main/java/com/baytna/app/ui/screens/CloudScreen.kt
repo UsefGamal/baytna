@@ -344,7 +344,7 @@ private fun entityLabel(type: String) = when (type) {
     "budget" -> R.string.entity_budget
     "budget_allocation" -> R.string.entity_budget_allocation
     "member" -> R.string.entity_member
-    "exchange_rate" -> R.string.ent_rate
+    "exchange_rate", "asset_price" -> R.string.ent_rate
     "holding" -> R.string.ent_holding
     else -> R.string.entity_household
 }

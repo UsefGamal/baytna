@@ -727,14 +727,14 @@
     <string name="account_currency">Currency</string>
     <string name="account_currency_fixed">Held in %1$s. An account keeps its currency.</string>
     <string name="rate_for_one">EGP for 1 %1$s</string>
-    <string name="rate_hint">Today\'s price, as you know it. Both phones use the same rate. Changing it later does not change saved transactions.</string>
+    <string name="rate_hint">A price you type is used by both phones and wins over the automatic price. Changing it later does not change saved transactions.</string>
     <string name="err_missing_rate">Set an exchange rate for this currency first, or type what it was worth in EGP.</string>
     <string name="worth_in_egp">Worth in EGP</string>
     <string name="amount_received">Amount received</string>
     <string name="converted_hint">Worked out from your exchange rate. Change it if the real figure was different.</string>
     <string name="rate_needed_hint">No exchange rate yet: type the amount, or set a rate in More &gt; Exchange rates.</string>
-    <string name="rates_title">Exchange rates</string>
-    <string name="rates_intro">Accounts can be held in dollars, euros, riyals or gold. Totals, budgets and insights are in EGP, using the rates you set here. Each transaction keeps the EGP value it had when you saved it.</string>
+    <string name="rates_title">Prices and rates</string>
+    <string name="rates_intro">Totals, budgets and insights are in EGP. Baytna fetches dollar, euro, riyal and gold prices once a day and shares them with your household. A price you type always wins until you tap Use automatic price. Each transaction keeps the EGP value it had when you saved it.</string>
     <string name="rate_not_set">Not set</string>
     <string name="rate_updated">Updated %1$s</string>
     <string name="rate_line">1 %1$s = %2$s</string>
@@ -949,4 +949,35 @@
     <string name="fewer_options">Fewer options</string>
     <string name="save_certificate">Save certificate</string>
     <string name="save_investment">Save investment</string>
+    <!-- Automatic prices -->
+    <string name="prices_auto">Update prices automatically</string>
+    <string name="prices_wifi_only">Only on Wi-Fi</string>
+    <string name="prices_fetch_now">Fetch prices now</string>
+    <string name="prices_fetching">Fetching prices…</string>
+    <string name="prices_last_fetched">Last fetched %1$s</string>
+    <string name="prices_never_fetched">No prices fetched yet.</string>
+    <string name="prices_result_updated">Prices updated.</string>
+    <string name="prices_result_held">Prices updated. A big change is waiting for you below.</string>
+    <string name="prices_result_failed">Couldn\'t reach the price sources. Baytna keeps using the last prices.</string>
+    <string name="price_typed">Typed %1$s</string>
+    <string name="price_auto">Automatic · %1$s · %2$s</string>
+    <string name="price_auto_available">Automatic price: %1$s (%2$s)</string>
+    <string name="price_stale">Not updated for 3 days or more</string>
+    <string name="price_world_gold">World gold price; shops may differ</string>
+    <string name="price_week_change">%1$s this week</string>
+    <string name="price_held_title">Big price change</string>
+    <string name="price_held_body">%1$s moved from %2$s to %3$s (%4$s) in one day. Use the new price?</string>
+    <string name="price_held_accept">Use new price</string>
+    <string name="price_held_dismiss">Keep current price</string>
+    <string name="use_auto_price">Use automatic price (%1$s)</string>
+    <string name="prices_credits">Prices from currency-api, Frankfurter (Central Bank of Egypt rates), goldprice.dev and xaus.com.</string>
+    <string name="prices_gold_credit">Gold prices by goldprice.dev</string>
+    <string name="prices_updated_ago">Prices updated %1$s</string>
+    <string name="prices_typed_only">Using prices you typed</string>
+    <string name="see_prices">See prices</string>
+    <string name="source_cbe">Central Bank of Egypt</string>
+    <string name="age_now">just now</string>
+    <string name="age_minutes">%1$d min ago</string>
+    <string name="age_hours">%1$d h ago</string>
+    <string name="age_days">%1$d days ago</string>
 </resources>

@@ -14,7 +14,9 @@ class BaytnaApp : Application() {
         container.sync.start()
         container.appScope.launch {
             // Only touch WorkManager when reminders were turned on.
-            if (container.settings.settings.first().remindersEnabled) container.reminders.schedule(true)
+            val s = container.settings.settings.first()
+            if (s.remindersEnabled) container.reminders.schedule(true)
+            com.baytna.app.data.prices.PriceScheduler.schedule(this@BaytnaApp, s.autoPrices, s.pricesWifiOnly)
         }
     }
 }

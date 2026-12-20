@@ -81,6 +81,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.baytna.app.data.repo.toAllocation
 import com.baytna.app.ui.Routes
+import com.baytna.app.ui.animatedFraction
 import com.baytna.app.ui.navigateTabRoute
 import com.baytna.domain.finance.AdvancedInsightsCalculator
 import com.baytna.domain.finance.BudgetInsights
@@ -837,7 +838,7 @@ private fun VBar(value: Long, max: Long, color: Color, width: androidx.compose.u
         return
     }
     Box(
-        Modifier.width(width).heightIn(min = 3.dp).fillMaxHeight((value.toFloat() / max).coerceIn(0f, 1f))
+        Modifier.width(width).heightIn(min = 3.dp).fillMaxHeight(animatedFraction(value.toFloat() / max))
             .background(color, RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)),
     )
 }
@@ -851,7 +852,7 @@ private fun OutlinedVBar(value: Long, max: Long, color: Color, width: androidx.c
     }
     val shape = RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)
     Box(
-        Modifier.width(width).heightIn(min = 3.dp).fillMaxHeight((value.toFloat() / max).coerceIn(0f, 1f))
+        Modifier.width(width).heightIn(min = 3.dp).fillMaxHeight(animatedFraction(value.toFloat() / max))
             .background(color.copy(alpha = 0.18f), shape)
             .border(1.5.dp, color, shape),
     )

@@ -64,6 +64,7 @@ import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.CategoryEntity
 import com.baytna.app.data.db.MemberEntity
 import com.baytna.app.ui.AppState
+import com.baytna.app.ui.sharedCard
 import com.baytna.app.ui.CategoryIcons
 import com.baytna.app.ui.EmptyState
 import com.baytna.app.ui.MainViewModel
@@ -170,7 +171,7 @@ fun AccountDetailScreen(vm: MainViewModel, state: AppState.Ready, accountId: Str
                 item { CardSection(vm, state, account, planning.rules, nav) }
             }
             item {
-                SectionCard(Modifier.padding(16.dp), title = stringResource(R.string.balance)) {
+                SectionCard(Modifier.padding(16.dp).sharedCard("account-$accountId"), title = stringResource(R.string.balance)) {
                     Text(money(snapshot.balances[accountId] ?: Money.ZERO, currency = account.currency),
                         style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     if (account.currency != snapshot.household.currency) ForeignValueLine(snapshot, account)

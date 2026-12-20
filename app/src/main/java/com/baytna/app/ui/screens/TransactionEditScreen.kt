@@ -217,6 +217,7 @@ fun TransactionEditScreen(
         snapshot.active.asSequence().flatMap { Tags.decode(it.tags) }.distinctBy { it.lowercase() }.take(12).toList()
     }
 
+    val confirmHaptic = com.baytna.app.ui.rememberConfirmHaptic()
     fun save() {
         val amount = parsedAmount ?: Money.ZERO
         val occurredAt = when {
@@ -247,7 +248,7 @@ fun TransactionEditScreen(
             destinationAmount = receivedAmount,
         )
         val staged = stagedReceipts.toList()
-        vm.launch(onSuccess = { saving = false; nav.popBackStack() }, onFailure = { saving = false }) {
+        vm.launch(onSuccess = { saving = false; confirmHaptic(); nav.popBackStack() }, onFailure = { saving = false }) {
             val savedId = saveTransaction(input)
             if (staged.isNotEmpty()) receiptStore.attach(savedId, staged)
             if (draft != null) {

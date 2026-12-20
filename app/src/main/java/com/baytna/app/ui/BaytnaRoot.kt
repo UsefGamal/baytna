@@ -64,6 +64,7 @@ import com.baytna.app.ui.screens.CapturedScreen
 import com.baytna.app.ui.screens.HoldingDetailScreen
 import com.baytna.app.ui.screens.HoldingEditScreen
 import com.baytna.app.ui.screens.InvestmentsScreen
+import com.baytna.app.ui.screens.InvestImportScreen
 import com.baytna.app.ui.screens.SubscriptionsScreen
 import com.baytna.app.ui.screens.DebtDetailScreen
 import com.baytna.app.ui.screens.DebtsScreen

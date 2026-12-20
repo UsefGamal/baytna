@@ -30,8 +30,16 @@ data class GoalProgress(
     val estimatedCompletion: YearMonth?,
     /** Monthly amount needed to reach the target by its date; null without a target date or when reached. */
     val neededPerMonth: Money?,
+    /**
+     * Market value of what was saved, for a goal that follows an account holding investments: [saved] plus the
+     * gain (or loss) of those holdings. Null for every other goal. When set, the bar, [percent] and [remaining]
+     * use it, and [saved] is what was put in.
+     */
+    val worth: Money? = null,
 ) {
-    val reached: Boolean get() = target.isPositive && saved >= target
+    /** What the bar shows: market value when known, otherwise what was saved. */
+    val current: Money get() = worth ?: saved
+    val reached: Boolean get() = target.isPositive && current >= target
 }
 
 object SavingsMath {
@@ -42,12 +50,21 @@ object SavingsMath {
     /** A withdrawal can only take out what was saved. */
     fun canWithdraw(movements: List<GoalMovement>, amount: Money): Boolean = amount.isPositive && amount <= saved(movements)
 
-    fun progress(target: Money, movements: List<GoalMovement>, today: LocalDate, targetDate: LocalDate? = null): GoalProgress {
+    /** [marketGain]: gain of the investments in a linked account, so progress follows their market value. */
+    fun progress(
+        target: Money,
+        movements: List<GoalMovement>,
+        today: LocalDate,
+        targetDate: LocalDate? = null,
+        marketGain: Money? = null,
+    ): GoalProgress {
         val saved = saved(movements)
-        val remaining = Money(maxOf(0L, target.minor - saved.minor))
+        val worth = marketGain?.let { saved + it }
+        val current = worth ?: saved
+        val remaining = Money(maxOf(0L, target.minor - current.minor))
         val percent = when {
             target.minor <= 0 -> 0
-            else -> minOf(100L, maxOf(0L, saved.minor) * 100 / target.minor)
+            else -> minOf(100L, maxOf(0L, current.minor) * 100 / target.minor)
         }
         val first = movements.minOfOrNull { it.date }
         val pace = if (first == null) null else {
@@ -63,7 +80,7 @@ object SavingsMath {
             val months = (ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(targetDate)) + 1).coerceAtLeast(1)
             Money((remaining.minor + months - 1) / months)
         } else null
-        return GoalProgress(target, saved, percent, remaining, pace, estimate, needed)
+        return GoalProgress(target, saved, percent, remaining, pace, estimate, needed, worth)
     }
 }
 

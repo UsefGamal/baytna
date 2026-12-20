@@ -171,20 +171,24 @@ fun SavingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
     val planning by vm.planning.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     val today = today()
+    val holdings by vm.holdings.collectAsStateWithLifecycle()
+    val gains = remember(holdings, state.snapshot.rates, state.snapshot.autoPriceRows) {
+        accountGains(holdings, state.snapshot.rates, com.baytna.app.data.repo.stockPrices(state.snapshot.autoPriceRows))
+    }
     SubScreen(stringResource(R.string.savings_goals), nav, actions = {
         IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_goal)) }
     }) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 SectionCard(title = stringResource(R.string.total_saved)) {
-                    val total = planning.goals.sumOf { planning.progress(it, today, state.snapshot.ledger).saved.minor }
+                    val total = planning.goals.sumOf { planning.progress(it, today, state.snapshot.ledger, gains).current.minor }
                     Text(money(Money(total)), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Muted(stringResource(R.string.savings_note))
                 }
             }
             if (planning.goals.isEmpty()) item { EmptyState(stringResource(R.string.no_goals)) }
             items(planning.goals, key = { it.id }) { g ->
-                GoalCard(g, planning.progress(g, today, state.snapshot.ledger), state) { nav.navigate("goal/${g.id}") }
+                GoalCard(g, planning.progress(g, today, state.snapshot.ledger, gains), state) { nav.navigate("goal/${g.id}") }
             }
         }
     }
@@ -199,9 +203,23 @@ private fun GoalCard(goal: SavingsGoalEntity, p: com.baytna.domain.planning.Goal
             Text("${p.percent}%", fontWeight = FontWeight.SemiBold)
         }
         BudgetProgress(p.percent, BudgetWarning.NONE)
-        Text(stringResource(R.string.saved_of_target, money(p.saved), money(p.target)), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.saved_of_target, money(p.current), money(p.target)), style = MaterialTheme.typography.bodyMedium)
+        PutInLine(p)
         GoalHints(goal, p, state)
     }
+}
+
+/** "You put in X, now worth Y" under a goal whose account holds investments, so a gain or loss is visible. */
+@Composable
+private fun PutInLine(p: com.baytna.domain.planning.GoalProgress) {
+    val worth = p.worth ?: return
+    val change = worth - p.saved
+    Text(
+        stringResource(R.string.goal_put_in_worth, money(p.saved), money(worth)) +
+            if (change.minor != 0L) " (" + money(change, signed = true) + ")" else "",
+        color = netColor(change),
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Composable
@@ -230,6 +248,10 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
     var deleting by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf<ContributionType?>(null) }
     var removing by remember { mutableStateOf<GoalContributionEntity?>(null) }
+    val holdings by vm.holdings.collectAsStateWithLifecycle()
+    val gains = remember(holdings, state.snapshot.rates, state.snapshot.autoPriceRows) {
+        accountGains(holdings, state.snapshot.rates, com.baytna.app.data.repo.stockPrices(state.snapshot.autoPriceRows))
+    }
     SubScreen(goal?.name ?: stringResource(R.string.savings_goals), nav, actions = {
         if (goal != null) {
             IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_goal)) }
@@ -240,7 +262,7 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
             EmptyState(stringResource(R.string.goal_not_found))
             return@SubScreen
         }
-        val p = planning.progress(goal, today(), state.snapshot.ledger)
+        val p = planning.progress(goal, today(), state.snapshot.ledger, gains)
         val linked = goal.linkedAccountId
         val movements = if (linked != null) emptyList() else planning.contributionsByGoal[goal.id].orEmpty()
         val transferIds = linked?.let { id -> LinkedGoalMath.transfers(state.snapshot.ledger, id, goal.createdAt).map { it.id }.toSet() }
@@ -250,9 +272,10 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 SectionCard {
-                    Text(money(p.saved), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.saved_of_target, money(p.saved), money(p.target)))
+                    Text(money(p.current), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.saved_of_target, money(p.current), money(p.target)))
                     BudgetProgress(p.percent, BudgetWarning.NONE)
+                    PutInLine(p)
                     if (!p.reached) Muted(stringResource(R.string.remaining_amount, money(p.remaining)))
                     p.monthlyPace?.let { Muted(stringResource(R.string.monthly_pace, money(it))) }
                     GoalHints(goal, p, state)

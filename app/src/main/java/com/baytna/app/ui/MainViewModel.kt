@@ -67,12 +67,18 @@ data class PlanningState(
         goal.linkedAccountId?.let { LinkedGoalMath.movements(ledger, it, goal.createdAt) }
             ?: contributionsByGoal[goal.id].orEmpty().map { it.toMovement() }
 
-    fun progress(goal: SavingsGoalEntity, today: LocalDate, ledger: List<LedgerEntry>): GoalProgress = SavingsMath.progress(
-        Money(goal.targetMinor),
-        movements(goal, ledger),
-        today,
-        goal.targetDate(),
-    )
+    /**
+     * [gains]: gain of the investments in each Savings account (see accountGains), so a goal that follows an account
+     * holding investments shows their market value, with what was put in kept as [GoalProgress.saved].
+     */
+    fun progress(goal: SavingsGoalEntity, today: LocalDate, ledger: List<LedgerEntry>, gains: Map<String, Money> = emptyMap()): GoalProgress =
+        SavingsMath.progress(
+            Money(goal.targetMinor),
+            movements(goal, ledger),
+            today,
+            goal.targetDate(),
+            marketGain = goal.linkedAccountId?.let { gains[it] },
+        )
 
     fun goalInputs(ledger: List<LedgerEntry>): List<GoalInput> =
         goals.map { GoalInput(it.id, Money(it.targetMinor), it.targetDate(), movements(it, ledger)) }
@@ -213,6 +219,10 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         container.settings.setAutoPrices(on)
         val s = container.settings.settings.first()
         com.baytna.app.data.prices.PriceScheduler.schedule(container.appContext, s.autoPrices, s.pricesWifiOnly)
+    }
+
+    fun setFiSettings(multiplier: Int, realReturnBps: Int, savingsRateTarget: Int) = viewModelScope.launch {
+        container.settings.setFiSettings(multiplier, realReturnBps, savingsRateTarget)
     }
 
     fun setPricesWifiOnly(on: Boolean) = viewModelScope.launch {

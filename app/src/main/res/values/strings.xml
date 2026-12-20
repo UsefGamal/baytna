@@ -1015,4 +1015,55 @@
     <string name="capture_fill_at">%1$s each</string>
     <string name="capture_fill_new">New stock</string>
     <string name="capture_fill_apply">Update investment</string>
+    <string name="fi_title">Financial freedom</string>
+    <string name="fi_progress">%1$s of the way</string>
+    <string name="fi_invested_of">Investments %1$s of %2$s</string>
+    <string name="fi_number_basis">FI number: %1$s a year of spending × %2$d (from %3$d months)</string>
+    <string name="fi_next">Next: %1$s · %2$d%%</string>
+    <string name="fi_all_reached">Every milestone reached</string>
+    <string name="fi_projected">At today\'s pace: around %1$s (%2$s)</string>
+    <string name="fi_reached_now">Your investments already cover a year of spending × your multiplier.</string>
+    <string name="fi_no_date">Not reachable at today\'s saving pace. Saving more each month gives a date.</string>
+    <string name="fi_save_more">Saving %1$d%% more of income: %2$s sooner</string>
+    <string name="fi_in_years">in about %1$d years</string>
+    <string name="fi_in_months">in %1$d months</string>
+    <string name="fi_needs_data">Financial freedom needs one full budget month of spending. Check back after this month ends.</string>
+    <string name="fi_milestones">Milestones</string>
+    <string name="fi_milestones_count">%1$d of %2$d reached</string>
+    <string name="fi_ms_emergency">Emergency fund full</string>
+    <string name="fi_ms_emergency_goal">From your goal %1$s</string>
+    <string name="fi_ms_emergency_default">6 months of spending in Savings accounts</string>
+    <string name="fi_ms_no_card_debt">No overdue card debt</string>
+    <string name="fi_ms_no_card_debt_hint">Every card statement paid by its due date</string>
+    <string name="fi_ms_one_year">One year of spending invested</string>
+    <string name="fi_ms_quarter" formatted="false">25% of FI (Coast FI)</string>
+    <string name="fi_ms_quarter_hint">If you stopped adding, growth alone could carry you to FI by your 60s</string>
+    <string name="fi_ms_half" formatted="false">50% of FI</string>
+    <string name="fi_ms_half_hint">Investment income could cover your fixed bills</string>
+    <string name="fi_ms_full" formatted="false">100% of FI</string>
+    <string name="fi_ms_full_hint">Investments cover everything; work becomes optional</string>
+    <string name="fi_amount_of">%1$s of %2$s</string>
+    <string name="fi_reached">Reached</string>
+    <string name="fi_not_yet">Not yet</string>
+    <string name="fi_savings_rate">Savings rate</string>
+    <string name="fi_savings_rate_helper">Net moved to savings as a share of income, last 12 months</string>
+    <string name="fi_avg_rate">Average of full months: %1$s</string>
+    <string name="fi_target_rate">Your target: %1$s</string>
+    <string name="fi_no_income">no income</string>
+    <string name="fi_target_line">Target line</string>
+    <string name="fi_settings">Your assumptions</string>
+    <string name="fi_multiplier">FI number = yearly spending × %1$d</string>
+    <string name="fi_multiplier_less">Lower multiplier</string>
+    <string name="fi_multiplier_more">Higher multiplier</string>
+    <string name="fi_return">Return above inflation: %1$s a year</string>
+    <string name="fi_return_less">Lower return</string>
+    <string name="fi_return_more">Higher return</string>
+    <string name="fi_target">Savings-rate target: %1$s</string>
+    <string name="fi_target_none">Savings-rate target: none</string>
+    <string name="fi_target_less">Lower target</string>
+    <string name="fi_target_more">Higher target</string>
+    <string name="fi_settings_hint">×30 leaves more room than the US ×25 for inflation and the pound. These settings are kept on this phone.</string>
+    <string name="fi_note">Estimates in today\'s pounds, using the return above. Not financial advice.</string>
+    <string name="fi_see_details">See details</string>
+    <string name="goal_put_in_worth">You put in %1$s, now worth %2$s</string>
 </resources>

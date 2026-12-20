@@ -44,7 +44,17 @@ data class Settings(
     val autoPrices: Boolean = true,
     /** Only fetch prices on Wi-Fi. */
     val pricesWifiOnly: Boolean = false,
-)
+    /** Financial freedom: FI number = yearly spending × this (20-40, default 30). */
+    val fiMultiplier: Int = com.baytna.domain.invest.FiSettings.DEFAULT_MULTIPLIER,
+    /** Financial freedom: assumed yearly return above inflation, in basis points (default 500 = 5%). */
+    val fiRealReturnBps: Int = com.baytna.domain.invest.FiSettings.DEFAULT_REAL_RETURN_BPS,
+    /** Financial freedom: savings-rate target in whole percent; 0 = none. */
+    val savingsRateTarget: Int = 0,
+) {
+    val fiSettings: com.baytna.domain.invest.FiSettings get() = com.baytna.domain.invest.FiSettings(
+        fiMultiplier, fiRealReturnBps, savingsRateTarget.takeIf { it > 0 },
+    )
+}
 
 private val Context.dataStore by preferencesDataStore(name = "baytna_settings")
 
@@ -61,6 +71,9 @@ class SettingsStore(private val context: Context) {
     private val tourSeenKey = booleanPreferencesKey("tour_seen")
     private val autoPricesKey = booleanPreferencesKey("auto_prices")
     private val pricesWifiKey = booleanPreferencesKey("prices_wifi_only")
+    private val fiMultiplierKey = intPreferencesKey("fi_multiplier")
+    private val fiReturnKey = intPreferencesKey("fi_real_return_bps")
+    private val savingsTargetKey = intPreferencesKey("savings_rate_target")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
     private val doneStepsKey = stringSetPreferencesKey("done_one_time_steps")
 
@@ -78,6 +91,11 @@ class SettingsStore(private val context: Context) {
             tourSeen = p[tourSeenKey] ?: false,
             autoPrices = p[autoPricesKey] ?: true,
             pricesWifiOnly = p[pricesWifiKey] ?: false,
+            fiMultiplier = (p[fiMultiplierKey] ?: com.baytna.domain.invest.FiSettings.DEFAULT_MULTIPLIER)
+                .coerceIn(com.baytna.domain.invest.FiSettings.MULTIPLIERS),
+            fiRealReturnBps = (p[fiReturnKey] ?: com.baytna.domain.invest.FiSettings.DEFAULT_REAL_RETURN_BPS)
+                .coerceIn(com.baytna.domain.invest.FiSettings.REAL_RETURNS_BPS),
+            savingsRateTarget = (p[savingsTargetKey] ?: 0).coerceIn(0, 90),
         )
     }
 
@@ -98,6 +116,14 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setPricesWifiOnly(on: Boolean) {
         context.dataStore.edit { it[pricesWifiKey] = on }
+    }
+
+    suspend fun setFiSettings(multiplier: Int, realReturnBps: Int, savingsRateTarget: Int) {
+        context.dataStore.edit {
+            it[fiMultiplierKey] = multiplier.coerceIn(com.baytna.domain.invest.FiSettings.MULTIPLIERS)
+            it[fiReturnKey] = realReturnBps.coerceIn(com.baytna.domain.invest.FiSettings.REAL_RETURNS_BPS)
+            it[savingsTargetKey] = savingsRateTarget.coerceIn(0, 90)
+        }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {

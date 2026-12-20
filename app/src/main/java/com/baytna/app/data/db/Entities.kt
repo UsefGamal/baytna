@@ -490,3 +490,60 @@ data class SyncCursorEntity(
     val cursor: String,
     val updatedAt: Long,
 )
+
+/**
+ * Something the household has invested in (schema 10): a certificate, a fund, a stock, gold or foreign cash. It is kept
+ * in one of the household's Savings accounts, so it never counts as spending, and it never changes an account balance:
+ * it describes how money already moved to savings is invested. [kind] is a [com.baytna.domain.invest.HoldingKind] name,
+ * kept as text so a kind added by a newer app version is skipped instead of crashing.
+ */
+@Entity(
+    tableName = "holdings",
+    foreignKeys = [ForeignKey(entity = HouseholdEntity::class, parentColumns = ["id"], childColumns = ["householdId"])],
+    indices = [Index("householdId")],
+)
+data class HoldingEntity(
+    @PrimaryKey val id: String,
+    val householdId: String,
+    /** The Savings account it is kept in. */
+    val accountId: String,
+    val kind: String,
+    val name: String,
+    /** EGP for certificates, funds and stocks; the gold karat or foreign currency for GOLD and FOREIGN_CURRENCY. */
+    val currency: String,
+    /** What was paid, in EGP piastres. */
+    val costMinor: Long,
+    /** Certificates: the amount deposited, in EGP piastres. */
+    val principalMinor: Long,
+    /** GOLD and FOREIGN_CURRENCY: the amount held, in [currency] minor units (hundredths of a gram, cents). */
+    val amountMinor: Long,
+    /** Funds and stocks: units held × 1,000,000. */
+    val unitsMicro: Long,
+    /** Funds and stocks: EGP per unit × 1,000,000, typed by a member; null until set. */
+    val priceMicro: Long?,
+    val priceUpdatedAt: Long?,
+    /** Member who owns it; null = the household. */
+    val ownerUserId: String?,
+    val note: String,
+    /** Certificates only. */
+    val bank: String?,
+    /** Yearly rate in basis points (17.75% = 1775). */
+    val rateBps: Int?,
+    /** [com.baytna.domain.invest.RateType] name. */
+    val rateType: String?,
+    /** ISO local date. */
+    val startDate: String?,
+    val termMonths: Int?,
+    /** [com.baytna.domain.invest.PayoutFrequency] name. */
+    val payoutFrequency: String?,
+    /** The account payouts are paid into. */
+    val payoutAccountId: String?,
+    /** The recurring income rule that carries the payouts; null for payouts at maturity. */
+    val recurringRuleId: String?,
+    /** When it was broken early or cashed in; it then no longer counts in the portfolio. */
+    val closedAt: Long?,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val version: Int = 1,
+    val deletedAt: Long? = null,
+)

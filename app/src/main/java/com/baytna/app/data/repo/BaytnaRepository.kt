@@ -325,6 +325,10 @@ class BaytnaRepository(
         enqueue(householdId, ACTIVITY, row.id, SyncOutboxEntity.OP_CREATE, Payloads.of(row), null, log = false)
     }
 
+    /** The member using this phone, or the household's first member: who a generated record is "paid by". */
+    internal suspend fun actingMember(householdId: String): String? =
+        actor()?.takeIf { members.get(it)?.householdId == householdId } ?: members.first(householdId)?.id
+
     internal fun checkVersion(entity: String, id: String, actual: Int, expected: Int?) {
         if (expected != null && actual != expected) throw VersionConflictException(entity, id)
     }

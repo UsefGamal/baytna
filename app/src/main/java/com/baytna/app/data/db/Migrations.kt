@@ -178,4 +178,21 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+/** Schema 10: investments (certificates, funds, stocks, gold, foreign cash) kept in Savings accounts. */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `holdings` (`id` TEXT NOT NULL, `householdId` TEXT NOT NULL, `accountId` TEXT NOT NULL, " +
+                "`kind` TEXT NOT NULL, `name` TEXT NOT NULL, `currency` TEXT NOT NULL, `costMinor` INTEGER NOT NULL, " +
+                "`principalMinor` INTEGER NOT NULL, `amountMinor` INTEGER NOT NULL, `unitsMicro` INTEGER NOT NULL, " +
+                "`priceMicro` INTEGER, `priceUpdatedAt` INTEGER, `ownerUserId` TEXT, `note` TEXT NOT NULL, `bank` TEXT, " +
+                "`rateBps` INTEGER, `rateType` TEXT, `startDate` TEXT, `termMonths` INTEGER, `payoutFrequency` TEXT, " +
+                "`payoutAccountId` TEXT, `recurringRuleId` TEXT, `closedAt` INTEGER, `createdAt` INTEGER NOT NULL, " +
+                "`updatedAt` INTEGER NOT NULL, `version` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`), " +
+                "FOREIGN KEY(`householdId`) REFERENCES `households`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION)",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_holdings_householdId` ON `holdings` (`householdId`)")
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)

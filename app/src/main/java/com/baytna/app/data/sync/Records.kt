@@ -3,6 +3,7 @@ package com.baytna.app.data.sync
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.ActivityEntity
 import com.baytna.app.data.db.DebtEntity
+import com.baytna.app.data.db.HoldingEntity
 import com.baytna.app.data.db.DebtPaymentEntity
 import com.baytna.app.data.db.ExchangeRateEntity
 import com.baytna.app.data.db.GameyaEntity
@@ -48,9 +49,10 @@ internal object Records {
     const val DEBT_PAYMENT = "debt_payment"
     const val GAMEYA = "gameya"
     const val RATE = "exchange_rate"
+    const val HOLDING = "holding"
 
     /** Parents before children, so foreign keys hold when a batch is applied. */
-    val APPLY_ORDER = listOf(HOUSEHOLD, MEMBER, ACCOUNT, CATEGORY, BUDGET, TRANSACTION, ALLOCATION, GOAL, CONTRIBUTION, RULE, DEBT, DEBT_PAYMENT, GAMEYA, RATE, ACTIVITY)
+    val APPLY_ORDER = listOf(HOUSEHOLD, MEMBER, ACCOUNT, CATEGORY, BUDGET, TRANSACTION, ALLOCATION, GOAL, CONTRIBUTION, RULE, DEBT, DEBT_PAYMENT, GAMEYA, RATE, HOLDING, ACTIVITY)
 
     private fun JSONObject.str(k: String): String? = if (!has(k) || isNull(k)) null else getString(k)
     private fun JSONObject.long(k: String, fallback: Long): Long = if (!has(k) || isNull(k)) fallback else getLong(k)
@@ -181,6 +183,23 @@ internal object Records {
         deletedAt = j.longOrNull("deletedAt"),
     )
 
+    fun holding(j: JSONObject): HoldingEntity {
+        // A kind added by a newer app version is skipped (IllegalArgumentException), never stored half-understood.
+        require(com.baytna.domain.invest.HoldingKind.of(j.getString("kind")) != null) { "unknown holding kind" }
+        return HoldingEntity(
+            id = j.getString("id"), householdId = j.getString("householdId"), accountId = j.getString("accountId"),
+            kind = j.getString("kind"), name = j.getString("name"), currency = j.optString("currency", "EGP"),
+            costMinor = j.long("costMinor", 0), principalMinor = j.long("principalMinor", 0), amountMinor = j.long("amountMinor", 0),
+            unitsMicro = j.long("unitsMicro", 0), priceMicro = j.longOrNull("priceMicro"), priceUpdatedAt = j.longOrNull("priceUpdatedAt"),
+            ownerUserId = j.str("ownerUserId"), note = j.optString("note", ""), bank = j.str("bank"),
+            rateBps = j.intOrNull("rateBps"), rateType = j.str("rateType"), startDate = j.str("startDate"),
+            termMonths = j.intOrNull("termMonths"), payoutFrequency = j.str("payoutFrequency"),
+            payoutAccountId = j.str("payoutAccountId"), recurringRuleId = j.str("recurringRuleId"), closedAt = j.longOrNull("closedAt"),
+            createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
+            deletedAt = j.longOrNull("deletedAt"),
+        )
+    }
+
     fun rate(j: JSONObject) = ExchangeRateEntity(
         id = j.getString("id"), householdId = j.getString("householdId"), currency = j.getString("currency"),
         rateMinor = j.getLong("rateMinor"), updatedBy = j.str("updatedBy"),
@@ -225,6 +244,7 @@ internal object Records {
             DEBT_PAYMENT -> dao.debtPaymentVersion(id)
             GAMEYA -> dao.gameyaVersion(id)
             RATE -> dao.rateVersion(id)
+            HOLDING -> dao.holdingVersion(id)
             else -> null
         }
     }

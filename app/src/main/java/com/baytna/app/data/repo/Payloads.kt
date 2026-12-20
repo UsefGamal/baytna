@@ -3,6 +3,7 @@ package com.baytna.app.data.repo
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.ActivityEntity
 import com.baytna.app.data.db.DebtEntity
+import com.baytna.app.data.db.HoldingEntity
 import com.baytna.app.data.db.DebtPaymentEntity
 import com.baytna.app.data.db.ExchangeRateEntity
 import com.baytna.app.data.db.GameyaEntity
@@ -102,6 +103,16 @@ internal object Payloads {
         "id" to a.id, "householdId" to a.householdId, "actorMemberId" to a.actorMemberId, "entityType" to a.entityType,
         "entityId" to a.entityId, "action" to a.action, "detail" to a.detail, "amountMinor" to a.amountMinor,
         "label" to a.label, "createdAt" to a.createdAt, "version" to a.version,
+    )
+
+    fun of(h: HoldingEntity) = obj(
+        "id" to h.id, "householdId" to h.householdId, "accountId" to h.accountId, "kind" to h.kind, "name" to h.name,
+        "currency" to h.currency, "costMinor" to h.costMinor, "principalMinor" to h.principalMinor, "amountMinor" to h.amountMinor,
+        "unitsMicro" to h.unitsMicro, "priceMicro" to h.priceMicro, "priceUpdatedAt" to h.priceUpdatedAt,
+        "ownerUserId" to h.ownerUserId, "note" to h.note, "bank" to h.bank, "rateBps" to h.rateBps, "rateType" to h.rateType,
+        "startDate" to h.startDate, "termMonths" to h.termMonths, "payoutFrequency" to h.payoutFrequency,
+        "payoutAccountId" to h.payoutAccountId, "recurringRuleId" to h.recurringRuleId, "closedAt" to h.closedAt,
+        "createdAt" to h.createdAt, "updatedAt" to h.updatedAt, "version" to h.version, "deletedAt" to h.deletedAt,
     )
 
     fun of(d: DebtEntity) = obj(

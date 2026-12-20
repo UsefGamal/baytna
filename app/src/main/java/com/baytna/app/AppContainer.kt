@@ -27,6 +27,7 @@ class AppContainer(context: Context) {
     val settings = SettingsStore(context)
     val repository = BaytnaRepository(database, actor = { settings.settings.first().currentMemberId })
     val debts = DebtRepository(database, repository)
+    val invest = com.baytna.app.data.repo.InvestRepository(database, repository)
     val capture = CaptureRepository(database)
     val captureHints = PrefsCaptureHints(context)
     val reminders = Reminders(context, repository, settings, debts)

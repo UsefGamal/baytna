@@ -170,6 +170,11 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ExtrasState())
 
+    /** The household's investments, including cashed-in ones (deleted ones are left out). */
+    val holdings: StateFlow<List<com.baytna.app.data.db.HoldingEntity>> = repo.observeHousehold()
+        .flatMapLatest { h -> if (h == null) flowOf(emptyList()) else container.invest.observeHoldings(h.id) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     /** Turns daily reminders on or off; when turning on, shows anything already due right away. */
     fun setReminders(enabled: Boolean) = viewModelScope.launch {
         container.settings.setRemindersEnabled(enabled)

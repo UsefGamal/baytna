@@ -771,6 +771,7 @@ private fun entityLabel(a: ActivityEntity): String {
         "debt_payment" -> stringResource(R.string.debt_payment)
         "gameya" -> stringResource(R.string.ent_gameya)
         "exchange_rate" -> stringResource(R.string.ent_rate)
+        "holding" -> stringResource(R.string.ent_holding)
         else -> a.entityType
     }
 }

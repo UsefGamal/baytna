@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.material.icons.filled.Assessment
@@ -89,6 +90,7 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         item {
             SectionCard(title = stringResource(R.string.planning)) {
                 NavRow(Icons.Filled.Savings, stringResource(R.string.savings_goals)) { nav.navigate("savings") }
+                NavRow(Icons.AutoMirrored.Filled.TrendingUp, stringResource(R.string.investments_title)) { nav.navigate("investments") }
                 NavRow(Icons.Filled.Autorenew, stringResource(R.string.recurring)) { nav.navigate("recurring") }
                 NavRow(Icons.Filled.Subscriptions, stringResource(R.string.subscriptions)) { nav.navigate("subscriptions") }
                 NavRow(Icons.Filled.Handshake, stringResource(R.string.debts_title)) { nav.navigate("debts") }

@@ -214,6 +214,7 @@ interface SyncDao {
     @Upsert suspend fun upsertDebtPayment(row: DebtPaymentEntity)
     @Upsert suspend fun upsertGameya(row: GameyaEntity)
     @Upsert suspend fun upsertRate(row: ExchangeRateEntity)
+    @Upsert suspend fun upsertHolding(row: HoldingEntity)
 
     @Query("SELECT version FROM households WHERE id = :id") suspend fun householdVersion(id: String): Int?
     @Query("SELECT version FROM household_members WHERE id = :id") suspend fun memberVersion(id: String): Int?
@@ -230,6 +231,7 @@ interface SyncDao {
     @Query("SELECT version FROM debt_payments WHERE id = :id") suspend fun debtPaymentVersion(id: String): Int?
     @Query("SELECT version FROM gameyas WHERE id = :id") suspend fun gameyaVersion(id: String): Int?
     @Query("SELECT version FROM exchange_rates WHERE id = :id") suspend fun rateVersion(id: String): Int?
+    @Query("SELECT version FROM holdings WHERE id = :id") suspend fun holdingVersion(id: String): Int?
 
     @Query("SELECT * FROM households WHERE id = :id") suspend fun household(id: String): HouseholdEntity?
 
@@ -288,6 +290,7 @@ interface BackupDao {
     @Query("SELECT * FROM debt_payments WHERE householdId = :h") suspend fun debtPayments(h: String): List<DebtPaymentEntity>
     @Query("SELECT * FROM gameyas WHERE householdId = :h") suspend fun gameyas(h: String): List<GameyaEntity>
     @Query("SELECT * FROM exchange_rates WHERE householdId = :h") suspend fun rates(h: String): List<ExchangeRateEntity>
+    @Query("SELECT * FROM holdings WHERE householdId = :h") suspend fun holdings(h: String): List<HoldingEntity>
 
     @Query("SELECT id FROM transactions") suspend fun transactionIds(): List<String>
 
@@ -299,6 +302,7 @@ interface BackupDao {
     @Query("DELETE FROM debts") suspend fun wipeDebts()
     @Query("DELETE FROM gameyas") suspend fun wipeGameyas()
     @Query("DELETE FROM exchange_rates") suspend fun wipeRates()
+    @Query("DELETE FROM holdings") suspend fun wipeHoldings()
     @Query("DELETE FROM activity_logs") suspend fun wipeActivity()
     @Query("DELETE FROM recurring_rules") suspend fun wipeRules()
     @Query("DELETE FROM goal_contributions") suspend fun wipeContributions()
@@ -388,4 +392,15 @@ interface CurrencyDao {
     @Query("SELECT * FROM receipts WHERE id = :id") suspend fun getReceipt(id: String): ReceiptEntity?
     @Insert suspend fun insertReceipt(row: ReceiptEntity)
     @Query("DELETE FROM receipts WHERE id = :id") suspend fun deleteReceipt(id: String)
+}
+
+/** Investments (schema 10), synced like debts: soft deletes and versioned edits. */
+@Dao
+interface InvestDao {
+    @Query("SELECT * FROM holdings WHERE householdId = :householdId AND deletedAt IS NULL ORDER BY createdAt")
+    fun observeHoldings(householdId: String): Flow<List<HoldingEntity>>
+
+    @Query("SELECT * FROM holdings WHERE id = :id") suspend fun get(id: String): HoldingEntity?
+    @Insert suspend fun insert(row: HoldingEntity)
+    @Update suspend fun update(row: HoldingEntity)
 }

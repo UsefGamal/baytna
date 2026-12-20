@@ -61,6 +61,9 @@ import androidx.navigation.navArgument
 import com.baytna.app.AppContainer
 import com.baytna.app.R
 import com.baytna.app.ui.screens.CapturedScreen
+import com.baytna.app.ui.screens.HoldingDetailScreen
+import com.baytna.app.ui.screens.HoldingEditScreen
+import com.baytna.app.ui.screens.InvestmentsScreen
 import com.baytna.app.ui.screens.SubscriptionsScreen
 import com.baytna.app.ui.screens.DebtDetailScreen
 import com.baytna.app.ui.screens.DebtsScreen
@@ -300,6 +303,10 @@ private fun MainScaffold(
             composable("captured") { CapturedScreen(vm, state, nav) }
             composable("debts") { DebtsScreen(vm, state, nav) }
             composable("rates") { RatesScreen(vm, state, nav) }
+            composable("investments") { InvestmentsScreen(vm, state, nav) }
+            composable("holding/new") { HoldingEditScreen(vm, state, null, nav) }
+            composable("holding/edit/{id}") { entry -> HoldingEditScreen(vm, state, entry.arguments?.getString("id"), nav) }
+            composable("holding/{id}") { entry -> HoldingDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
             composable("debt/{id}") { entry -> DebtDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
             composable("gameyas") { GameyasScreen(vm, state, nav) }
             composable("gameya/{id}") { entry -> GameyaDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }

@@ -148,6 +148,8 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         else SavingsGoalInsightsCalculator.build(planning.goalInputs(snapshot.ledger), period.startDate, period.endDateInclusive,
             java.time.LocalDate.now(com.baytna.domain.time.CAIRO))
     }
+    val holdings by vm.holdings.collectAsStateWithLifecycle()
+    val portfolio = remember(holdings, snapshot.rates) { summarize(holdings, snapshot.rates).takeIf { it.holdings.isNotEmpty() } }
     val pace = remember(report, period) { BudgetInsights.pace(report, period, System.currentTimeMillis()) }
     val name: (String) -> String = { id -> snapshot.membersById[id]?.displayName ?: "?" }
     val hasBudget = report != null && BudgetInsights.hasActiveBudget(report)
@@ -209,6 +211,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         goalInsights?.let { gi ->
             section { SavingsGoalsCard(gi, planning.goals.associate { it.id to it.name }) { id -> nav.navigate("goal/$id") } }
         }
+        portfolio?.let { p -> section { PortfolioTotalsCard(p) { nav.navigate("investments") } } }
     }
 }
 

@@ -53,6 +53,8 @@ import androidx.navigation.NavHostController
 import kotlinx.coroutines.flow.first
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -147,6 +149,7 @@ fun BaytnaRoot(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun MainScaffold(
     vm: MainViewModel,
@@ -243,90 +246,99 @@ private fun MainScaffold(
     ) { padding ->
         // Consume what the scaffold already padded, so top bars and imePadding inside screens don't add the
         // status bar or navigation bar a second time.
-        NavHost(nav, startDestination = "home", modifier = Modifier.padding(padding).consumeWindowInsets(padding).nestedScroll(fabScroll)) {
-            composable("home") { HomeScreen(vm, state, nav) }
-            composable("transactions") { TransactionsScreen(vm, state, nav) }
-            composable("budgets") { BudgetsScreen(vm, state) }
-            composable("insights") { InsightsScreen(vm, state, nav) }
-            composable(
-                "history?cat={cat}&payer={payer}&own={own}&acct={acct}&spend={spend}",
-                arguments = listOf("cat", "payer", "own", "acct", "spend").map {
-                    navArgument(it) { type = NavType.StringType; nullable = true; defaultValue = null }
-                },
-            ) { entry ->
-                val args = entry.arguments
-                val cat = args?.getString("cat")
-                val filter = com.baytna.domain.finance.HistoryFilter(
-                    categoryId = cat?.takeIf { it != "none" },
-                    uncategorized = cat == "none",
-                    payerId = args?.getString("payer"),
-                    ownership = args?.getString("own")?.let { o ->
-                        com.baytna.domain.model.Ownership.entries.firstOrNull { it.name == o }
-                    },
-                    accountId = args?.getString("acct"),
-                    spendingOnly = args?.getString("spend") == "1",
-                )
-                TransactionsScreen(vm, state, nav, initial = filter, standalone = true)
-            }
-            composable("more") { MoreScreen(vm, state, nav) }
-            composable("tour") {
-                TourScreen(
-                    onFinish = { vm.setTourSeen(); nav.popBackStack() },
-                    onOpen = { route ->
-                        vm.setTourSeen()
-                        nav.popBackStack()
-                        if (tabs.any { it.route == route }) nav.navigateTab(route) else nav.navigate(route)
-                    },
-                )
-            }
-            composable(
-                "tx?id={id}&dup={dup}&type={type}&draft={draft}",
-                arguments = listOf(
-                    navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null },
-                    navArgument("dup") { type = NavType.StringType; nullable = true; defaultValue = null },
-                    navArgument("type") { type = NavType.StringType; nullable = true; defaultValue = null },
-                    navArgument("draft") { type = NavType.StringType; nullable = true; defaultValue = null },
-                ),
-            ) { entry ->
-                val draftId = entry.arguments?.getString("draft")
-                val extras by vm.extras.collectAsStateWithLifecycle()
-                val draft = remember(draftId) { draftId?.let { id -> extras.drafts.firstOrNull { it.id == id } } }
-                TransactionEditScreen(
-                    vm = vm,
-                    state = state,
-                    editId = entry.arguments?.getString("id"),
-                    duplicateOf = entry.arguments?.getString("dup"),
-                    initialType = entry.arguments?.getString("type"),
-                    nav = nav,
-                    draft = draft,
-                )
-            }
-            composable("accounts") { AccountsScreen(vm, state, nav) }
-            composable("account/{id}") { entry -> AccountDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
-            composable("categories") { CategoriesScreen(vm, state, nav) }
-            composable("members") { MembersScreen(vm, state, nav) }
-            composable("savings") { SavingsScreen(vm, state, nav) }
-            composable("goal/{id}") { entry -> GoalDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
-            composable("recurring") { RecurringScreen(vm, state, nav) }
-            composable("subscriptions") { SubscriptionsScreen(vm, state, nav) }
-            composable("captured") { CapturedScreen(vm, state, nav) }
-            composable("debts") { DebtsScreen(vm, state, nav) }
-            composable("rates") { RatesScreen(vm, state, nav) }
-            composable("investments") { InvestmentsScreen(vm, state, nav) }
-            composable("freedom") { com.baytna.app.ui.screens.FreedomScreen(vm, state, nav) }
-            composable("holding/new") { HoldingEditScreen(vm, state, null, nav) }
-            composable("invest/import") { InvestImportScreen(vm, state, nav) }
-            composable("holding/edit/{id}") { entry -> HoldingEditScreen(vm, state, entry.arguments?.getString("id"), nav) }
-            composable("holding/{id}") { entry -> HoldingDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
-            composable("debt/{id}") { entry -> DebtDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
-            composable("gameyas") { GameyasScreen(vm, state, nav) }
-            composable("gameya/{id}") { entry -> GameyaDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
-            composable("activity") { ActivityScreen(vm, state, nav) }
-            composable("reports") { ReportsScreen(vm, state, nav) }
-            composable("data") { DataScreen(vm, state, nav) }
-            composable("cloud") {
-                val cloudVm: CloudViewModel = viewModel(factory = viewModelFactory { initializer { CloudViewModel(vm.container) } })
-                CloudScreen(cloudVm, state.snapshot.household, state.snapshot.members, state.me.id, state.pendingSync) { nav.popBackStack() }
+        // Card-to-page transitions (account card on Home -> account page) share bounds across these destinations.
+        SharedTransitionLayout {
+            CompositionLocalProvider(LocalSharedScope provides this) {
+                NavHost(nav, startDestination = "home", modifier = Modifier.padding(padding).consumeWindowInsets(padding).nestedScroll(fabScroll)) {
+                    composable("home") { CompositionLocalProvider(LocalNavAnimatedScope provides this) { HomeScreen(vm, state, nav) } }
+                    composable("transactions") { TransactionsScreen(vm, state, nav) }
+                    composable("budgets") { BudgetsScreen(vm, state) }
+                    composable("insights") { InsightsScreen(vm, state, nav) }
+                    composable(
+                        "history?cat={cat}&payer={payer}&own={own}&acct={acct}&spend={spend}",
+                        arguments = listOf("cat", "payer", "own", "acct", "spend").map {
+                            navArgument(it) { type = NavType.StringType; nullable = true; defaultValue = null }
+                        },
+                    ) { entry ->
+                        val args = entry.arguments
+                        val cat = args?.getString("cat")
+                        val filter = com.baytna.domain.finance.HistoryFilter(
+                            categoryId = cat?.takeIf { it != "none" },
+                            uncategorized = cat == "none",
+                            payerId = args?.getString("payer"),
+                            ownership = args?.getString("own")?.let { o ->
+                                com.baytna.domain.model.Ownership.entries.firstOrNull { it.name == o }
+                            },
+                            accountId = args?.getString("acct"),
+                            spendingOnly = args?.getString("spend") == "1",
+                        )
+                        TransactionsScreen(vm, state, nav, initial = filter, standalone = true)
+                    }
+                    composable("more") { MoreScreen(vm, state, nav) }
+                    composable("tour") {
+                        TourScreen(
+                            onFinish = { vm.setTourSeen(); nav.popBackStack() },
+                            onOpen = { route ->
+                                vm.setTourSeen()
+                                nav.popBackStack()
+                                if (tabs.any { it.route == route }) nav.navigateTab(route) else nav.navigate(route)
+                            },
+                        )
+                    }
+                    composable(
+                        "tx?id={id}&dup={dup}&type={type}&draft={draft}",
+                        arguments = listOf(
+                            navArgument("id") { type = NavType.StringType; nullable = true; defaultValue = null },
+                            navArgument("dup") { type = NavType.StringType; nullable = true; defaultValue = null },
+                            navArgument("type") { type = NavType.StringType; nullable = true; defaultValue = null },
+                            navArgument("draft") { type = NavType.StringType; nullable = true; defaultValue = null },
+                        ),
+                    ) { entry ->
+                        val draftId = entry.arguments?.getString("draft")
+                        val extras by vm.extras.collectAsStateWithLifecycle()
+                        val draft = remember(draftId) { draftId?.let { id -> extras.drafts.firstOrNull { it.id == id } } }
+                        TransactionEditScreen(
+                            vm = vm,
+                            state = state,
+                            editId = entry.arguments?.getString("id"),
+                            duplicateOf = entry.arguments?.getString("dup"),
+                            initialType = entry.arguments?.getString("type"),
+                            nav = nav,
+                            draft = draft,
+                        )
+                    }
+                    composable("accounts") { AccountsScreen(vm, state, nav) }
+                    composable("account/{id}") { entry ->
+                        CompositionLocalProvider(LocalNavAnimatedScope provides this) {
+                            AccountDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav)
+                        }
+                    }
+                    composable("categories") { CategoriesScreen(vm, state, nav) }
+                    composable("members") { MembersScreen(vm, state, nav) }
+                    composable("savings") { SavingsScreen(vm, state, nav) }
+                    composable("goal/{id}") { entry -> GoalDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
+                    composable("recurring") { RecurringScreen(vm, state, nav) }
+                    composable("subscriptions") { SubscriptionsScreen(vm, state, nav) }
+                    composable("captured") { CapturedScreen(vm, state, nav) }
+                    composable("debts") { DebtsScreen(vm, state, nav) }
+                    composable("rates") { RatesScreen(vm, state, nav) }
+                    composable("investments") { InvestmentsScreen(vm, state, nav) }
+                    composable("freedom") { com.baytna.app.ui.screens.FreedomScreen(vm, state, nav) }
+                    composable("holding/new") { HoldingEditScreen(vm, state, null, nav) }
+                    composable("invest/import") { InvestImportScreen(vm, state, nav) }
+                    composable("holding/edit/{id}") { entry -> HoldingEditScreen(vm, state, entry.arguments?.getString("id"), nav) }
+                    composable("holding/{id}") { entry -> HoldingDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
+                    composable("debt/{id}") { entry -> DebtDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
+                    composable("gameyas") { GameyasScreen(vm, state, nav) }
+                    composable("gameya/{id}") { entry -> GameyaDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
+                    composable("activity") { ActivityScreen(vm, state, nav) }
+                    composable("reports") { ReportsScreen(vm, state, nav) }
+                    composable("data") { DataScreen(vm, state, nav) }
+                    composable("cloud") {
+                        val cloudVm: CloudViewModel = viewModel(factory = viewModelFactory { initializer { CloudViewModel(vm.container) } })
+                        CloudScreen(cloudVm, state.snapshot.household, state.snapshot.members, state.me.id, state.pendingSync) { nav.popBackStack() }
+                    }
+                }
             }
         }
     }

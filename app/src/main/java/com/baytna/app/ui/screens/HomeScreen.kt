@@ -84,6 +84,9 @@ import com.baytna.app.ui.TransactionRow
 import com.baytna.app.ui.colorValue
 import com.baytna.app.ui.displayName
 import com.baytna.app.ui.money
+import com.baytna.app.ui.RollingText
+import com.baytna.app.ui.animatedFraction
+import com.baytna.app.ui.sharedCard
 import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.app.ui.warningLabel
 import com.baytna.domain.finance.AccountActivityCalculator
@@ -352,7 +355,7 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
     val activity = remember(account.id, monthLedger) { AccountActivityCalculator.summarize(account.id, monthLedger) }
     val owner = account.ownerUserId?.let { snapshot.membersById[it]?.displayName }
     val cur = account.currency
-    SectionCard(Modifier.clickable(onClickLabel = stringResource(R.string.open_account), onClick = onOpen)) {
+    SectionCard(Modifier.sharedCard("account-${account.id}").clickable(onClickLabel = stringResource(R.string.open_account), onClick = onOpen)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(accountIcon(account.type), MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
@@ -369,8 +372,10 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.account_balance), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(money(balance, currency = cur), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-            color = if (balance.minor < 0) finance.expense else MaterialTheme.colorScheme.onSurface)
+        RollingText(balance.minor, money(balance, currency = cur)) { shown ->
+            Text(shown, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+                color = if (balance.minor < 0) finance.expense else MaterialTheme.colorScheme.onSurface)
+        }
         if (cur != snapshot.household.currency) ForeignValueLine(snapshot, account)
         if (account.type == AccountType.CREDIT_CARD) {
             // A card's balance is negative while money is owed; the limit minus what is owed is what can still be spent.
@@ -466,7 +471,7 @@ fun Bar(fraction: Float, color: androidx.compose.ui.graphics.Color, modifier: Mo
     androidx.compose.foundation.layout.Box(
         modifier.padding(top = 4.dp).fillMaxWidth().height(6.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, shape),
     ) {
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).background(color, shape))
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(animatedFraction(fraction)).height(6.dp).background(color, shape))
     }
 }
 

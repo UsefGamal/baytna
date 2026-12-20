@@ -118,6 +118,7 @@ class Reminders(
             }
         }
         recap(h.id, today, startDay, locale)?.let { out += it }
+        weekCheckIn(h.id, today, locale)?.let { out += it }
         out += cardPayments(today, locale)
         debts?.let { out += debtReminders(it, h.id, today, locale) }
         return out
@@ -213,6 +214,24 @@ class Reminders(
      * Short recap of the budget month that just ended, offered on the first three days of the new one so a
      * missed daily run still delivers it. Skipped when that month had no spending.
      */
+    /** Saturday's check-in on the week that ended yesterday (Saturday to Friday). Skipped for a week with no entries. */
+    private suspend fun weekCheckIn(householdId: String, today: LocalDate, locale: java.util.Locale): Reminder? {
+        if (today.dayOfWeek != java.time.DayOfWeek.SATURDAY) return null
+        val snapshot = repo.observeSnapshot().first() ?: return null
+        if (snapshot.household.id != householdId) return null
+        val week = com.baytna.domain.finance.Weeks.lastComplete(today)
+        val summary = com.baytna.domain.finance.WeekCalculator.summarize(snapshot.spendableLedger, week)
+        if (!summary.hasEntries) return null
+        val spent = Fmt.money(context, summary.spent, locale)
+        val diff = summary.underUsual
+        val text = when {
+            diff == null -> context.getString(R.string.week_spent, spent)
+            diff.minor >= 0 -> context.getString(R.string.week_under_usual_text, spent, Fmt.money(context, diff, locale))
+            else -> context.getString(R.string.week_over_usual_text, spent, Fmt.money(context, -diff, locale))
+        }
+        return Reminder("week:${week.startDate}", context.getString(R.string.week_check_in), text)
+    }
+
     private suspend fun recap(householdId: String, today: LocalDate, startDay: Int, locale: java.util.Locale): Reminder? {
         val month = budgetMonthOf(today, startDay)
         val start = Period.month(month, startDay).startDate

@@ -1066,4 +1066,20 @@
     <string name="fi_note">Estimates in today\'s pounds, using the return above. Not financial advice.</string>
     <string name="fi_see_details">See details</string>
     <string name="goal_put_in_worth">You put in %1$s, now worth %2$s</string>
+<string name="week_check_in">Your week check-in</string>
+    <string name="week_check_in_range">Week check-in · %1$s</string>
+    <string name="week_under_usual">%1$s under a usual week</string>
+    <string name="week_over_usual">%1$s over a usual week</string>
+    <string name="week_spent">You spent %1$s this week.</string>
+    <string name="week_under_usual_text">You spent %1$s last week, %2$s under a usual week.</string>
+    <string name="week_over_usual_text">You spent %1$s last week, %2$s over a usual week.</string>
+    <string name="week_spent_label">Spent %1$s</string>
+    <string name="week_usual_label">Usual week %1$s</string>
+    <string name="week_logged_days">Entries on %1$d of 7 days</string>
+    <string name="week_no_entries">No entries last week. Tap + to add what you spent.</string>
+    <string name="week_bars_description">Spending per day, Saturday to Friday. Highest on %1$s.</string>
+    <string name="safe_to_spend">Safe to spend</string>
+    <string name="safe_to_spend_value">%1$s a day</string>
+    <string name="safe_to_spend_days">%1$d days left in this budget month</string>
+    <string name="pace_marker_hint">Line: where spending would be today at an even pace</string>
 </resources>

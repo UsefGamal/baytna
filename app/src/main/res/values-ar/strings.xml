@@ -1066,4 +1066,20 @@
     <string name="fi_note">تقديرات بجنيه اليوم، بالعائد المذكور أعلاه. ليست نصيحة مالية.</string>
     <string name="fi_see_details">عرض التفاصيل</string>
     <string name="goal_put_in_worth">وضعتم %1$s، وقيمتها الآن %2$s</string>
+<string name="week_check_in">مراجعة الأسبوع</string>
+    <string name="week_check_in_range">مراجعة الأسبوع · %1$s</string>
+    <string name="week_under_usual">%1$s أقل من الأسبوع المعتاد</string>
+    <string name="week_over_usual">%1$s أكثر من الأسبوع المعتاد</string>
+    <string name="week_spent">أنفقتم %1$s هذا الأسبوع.</string>
+    <string name="week_under_usual_text">أنفقتم %1$s الأسبوع الماضي، أقل من الأسبوع المعتاد بـ %2$s.</string>
+    <string name="week_over_usual_text">أنفقتم %1$s الأسبوع الماضي، أكثر من الأسبوع المعتاد بـ %2$s.</string>
+    <string name="week_spent_label">المصروف %1$s</string>
+    <string name="week_usual_label">الأسبوع المعتاد %1$s</string>
+    <string name="week_logged_days">تسجيلات في %1$d من 7 أيام</string>
+    <string name="week_no_entries">لا توجد تسجيلات الأسبوع الماضي. اضغط + لإضافة ما أنفقتموه.</string>
+    <string name="week_bars_description">الإنفاق لكل يوم من السبت إلى الجمعة. الأعلى يوم %1$s.</string>
+    <string name="safe_to_spend">المتاح للإنفاق</string>
+    <string name="safe_to_spend_value">%1$s في اليوم</string>
+    <string name="safe_to_spend_days">باقي %1$d يوم في شهر الميزانية</string>
+    <string name="pace_marker_hint">الخط: أين يكون الإنفاق اليوم لو كان بمعدل ثابت</string>
 </resources>

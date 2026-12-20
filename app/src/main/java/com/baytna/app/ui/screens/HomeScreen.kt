@@ -170,6 +170,14 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 }
             }
         }
+        if (com.baytna.domain.finance.Weeks.isCheckInDay(today)) {
+            item(key = "week") {
+                val week = remember(snapshot, today) {
+                    com.baytna.domain.finance.WeekCalculator.summarize(snapshot.spendableLedger, com.baytna.domain.finance.Weeks.lastComplete(today))
+                }
+                WeekCheckInCard(week)
+            }
+        }
         if (due.isNotEmpty()) {
             item {
                 SectionTitle(stringResource(R.string.due_soon), Icons.Filled.EventAvailable, stringResource(R.string.see_all),
@@ -240,9 +248,28 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     StatLine(stringResource(R.string.budget_spent), money(report.totalActual), finance.expense)
                     StatLine(stringResource(R.string.budget_remaining), money(report.totalRemaining), netColor(report.totalRemaining), bold = true)
                     Spacer(Modifier.height(8.dp))
-                    BudgetProgress(report.percentUsed, warning)
-                    // Pace only for the month in progress with real limits; hidden during the pilot (no budget).
-                    com.baytna.domain.finance.BudgetInsights.pace(report, period, System.currentTimeMillis())?.let { PaceLine(it) }
+                    // Pace only for the month in progress with real limits: the bar gets a marker for where an even
+                    // pace would be today, so "on track?" reads without comparing two percentages.
+                    val pace = com.baytna.domain.finance.BudgetInsights.pace(report, period, System.currentTimeMillis())
+                    if (pace == null) {
+                        BudgetProgress(report.percentUsed, warning)
+                    } else {
+                        MarkerBar(
+                            fraction = report.percentUsed / 100f, marker = pace.elapsedPercent / 100f,
+                            fill = com.baytna.app.ui.warningColor(warning), track = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            markerColor = MaterialTheme.colorScheme.onSurface,
+                        )
+                        PaceLine(pace)
+                        Text(stringResource(R.string.pace_marker_hint), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    com.baytna.domain.finance.SafeToSpendCalculator.of(report, period, today)?.let { safe ->
+                        Spacer(Modifier.height(8.dp))
+                        StatLine(stringResource(R.string.safe_to_spend), stringResource(R.string.safe_to_spend_value, money(safe.perDay)),
+                            MaterialTheme.colorScheme.primary, bold = true)
+                        Text(stringResource(R.string.safe_to_spend_days, safe.daysLeft), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     warningLabel(warning)?.let {
                         Spacer(Modifier.height(4.dp))
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -83,6 +83,7 @@ class MainActivity : AppCompatActivity() {
     private fun handleCapture(intent: Intent?) {
         when (intent?.action) {
             ACTION_REVIEW_CAPTURED -> reviewCaptured = true
+            ACTION_OPEN_ROUTE -> intent.getStringExtra(EXTRA_ROUTE)?.let { com.baytna.app.ui.OpenRoute.pending.value = it }
             Intent.ACTION_SEND -> {
                 if (intent.type?.startsWith("image/") == true) {
                     // A portfolio screenshot: the import screen reads it on the phone and keeps nothing.
@@ -134,6 +135,8 @@ class MainActivity : AppCompatActivity() {
         const val ACTION_QUICK_ADD = "com.baytna.app.action.QUICK_ADD"
         const val ACTION_REVIEW_CAPTURED = "com.baytna.app.action.REVIEW_CAPTURED"
         const val EXTRA_TYPE = "type"
+        const val ACTION_OPEN_ROUTE = "com.baytna.app.action.OPEN_ROUTE"
+        const val EXTRA_ROUTE = "route"
         private const val KEY_LOCKED = "app_locked"
         private const val KEY_BACKGROUND_AT = "background_at"
     }

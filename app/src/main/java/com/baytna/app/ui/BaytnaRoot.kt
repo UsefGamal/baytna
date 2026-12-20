@@ -63,6 +63,7 @@ import androidx.navigation.navArgument
 import com.baytna.app.AppContainer
 import com.baytna.app.R
 import com.baytna.app.ui.screens.CapturedScreen
+import com.baytna.app.ui.screens.MonthReviewScreen
 import com.baytna.app.ui.screens.HoldingDetailScreen
 import com.baytna.app.ui.screens.HoldingEditScreen
 import com.baytna.app.ui.screens.InvestmentsScreen
@@ -103,12 +104,18 @@ private val tabs = listOf(
     Tab("more", R.string.tab_more, Icons.Filled.MoreHoriz),
 )
 
+/** A screen a notification asked to open; read once by the scaffold, then cleared. */
+object OpenRoute {
+    val pending = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+}
+
 object Routes {
     fun editTransaction(id: String? = null, duplicateOf: String? = null, type: String? = null, draft: String? = null): String {
         val q = listOfNotNull(id?.let { "id=$it" }, duplicateOf?.let { "dup=$it" }, type?.let { "type=$it" }, draft?.let { "draft=$it" })
         return "tx" + if (q.isEmpty()) "" else "?" + q.joinToString("&")
     }
     fun account(id: String) = "account/$id"
+    fun review(month: java.time.YearMonth) = "review/$month"
 
     /** History opened with filters, from a tapped Insights or Home figure. "none" stands for uncategorized. */
     fun history(f: com.baytna.domain.finance.HistoryFilter): String {
@@ -167,6 +174,14 @@ private fun MainScaffold(
             nav.navigate(Routes.editTransaction(type = quickAdd)) { launchSingleTop = true }
             onQuickAddOpened()
         }
+    }
+    // A notification that names a screen (the month recap opens its review) goes straight there.
+    val openRoute by OpenRoute.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(openRoute) {
+        val route = openRoute ?: return@LaunchedEffect
+        nav.currentBackStackEntryFlow.first()
+        nav.navigate(route) { launchSingleTop = true }
+        OpenRoute.pending.value = null
     }
     // A shared alert or the "to review" notification opens the captured inbox.
     LaunchedEffect(reviewCaptured) {
@@ -308,6 +323,7 @@ private fun MainScaffold(
                         )
                     }
                     composable("accounts") { AccountsScreen(vm, state, nav) }
+                    composable("review/{month}") { entry -> MonthReviewScreen(vm, state, entry.arguments?.getString("month") ?: "", nav) }
                     composable("account/{id}") { entry ->
                         CompositionLocalProvider(LocalNavAnimatedScope provides this) {
                             AccountDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav)

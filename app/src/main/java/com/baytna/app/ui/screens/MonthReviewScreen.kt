@@ -215,7 +215,7 @@ fun MonthReviewScreen(vm: MainViewModel, state: AppState.Ready, monthArg: String
             text = {
                 Column {
                     Text(stringResource(R.string.review_share_body), style = MaterialTheme.typography.bodyMedium)
-                    SwitchRow(stringResource(R.string.review_share_amounts), includeAmounts) { includeAmounts = it }
+                    SwitchRow(stringResource(R.string.review_share_amounts), includeAmounts, onCheckedChange = { includeAmounts = it })
                 }
             },
             confirmButton = { TextButton(onClick = { asking = false; capturing = true }) { Text(stringResource(R.string.review_share)) } },

@@ -152,6 +152,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     val portfolio = remember(holdings, snapshot.rates, snapshot.autoPriceRows) {
         summarize(holdings, snapshot.rates, com.baytna.app.data.repo.stockPrices(snapshot.autoPriceRows)).takeIf { it.holdings.isNotEmpty() }
     }
+    val fi = rememberFiStatus(vm, state)
     val pace = remember(report, period) { BudgetInsights.pace(report, period, System.currentTimeMillis()) }
     val name: (String) -> String = { id -> snapshot.membersById[id]?.displayName ?: "?" }
     val hasBudget = report != null && BudgetInsights.hasActiveBudget(report)
@@ -214,6 +215,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             section { SavingsGoalsCard(gi, planning.goals.associate { it.id to it.name }) { id -> nav.navigate("goal/$id") } }
         }
         portfolio?.let { p -> section { PortfolioTotalsCard(p) { nav.navigate("investments") } } }
+        fi?.let { f -> section { FiCard(f, state.settings.fiSettings) { nav.navigate("freedom") } } }
     }
 }
 

@@ -313,6 +313,7 @@ private fun MainScaffold(
             composable("debts") { DebtsScreen(vm, state, nav) }
             composable("rates") { RatesScreen(vm, state, nav) }
             composable("investments") { InvestmentsScreen(vm, state, nav) }
+            composable("freedom") { com.baytna.app.ui.screens.FreedomScreen(vm, state, nav) }
             composable("holding/new") { HoldingEditScreen(vm, state, null, nav) }
             composable("invest/import") { InvestImportScreen(vm, state, nav) }
             composable("holding/edit/{id}") { entry -> HoldingEditScreen(vm, state, entry.arguments?.getString("id"), nav) }

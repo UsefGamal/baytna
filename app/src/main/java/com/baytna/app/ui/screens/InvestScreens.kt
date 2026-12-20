@@ -149,6 +149,16 @@ private fun HoldingEntity.isActiveHolding() = closedAt == null && kindOrNull() !
 internal fun summarize(holdings: List<HoldingEntity>, rates: Rates, stockPrices: Map<String, AutoPrice> = emptyMap()): PortfolioSummary =
     Portfolio.summarize(holdings.filter { it.isActiveHolding() }.mapNotNull { it.toInput(stockPrices) }, rates)
 
+/**
+ * Gain (market value minus cost) of the active investments in each account, for goals that follow that account.
+ * Only accounts with at least one priced holding are listed; a holding with no price or rate is left out.
+ */
+internal fun accountGains(holdings: List<HoldingEntity>, rates: Rates, stockPrices: Map<String, AutoPrice> = emptyMap()): Map<String, Money> =
+    holdings.filter { it.isActiveHolding() }
+        .mapNotNull { h -> h.toInput(stockPrices)?.let { input -> Portfolio.value(input, rates)?.let { h.accountId to (it - input.cost) } } }
+        .groupBy({ it.first }, { it.second })
+        .mapValues { (_, gains) -> Money(gains.sumOf { it.minor }) }
+
 // ------------------------------------------------------------------ portfolio
 
 @Composable

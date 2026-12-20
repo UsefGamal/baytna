@@ -64,6 +64,7 @@ import com.baytna.app.AppContainer
 import com.baytna.app.R
 import com.baytna.app.ui.screens.CapturedScreen
 import com.baytna.app.ui.screens.MonthReviewScreen
+import com.baytna.app.ui.screens.PeriodReviewScreen
 import com.baytna.app.ui.screens.HoldingDetailScreen
 import com.baytna.app.ui.screens.HoldingEditScreen
 import com.baytna.app.ui.screens.InvestmentsScreen
@@ -116,6 +117,7 @@ object Routes {
     }
     fun account(id: String) = "account/$id"
     fun review(month: java.time.YearMonth) = "review/$month"
+    fun period(span: com.baytna.domain.finance.ReviewSpan) = "period/${span.id}"
 
     /** History opened with filters, from a tapped Insights or Home figure. "none" stands for uncategorized. */
     fun history(f: com.baytna.domain.finance.HistoryFilter): String {
@@ -323,6 +325,7 @@ private fun MainScaffold(
                         )
                     }
                     composable("accounts") { AccountsScreen(vm, state, nav) }
+                    composable("period/{id}") { entry -> PeriodReviewScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
                     composable("review/{month}") { entry -> MonthReviewScreen(vm, state, entry.arguments?.getString("month") ?: "", nav) }
                     composable("account/{id}") { entry ->
                         CompositionLocalProvider(LocalNavAnimatedScope provides this) {

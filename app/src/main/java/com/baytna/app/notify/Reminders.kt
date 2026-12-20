@@ -119,6 +119,7 @@ class Reminders(
         }
         recap(h.id, today, startDay, locale)?.let { out += it }
         weekCheckIn(h.id, today, locale)?.let { out += it }
+        quarterReview(today, startDay)?.let { out += it }
         out += cardPayments(today, locale)
         debts?.let { out += debtReminders(it, h.id, today, locale) }
         return out
@@ -214,6 +215,16 @@ class Reminders(
      * Short recap of the budget month that just ended, offered on the first three days of the new one so a
      * missed daily run still delivers it. Skipped when that month had no spending.
      */
+    /** In the first three days of a new budget quarter (January, April, July, October budget months), the quarter review. */
+    private fun quarterReview(today: LocalDate, startDay: Int): Reminder? {
+        val month = budgetMonthOf(today, startDay)
+        if ((month.monthValue - 1) % 3 != 0) return null
+        if (today.isAfter(Period.month(month, startDay).startDate.plusDays(2))) return null
+        val span = com.baytna.domain.finance.ReviewSpan.quarterOf(month).previous()
+        return Reminder("quarter:${span.id}", context.getString(R.string.period_notify_title, span.quarter!!, span.year),
+            context.getString(R.string.period_notify_text), route = com.baytna.app.ui.Routes.period(span))
+    }
+
     /** Saturday's check-in on the week that ended yesterday (Saturday to Friday). Skipped for a week with no entries. */
     private suspend fun weekCheckIn(householdId: String, today: LocalDate, locale: java.util.Locale): Reminder? {
         if (today.dayOfWeek != java.time.DayOfWeek.SATURDAY) return null

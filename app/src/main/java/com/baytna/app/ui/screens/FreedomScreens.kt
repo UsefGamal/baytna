@@ -261,7 +261,7 @@ private fun milestoneTitle(kind: MilestoneKind): String = stringResource(
 
 /** Twelve bars of monthly savings rate, with the target as a line when one is set. Negative months show no bar. */
 @Composable
-private fun SavingsRateCard(status: FiStatus, settings: FiSettings) {
+internal fun SavingsRateCard(status: FiStatus, settings: FiSettings) {
     val locale = currentLocale()
     val fmt = remember(locale) { DateTimeFormatter.ofPattern("MMMMM", locale) }
     val spokenFmt = remember(locale) { DateTimeFormatter.ofPattern("MMMM yyyy", locale) }

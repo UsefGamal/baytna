@@ -124,6 +124,12 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     val budgetState by vm.budget.collectAsStateWithLifecycle()
     val snapshot = state.snapshot
     val startDay = state.settings.monthStartDay
+    // Week, Month, Quarter, Year: the month view is the full Insights page; the others are shorter summaries.
+    var mode by rememberSaveable { mutableStateOf(InsightsMode.MONTH) }
+    if (mode != InsightsMode.MONTH) {
+        OtherPeriodInsights(vm, state, nav, mode, month, onMode = { mode = it })
+        return
+    }
     val memberIds = remember(snapshot) { snapshot.members.map { it.id } }
     val all = remember(snapshot, month, startDay, memberIds) {
         AdvancedInsightsCalculator.build(
@@ -192,6 +198,8 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             item { content() }
         }
         section {
+            PeriodSwitcher(mode) { mode = it }
+            Spacer(Modifier.height(8.dp))
             InsightsHeader(month, vm::setMonth, startDay, all.previous != null, jumps, currentJump,
                 onReview = if (all.summary.expenses.isPositive || all.summary.income.isPositive) {
                     { nav.navigate(Routes.review(month)) }
@@ -225,6 +233,58 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
 }
 
 private enum class JumpTarget { OVERVIEW, CATEGORIES, HOUSEHOLD, BUDGET }
+
+internal enum class InsightsMode { WEEK, MONTH, QUARTER, YEAR }
+
+@Composable
+internal fun PeriodSwitcher(mode: InsightsMode, onMode: (InsightsMode) -> Unit) {
+    val labels = listOf(R.string.period_week, R.string.period_month, R.string.period_quarter, R.string.period_year)
+    androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        InsightsMode.entries.forEachIndexed { i, m ->
+            androidx.compose.material3.SegmentedButton(
+                selected = m == mode, onClick = { onMode(m) },
+                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, InsightsMode.entries.size),
+                icon = {},
+            ) { Text(stringResource(labels[i]), maxLines = 1) }
+        }
+    }
+}
+
+/** Week, Quarter and Year views. Quarter and year follow the month selected below, so moving months moves them too. */
+@Composable
+private fun OtherPeriodInsights(vm: MainViewModel, state: AppState.Ready, nav: NavController, mode: InsightsMode, month: YearMonth, onMode: (InsightsMode) -> Unit) {
+    val snapshot = state.snapshot
+    val today = java.time.LocalDate.now(com.baytna.domain.time.CAIRO)
+    val span = when (mode) {
+        InsightsMode.QUARTER -> com.baytna.domain.finance.ReviewSpan.quarterOf(month)
+        InsightsMode.YEAR -> com.baytna.domain.finance.ReviewSpan.year(month.year)
+        else -> null
+    }
+    val cards = span?.let { rememberPeriodReviewCards(vm, state, it, nav) } ?: emptyList()
+    val thisWeek = remember(snapshot, today) { com.baytna.domain.finance.WeekCalculator.summarize(snapshot.spendableLedger, com.baytna.domain.finance.Weeks.of(today)) }
+    val lastWeek = remember(snapshot, today) { com.baytna.domain.finance.WeekCalculator.summarize(snapshot.spendableLedger, com.baytna.domain.finance.Weeks.lastComplete(today)) }
+    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Column {
+                Text(stringResource(R.string.tab_insights), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() })
+                Spacer(Modifier.height(8.dp))
+                PeriodSwitcher(mode, onMode)
+                if (span != null) {
+                    Spacer(Modifier.height(8.dp))
+                    MonthSelector(month, vm::setMonth, startDay = state.settings.monthStartDay)
+                    Text(spanTitle(span), Modifier.fillMaxWidth().padding(top = 4.dp), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                }
+            }
+        }
+        if (mode == InsightsMode.WEEK) {
+            item { WeekCheckInCard(thisWeek, partial = true) }
+            item { WeekCheckInCard(lastWeek) }
+        }
+        cards.forEach { card -> item { card() } }
+    }
+}
 
 /** Title, the budget month with its dates, what it is compared with, and chips that jump to each part of the page. */
 @Composable

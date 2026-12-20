@@ -727,14 +727,14 @@
     <string name="account_currency">العملة</string>
     <string name="account_currency_fixed">بعملة %1$s. الحساب يحتفظ بعملته.</string>
     <string name="rate_for_one">بالجنيه مقابل ١ %1$s</string>
-    <string name="rate_hint">سعر اليوم كما تعرفه. الهاتفان يستخدمان نفس السعر. تغييره لاحقًا لا يغير المعاملات المحفوظة.</string>
+    <string name="rate_hint">السعر الذي تكتبه يستخدمه الهاتفان ويتقدم على السعر التلقائي. تغييره لاحقًا لا يغير المعاملات المحفوظة.</string>
     <string name="err_missing_rate">حدد سعر صرف لهذه العملة أولًا، أو اكتب قيمتها بالجنيه.</string>
     <string name="worth_in_egp">القيمة بالجنيه</string>
     <string name="amount_received">المبلغ المستلم</string>
     <string name="converted_hint">محسوب من سعر الصرف. غيّره لو كان الرقم الفعلي مختلفًا.</string>
     <string name="rate_needed_hint">لا يوجد سعر صرف بعد: اكتب المبلغ، أو حدد سعرًا من المزيد &gt; أسعار الصرف.</string>
-    <string name="rates_title">أسعار الصرف</string>
-    <string name="rates_intro">يمكن أن تكون الحسابات بالدولار أو اليورو أو الريال أو الذهب. الإجماليات والميزانيات والتحليلات بالجنيه حسب الأسعار التي تحددها هنا. كل معاملة تحتفظ بقيمتها بالجنيه وقت حفظها.</string>
+    <string name="rates_title">الأسعار وأسعار الصرف</string>
+    <string name="rates_intro">الإجماليات والميزانيات والتحليلات بالجنيه. يجلب بيتنا أسعار الدولار واليورو والريال والذهب مرة يوميًا ويشاركها مع أسرتك. السعر الذي تكتبه يُستخدم دائمًا حتى تضغط «استخدام السعر التلقائي». كل معاملة تحتفظ بقيمتها بالجنيه وقت حفظها.</string>
     <string name="rate_not_set">غير محدد</string>
     <string name="rate_updated">آخر تحديث %1$s</string>
     <string name="rate_line">١ %1$s = %2$s</string>
@@ -949,4 +949,35 @@
     <string name="fewer_options">خيارات أقل</string>
     <string name="save_certificate">حفظ الشهادة</string>
     <string name="save_investment">حفظ الاستثمار</string>
+    <!-- Automatic prices -->
+    <string name="prices_auto">تحديث الأسعار تلقائيًا</string>
+    <string name="prices_wifi_only">على الواي فاي فقط</string>
+    <string name="prices_fetch_now">جلب الأسعار الآن</string>
+    <string name="prices_fetching">جارٍ جلب الأسعار…</string>
+    <string name="prices_last_fetched">آخر جلب %1$s</string>
+    <string name="prices_never_fetched">لم تُجلب أسعار بعد.</string>
+    <string name="prices_result_updated">تم تحديث الأسعار.</string>
+    <string name="prices_result_held">تم تحديث الأسعار. يوجد تغيير كبير بانتظارك بالأسفل.</string>
+    <string name="prices_result_failed">تعذر الوصول لمصادر الأسعار. سيستمر بيتنا في استخدام آخر الأسعار.</string>
+    <string name="price_typed">مكتوب يدويًا %1$s</string>
+    <string name="price_auto">تلقائي · %1$s · %2$s</string>
+    <string name="price_auto_available">السعر التلقائي: %1$s (%2$s)</string>
+    <string name="price_stale">لم يُحدَّث منذ 3 أيام أو أكثر</string>
+    <string name="price_world_gold">سعر الذهب العالمي؛ قد يختلف سعر المحلات</string>
+    <string name="price_week_change">%1$s هذا الأسبوع</string>
+    <string name="price_held_title">تغيير كبير في السعر</string>
+    <string name="price_held_body">تغير %1$s من %2$s إلى %3$s (%4$s) في يوم واحد. هل تستخدم السعر الجديد؟</string>
+    <string name="price_held_accept">استخدام السعر الجديد</string>
+    <string name="price_held_dismiss">إبقاء السعر الحالي</string>
+    <string name="use_auto_price">استخدام السعر التلقائي (%1$s)</string>
+    <string name="prices_credits">الأسعار من currency-api وFrankfurter (أسعار البنك المركزي المصري) وgoldprice.dev وxaus.com.</string>
+    <string name="prices_gold_credit">أسعار الذهب من goldprice.dev</string>
+    <string name="prices_updated_ago">تم تحديث الأسعار %1$s</string>
+    <string name="prices_typed_only">تُستخدم الأسعار التي كتبتها</string>
+    <string name="see_prices">عرض الأسعار</string>
+    <string name="source_cbe">البنك المركزي المصري</string>
+    <string name="age_now">الآن</string>
+    <string name="age_minutes">منذ %1$d دقيقة</string>
+    <string name="age_hours">منذ %1$d ساعة</string>
+    <string name="age_days">منذ %1$d يوم</string>
 </resources>

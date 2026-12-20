@@ -24,6 +24,11 @@ android {
         versionCode = (findProperty("baytna.versionCode") as String?)?.toInt() ?: 1
         versionName = (findProperty("baytna.versionName") as String?) ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Price API keys come from GitHub Actions secrets (or a local gradle property), never from git. Empty is fine:
+        // the app then uses the keyless limits.
+        val goldKey = (System.getenv("GOLDPRICE_DEV_KEY") ?: findProperty("baytna.goldpriceDevKey") as String? ?: "")
+            .filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+        buildConfigField("String", "GOLDPRICE_DEV_KEY", "\"$goldKey\"")
     }
 
     // A fixed debug key, committed on purpose: CI builds then install over each other instead of failing with
@@ -74,7 +79,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     androidResources {
         generateLocaleConfig = false

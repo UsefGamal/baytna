@@ -40,6 +40,10 @@ data class Settings(
     val appLock: Boolean = false,
     /** The app tour was finished or skipped on this phone, so it no longer opens by itself. */
     val tourSeen: Boolean = false,
+    /** Fetch dollar, euro, riyal and gold prices once a day (only one phone of the household needs to). */
+    val autoPrices: Boolean = true,
+    /** Only fetch prices on Wi-Fi. */
+    val pricesWifiOnly: Boolean = false,
 )
 
 private val Context.dataStore by preferencesDataStore(name = "baytna_settings")
@@ -55,6 +59,8 @@ class SettingsStore(private val context: Context) {
     private val hideAmountsKey = booleanPreferencesKey("hide_amounts")
     private val appLockKey = booleanPreferencesKey("app_lock")
     private val tourSeenKey = booleanPreferencesKey("tour_seen")
+    private val autoPricesKey = booleanPreferencesKey("auto_prices")
+    private val pricesWifiKey = booleanPreferencesKey("prices_wifi_only")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
     private val doneStepsKey = stringSetPreferencesKey("done_one_time_steps")
 
@@ -70,6 +76,8 @@ class SettingsStore(private val context: Context) {
             hideAmounts = p[hideAmountsKey] ?: false,
             appLock = p[appLockKey] ?: false,
             tourSeen = p[tourSeenKey] ?: false,
+            autoPrices = p[autoPricesKey] ?: true,
+            pricesWifiOnly = p[pricesWifiKey] ?: false,
         )
     }
 
@@ -82,6 +90,14 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setCurrentMember(id: String) {
         context.dataStore.edit { it[memberKey] = id }
+    }
+
+    suspend fun setAutoPrices(on: Boolean) {
+        context.dataStore.edit { it[autoPricesKey] = on }
+    }
+
+    suspend fun setPricesWifiOnly(on: Boolean) {
+        context.dataStore.edit { it[pricesWifiKey] = on }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {

@@ -27,6 +27,7 @@ import com.baytna.app.data.repo.HouseholdSnapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import com.baytna.domain.time.clampStartDay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -174,6 +175,45 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
     val holdings: StateFlow<List<com.baytna.app.data.db.HoldingEntity>> = repo.observeHousehold()
         .flatMapLatest { h -> if (h == null) flowOf(emptyList()) else container.invest.observeHoldings(h.id) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Automatic prices over the last 8 days, for each currency's week change on the prices screen. */
+    val priceHistory: StateFlow<List<com.baytna.app.data.db.PriceHistoryEntity>> =
+        container.prices.observeHistory(com.baytna.app.data.prices.PriceDays.of(System.currentTimeMillis() - 8L * 24 * 60 * 60 * 1000))
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val fetchingPricesState = MutableStateFlow(false)
+    val fetchingPrices: StateFlow<Boolean> = fetchingPricesState
+
+    /** "Fetch prices now": fetches even if today's prices are already stored. */
+    fun fetchPrices(onDone: (com.baytna.app.data.repo.RefreshResult) -> Unit) {
+        if (fetchingPricesState.value) return
+        fetchingPricesState.value = true
+        viewModelScope.launch {
+            try {
+                onDone(container.prices.refresh(force = true))
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                errorChannel.send(t)
+            } finally {
+                fetchingPricesState.value = false
+            }
+        }
+    }
+
+    fun acceptHeldPrice(currency: String) = viewModelScope.launch { runCatching { container.prices.acceptHeld(currency) }.onFailure { errorChannel.trySend(it) } }
+    fun dismissHeldPrice(currency: String) = viewModelScope.launch { runCatching { container.prices.dismissHeld(currency) }.onFailure { errorChannel.trySend(it) } }
+
+    fun setAutoPrices(on: Boolean) = viewModelScope.launch {
+        container.settings.setAutoPrices(on)
+        val s = container.settings.settings.first()
+        com.baytna.app.data.prices.PriceScheduler.schedule(container.appContext, s.autoPrices, s.pricesWifiOnly)
+    }
+
+    fun setPricesWifiOnly(on: Boolean) = viewModelScope.launch {
+        container.settings.setPricesWifiOnly(on)
+        val s = container.settings.settings.first()
+        com.baytna.app.data.prices.PriceScheduler.schedule(container.appContext, s.autoPrices, s.pricesWifiOnly)
+    }
 
     /** Turns daily reminders on or off; when turning on, shows anything already due right away. */
     fun setReminders(enabled: Boolean) = viewModelScope.launch {

@@ -116,6 +116,19 @@ fun BudgetAllocationEntity.toAllocation() = Allocation(
     label = label,
 )
 
+internal fun manualRates(rows: List<com.baytna.app.data.db.ExchangeRateEntity>) =
+    rows.associate { it.currency to com.baytna.domain.invest.ManualRate(it.rateMinor, it.updatedAt, it.useAuto) }
+
+internal fun autoPrices(rows: List<com.baytna.app.data.db.AssetPriceEntity>) =
+    rows.associate { it.currency to com.baytna.domain.invest.AutoPrice(it.rateMinor, it.source, it.fetchedAt, it.estimate, it.heldRateMinor) }
+
+/** The rates money is valued at: a typed rate wins, otherwise the automatic price. Used by screens and by saving alike. */
+internal fun resolvedRates(
+    manual: List<com.baytna.app.data.db.ExchangeRateEntity>,
+    auto: List<com.baytna.app.data.db.AssetPriceEntity>,
+    now: Long,
+) = com.baytna.domain.money.Rates(com.baytna.domain.invest.PriceResolver.rateMap(manualRates(manual), autoPrices(auto), now))
+
 /** Everything the screens need, read from Room (the local source of truth). */
 data class HouseholdSnapshot(
     val household: HouseholdEntity,
@@ -126,13 +139,21 @@ data class HouseholdSnapshot(
     val transactions: List<TransactionEntity>,
     /** The household's own exchange rates, by currency code (EGP piastres per unit). */
     val rateRows: List<com.baytna.app.data.db.ExchangeRateEntity> = emptyList(),
+    /** Prices fetched automatically, by currency code. A typed rate in [rateRows] wins over them. */
+    val autoPriceRows: List<com.baytna.app.data.db.AssetPriceEntity> = emptyList(),
+    /** When the snapshot was read, for price ages. */
+    val readAt: Long = System.currentTimeMillis(),
 ) {
     val active: List<TransactionEntity> by lazy { transactions.filter { it.deletedAt == null } }
     /** Household figures, all in EGP (see [toBaseLedgerEntries]). */
     val ledger: List<LedgerEntry> by lazy { active.flatMap { it.toBaseLedgerEntries() } }
     /** Each account's own currency, for balances and account cards. */
     val nativeLedger: List<LedgerEntry> by lazy { active.flatMap { it.toLedgerEntries() } }
-    val rates: com.baytna.domain.money.Rates by lazy { com.baytna.domain.money.Rates(rateRows.associate { it.currency to it.rateMinor }) }
+    /** Each currency's price in use: typed, or automatic (see [com.baytna.domain.invest.PriceResolver]). */
+    val prices: List<com.baytna.domain.invest.ResolvedPrice> by lazy {
+        com.baytna.domain.invest.PriceResolver.resolveAll(manualRates(rateRows), autoPrices(autoPriceRows), readAt)
+    }
+    val rates: com.baytna.domain.money.Rates by lazy { resolvedRates(rateRows, autoPriceRows, readAt) }
     val hasForeignAccounts: Boolean by lazy { accounts.any { it.currency != household.currency } }
     val accountsById by lazy { accounts.associateBy { it.id } }
     val categoriesById by lazy { categories.associateBy { it.id } }
@@ -261,8 +282,8 @@ class BaytnaRepository(
             accounts.observeAccounts(h.id),
             categories.observeCategories(h.id),
             transactions.observeAll(h.id),
-            db.currencyDao().observeRates(h.id),
-        ) { m, a, c, t, r -> HouseholdSnapshot(h, m, a, c, t, r) }
+            combine(db.currencyDao().observeRates(h.id), db.currencyDao().observeAssetPrices(h.id)) { r, p -> r to p },
+        ) { m, a, c, t, rp -> HouseholdSnapshot(h, m, a, c, t, rp.first, rp.second, now()) }
     }
 
     fun observeMonthlyBudget(householdId: String, month: YearMonth): Flow<BudgetEntity?> =
@@ -447,11 +468,22 @@ class BaytnaRepository(
             val r = com.baytna.app.data.db.ExchangeRateEntity(currency, householdId, currency, rateMinor, actor, t, t)
             dao.insertRate(r)
             enqueue(householdId, "exchange_rate", r.id, SyncOutboxEntity.OP_CREATE, Payloads.of(r), null)
-        } else if (existing.rateMinor != rateMinor) {
-            val u = existing.copy(rateMinor = rateMinor, updatedBy = actor, updatedAt = t, version = existing.version + 1)
+        } else if (existing.rateMinor != rateMinor || existing.useAuto) {
+            // Typing a rate makes it win over the automatic price again.
+            val u = existing.copy(rateMinor = rateMinor, useAuto = false, updatedBy = actor, updatedAt = t, version = existing.version + 1)
             dao.updateRate(u)
             enqueue(householdId, "exchange_rate", u.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), existing.version)
         }
+    }
+
+    /** "Use automatic price": the typed rate for [currency] steps aside while an automatic price exists. */
+    suspend fun useAutomaticPrice(currency: String) = db.withTransaction {
+        val dao = db.currencyDao()
+        val existing = dao.getRate(currency) ?: return@withTransaction
+        if (existing.useAuto) return@withTransaction
+        val u = existing.copy(useAuto = true, updatedBy = runCatching { actor() }.getOrNull(), updatedAt = now(), version = existing.version + 1)
+        dao.updateRate(u)
+        enqueue(existing.householdId, "exchange_rate", u.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), existing.version)
     }
 
     suspend fun setAccountActive(id: String, active: Boolean, expectedVersion: Int) = db.withTransaction {
@@ -600,7 +632,7 @@ class BaytnaRepository(
         }
         // Multi-currency: the row is in its account's currency, with its EGP value (and, for transfers between
         // currencies, what reached the destination) fixed when it is saved.
-        val rates = com.baytna.domain.money.Rates(db.currencyDao().rateList(household.id).associate { it.currency to it.rateMinor })
+        val rates = resolvedRates(db.currencyDao().rateList(household.id), db.currencyDao().assetPriceList(household.id), now())
         val currency = account?.currency ?: household.currency
         val baseMinor: Long? = if (currency == household.currency) null else
             input.baseAmount?.minor?.takeIf { it > 0 } ?: rates.toBase(input.amount.minor, currency)

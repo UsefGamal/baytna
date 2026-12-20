@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Sync, and the daily price fetch (prices only; no household data is sent). -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Receipt photos: the camera app takes them; no camera permission is needed. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 

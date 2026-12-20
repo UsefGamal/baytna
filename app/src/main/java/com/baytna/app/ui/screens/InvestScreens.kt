@@ -169,6 +169,7 @@ fun InvestmentsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
             if (active.isNotEmpty()) {
                 item { PortfolioTotalsCard(summary, null) }
                 if (summary.buckets.isNotEmpty()) item { AllocationBar(summary) }
+                item { PricesLine(state, active, nav) }
             }
             Bucket.entries.forEach { bucket ->
                 val inBucket = active.filter { it.kindOrNull()?.bucket == bucket }
@@ -186,6 +187,33 @@ fun InvestmentsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                 items(closed, key = { it.id }) { h -> HoldingRow(h, null, state) { nav.navigate("holding/${h.id}") } }
             }
             item { Muted(stringResource(R.string.investments_note)) }
+        }
+    }
+}
+
+/**
+ * How fresh the automatic prices behind gold and foreign-currency values are, with a way to the prices screen. Shows the
+ * goldprice.dev link that its free plan asks for when a gold value uses its price.
+ */
+@Composable
+private fun PricesLine(state: AppState.Ready, active: List<HoldingEntity>, nav: NavController) {
+    val currencies = active.filter { it.kindOrNull()?.isForeignAmount == true }.map { it.currency }.toSet()
+    if (currencies.isEmpty()) return
+    val used = state.snapshot.prices.filter { it.currency in currencies }
+    val autos = used.filter { it.source == com.baytna.domain.invest.PriceSource.AUTO }.mapNotNull { it.auto }
+    val uri = androidx.compose.ui.platform.LocalUriHandler.current
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                Muted(
+                    autos.minOfOrNull { it.fetchedAt }?.let { stringResource(R.string.prices_updated_ago, priceAge(it, state.snapshot.readAt)) }
+                        ?: stringResource(R.string.prices_typed_only),
+                )
+            }
+            TextButton(onClick = { nav.navigate("rates") }) { Text(stringResource(R.string.see_prices)) }
+        }
+        if (autos.any { it.source == com.baytna.app.data.prices.PriceSources.GOLDPRICE_DEV }) {
+            TextButton(onClick = { uri.openUri("https://goldprice.dev") }) { Text(stringResource(R.string.prices_gold_credit)) }
         }
     }
 }

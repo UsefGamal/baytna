@@ -90,6 +90,8 @@ jobs:
           BAYTNA_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           BAYTNA_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           BAYTNA_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          # Optional: a goldprice.dev key raises the gold price quota; without it the keyless limit applies.
+          GOLDPRICE_DEV_KEY: ${{ secrets.GOLDPRICE_DEV_KEY }}
         run: >
           ./gradlew :app:assembleSideloadRelease :app:bundlePlayRelease --stacktrace
           -Pbaytna.versionName=${{ steps.version.outputs.name }}

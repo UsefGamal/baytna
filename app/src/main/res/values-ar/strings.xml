@@ -997,7 +997,7 @@
     <string name="import_privacy">تُقرأ اللقطة على هذا الهاتف ولا يتم حفظها. القراءة أدق مع الأرقام الإنجليزية.</string>
     <string name="import_reading">جارٍ قراءة اللقطة…</string>
     <string name="import_failed">تعذر فتح هذه الصورة. جرّب لقطة أخرى.</string>
-    <string name="import_nothing">لم يتم العثور على صناديق أو أسهم في هذه اللقطة. جرّب لقطة أوضح، أو أدخل السعر بنفسك.</string>
+    <string name="import_shot_nothing">لم يتم العثور على صناديق أو أسهم في هذه اللقطة. جرّب لقطة أوضح، أو أدخل السعر بنفسك.</string>
     <string name="import_which_holding">أي استثمار هذا؟</string>
     <string name="import_skip">تخطي</string>
     <string name="import_now">الآن: %1$s وحدة · %2$s للوحدة</string>

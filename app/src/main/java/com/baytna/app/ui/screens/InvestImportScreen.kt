@@ -126,7 +126,7 @@ fun InvestImportScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControl
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (failed) item { EmptyState(stringResource(R.string.import_failed)) }
-            else if (readOnce && !reading && rows.isEmpty()) item { EmptyState(stringResource(R.string.import_nothing)) }
+            else if (readOnce && !reading && rows.isEmpty()) item { EmptyState(stringResource(R.string.import_shot_nothing)) }
             itemsIndexed(rows, key = { i, r -> "$i-${r.read.name}" }) { i, row ->
                 val takenElsewhere = rows.filterIndexed { j, _ -> j != i }.mapNotNull { it.holdingId }.toSet()
                 ImportRowCard(row, priced.filter { it.id !in takenElsewhere }, locale) { rows[i] = it }

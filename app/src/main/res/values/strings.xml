@@ -568,6 +568,9 @@
     <string name="widget_quick_add_description">Add an expense or income in one tap.</string>
     <string name="widget_add_expense">Expense</string>
     <string name="widget_add_income">Income</string>
+    <string name="widget_safe_label">Baytna safe to spend</string>
+    <string name="widget_safe_description">How much you can spend a day for the rest of this budget month.</string>
+    <string name="widget_safe_no_budget">No budget this month</string>
     <string name="recap_title">Your %1$s recap</string>
     <string name="recap_spent">You spent %1$s.</string>
     <string name="recap_more">That is %1$d%% more than the month before.</string>

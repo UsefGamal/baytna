@@ -1,6 +1,8 @@
 package com.baytna.app.ui.theme
 
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -407,6 +409,7 @@ private val FreshDarkColors = with(FreshTokens) {
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BaytnaTheme(darkTheme: Boolean, palette: AppPalette = AppPalette.EVERGREEN, content: @Composable () -> Unit) {
     val (colors, finance) = when (palette) {
@@ -415,6 +418,9 @@ fun BaytnaTheme(darkTheme: Boolean, palette: AppPalette = AppPalette.EVERGREEN, 
         AppPalette.FRESH -> if (darkTheme) FreshDarkColors to FreshDarkFinance else FreshLightColors to FreshLightFinance
     }
     CompositionLocalProvider(LocalFinanceColors provides finance) {
-        MaterialTheme(colorScheme = colors, content = content)
+        // Expressive springs everywhere Material components animate; standard (calmer) springs when the phone asks for
+        // less motion. Material 3 1.5+.
+        val motion = if (com.baytna.app.ui.rememberReduceMotion()) MotionScheme.standard() else MotionScheme.expressive()
+        MaterialTheme(colorScheme = colors, motionScheme = motion, content = content)
     }
 }

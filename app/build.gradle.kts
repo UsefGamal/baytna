@@ -14,7 +14,10 @@ if (hasFirebaseConfig) apply(plugin = "com.google.gms.google-services")
 
 android {
     namespace = "com.baytna.app"
-    compileSdk = 35
+    // Compose 1.13 (BOM 2026.12) needs Android 37.1 APIs to compile against; targetSdk is unchanged.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.baytna.app"

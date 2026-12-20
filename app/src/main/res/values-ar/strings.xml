@@ -568,6 +568,9 @@
     <string name="widget_quick_add_description">أضف مصروفاً أو دخلاً بلمسة واحدة.</string>
     <string name="widget_add_expense">مصروف</string>
     <string name="widget_add_income">دخل</string>
+    <string name="widget_safe_label">بيتنا: المتاح للإنفاق</string>
+    <string name="widget_safe_description">كم يمكنك أن تنفق يوميًا لبقية شهر الميزانية.</string>
+    <string name="widget_safe_no_budget">لا توجد ميزانية هذا الشهر</string>
     <string name="recap_title">ملخص %1$s</string>
     <string name="recap_spent">صرفت %1$s.</string>
     <string name="recap_more">أي أكثر بنسبة %1$d%% من الشهر السابق.</string>

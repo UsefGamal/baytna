@@ -182,6 +182,11 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         .flatMapLatest { h -> if (h == null) flowOf(emptyList()) else container.invest.observeHoldings(h.id) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** This phone's daily portfolio value and cost, for the net-worth waterfall in quarter and year reviews. */
+    val portfolioHistory: StateFlow<List<com.baytna.domain.invest.PortfolioPoint>> = repo.observeHousehold()
+        .flatMapLatest { h -> if (h == null) flowOf(emptyList()) else container.invest.observePortfolioHistory(h.id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** Automatic prices over the last 8 days, for each currency's week change on the prices screen. */
     val priceHistory: StateFlow<List<com.baytna.app.data.db.PriceHistoryEntity>> =
         container.prices.observeHistory(com.baytna.app.data.prices.PriceDays.of(System.currentTimeMillis() - 8L * 24 * 60 * 60 * 1000))

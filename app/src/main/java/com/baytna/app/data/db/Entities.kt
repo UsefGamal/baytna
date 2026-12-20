@@ -432,6 +432,13 @@ data class AssetPriceEntity(
 data class PriceHistoryEntity(val currency: String, val day: String, val rateMinor: Long)
 
 /**
+ * Local-only (never synced or backed up): the portfolio's EGP market value and cost on each day this phone saw it
+ * (the last reading that day), for the quarter and year net-worth waterfall. Schema 13.
+ */
+@Entity(tableName = "portfolio_history", primaryKeys = ["householdId", "day"])
+data class PortfolioHistoryEntity(val householdId: String, val day: String, val valueMinor: Long, val costMinor: Long)
+
+/**
  * Local-only (never synced or backed up): a receipt photo kept in the app's private storage on this phone.
  * [fileName] is relative to the receipts folder. Schema 8.
  */

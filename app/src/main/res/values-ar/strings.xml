@@ -1141,4 +1141,11 @@
     <string name="period_fixed_total">الإجمالي في السنة</string>
     <string name="period_notify_title">مراجعة الربع %1$d من %2$d</string>
     <string name="period_notify_text">نسبة الادخار وكل شهر وتغيّر الفئات والتكاليف الثابتة. اضغط للفتح.</string>
+    <string name="period_worth_title">الاستثمارات خلال الفترة</string>
+    <string name="period_worth_dates">%1$s ← %2$s</string>
+    <string name="period_worth_start">البداية</string>
+    <string name="period_worth_put_in">المُضاف</string>
+    <string name="period_worth_market">تغيّر السوق</string>
+    <string name="period_worth_end">النهاية</string>
+    <string name="period_worth_partial">بدأ هذا الهاتف حفظ القيم اليومية في منتصف الفترة، لذا البداية هي أول يوم محفوظ.</string>
 </resources>

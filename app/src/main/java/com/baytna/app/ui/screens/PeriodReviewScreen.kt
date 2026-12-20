@@ -45,6 +45,8 @@ import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.domain.finance.PeriodReview
 import com.baytna.domain.finance.PeriodReviewCalculator
 import com.baytna.domain.finance.ReviewSpan
+import com.baytna.domain.invest.PortfolioHistory
+import com.baytna.domain.invest.PortfolioWaterfall
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
 import java.text.NumberFormat
@@ -86,6 +88,8 @@ internal fun rememberPeriodReviewCards(vm: MainViewModel, state: AppState.Ready,
         planning.rules.filter { it.isSubscription && it.type == TransactionType.EXPENSE && (snapshot.accountsById[it.accountId]?.currency ?: base) == base }
             .map { it.name to Money(it.monthlyMinor() * 12) }.sortedByDescending { it.second.minor }
     }
+    val history by vm.portfolioHistory.collectAsStateWithLifecycle()
+    val waterfall = remember(history, span, startDay) { PortfolioHistory.waterfall(history, span.period(startDay)) }
     if (!review.hasData) {
         val empty: @Composable () -> Unit = { SectionCard { Text(stringResource(R.string.period_no_data)) } }
         return listOf(empty)
@@ -95,6 +99,7 @@ internal fun rememberPeriodReviewCards(vm: MainViewModel, state: AppState.Ready,
         add { MonthsCard(review) }
         fi?.let { f -> add { SavingsRateCard(f, state.settings.fiSettings) } }
         if (review.savings.movedIn.isPositive || review.savings.takenOut.isPositive) add { SavingsMovedCard(review) }
+        waterfall?.let { w -> add { NetWorthWaterfallCard(w) } }
         if (review.drift.isNotEmpty()) add { DriftCard(review, state) }
         if (fixed.isNotEmpty()) add { FixedCostsCard(fixed) { nav.navigate("subscriptions") } }
     }
@@ -201,6 +206,55 @@ private fun SavingsMovedCard(review: PeriodReview) {
             }
         }
         StatLine(stringResource(R.string.period_saved_net), money(s.net, signed = true), MaterialTheme.colorScheme.primary, bold = true)
+    }
+}
+
+/**
+ * Investments from the start of the period to its end: start, money put in, money taken out, market change, end.
+ * Floating bars on one scale, so each step starts where the one before ended. Built from this phone's daily history.
+ */
+@Composable
+private fun NetWorthWaterfallCard(w: PortfolioWaterfall) {
+    val finance = LocalFinanceColors.current
+    val locale = currentLocale()
+    val primary = MaterialTheme.colorScheme.primary
+    val s1 = w.start.minor + w.putIn.minor
+    val s2 = s1 - w.takenOut.minor
+    val lo = minOf(0L, w.start.minor, s1, s2, w.end.minor)
+    val hi = maxOf(1L, w.start.minor, s1, s2, w.end.minor)
+    val span = (hi - lo).toFloat()
+    data class Step(val label: String, val from: Long, val to: Long, val shown: Money, val color: androidx.compose.ui.graphics.Color, val signed: Boolean)
+    val steps = listOf(
+        Step(stringResource(R.string.period_worth_start), 0, w.start.minor, w.start, primary, false),
+        Step(stringResource(R.string.period_worth_put_in), w.start.minor, s1, w.putIn, finance.income, true),
+        Step(stringResource(R.string.period_taken_out), s2, s1, -w.takenOut, finance.expense, true),
+        Step(stringResource(R.string.period_worth_market), s2, w.end.minor, w.marketChange,
+            if (w.marketChange.minor >= 0) finance.income else finance.expense, true),
+        Step(stringResource(R.string.period_worth_end), 0, w.end.minor, w.end, primary, false),
+    )
+    val fmt = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+    SectionCard(title = stringResource(R.string.period_worth_title)) {
+        Text(stringResource(R.string.period_worth_dates, w.from.format(fmt), w.to.format(fmt)),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+        steps.forEach { st ->
+            val a = (minOf(st.from, st.to) - lo) / span
+            val b = (maxOf(st.from, st.to) - lo) / span
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(st.label, Modifier.width(110.dp), style = MaterialTheme.typography.bodyMedium)
+                Row(Modifier.weight(1f)) {
+                    if (a > 0f) Spacer(Modifier.weight(a))
+                    Box(Modifier.weight((b - a).coerceAtLeast(0.005f)).height(12.dp)) {
+                        Box(Modifier.fillMaxWidth(animatedFraction(1f)).height(12.dp).background(st.color, RoundedCornerShape(3.dp)))
+                    }
+                    if (b < 1f) Spacer(Modifier.weight(1f - b))
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(money(st.shown, signed = st.signed), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        if (w.partial) Text(stringResource(R.string.period_worth_partial), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

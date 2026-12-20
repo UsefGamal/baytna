@@ -1141,4 +1141,11 @@
     <string name="period_fixed_total">Total a year</string>
     <string name="period_notify_title">Your Q%1$d %2$d review</string>
     <string name="period_notify_text">Savings rate, month by month, category drift and fixed costs. Tap to open.</string>
+    <string name="period_worth_title">Investments over the period</string>
+    <string name="period_worth_dates">%1$s → %2$s</string>
+    <string name="period_worth_start">Start</string>
+    <string name="period_worth_put_in">Put in</string>
+    <string name="period_worth_market">Market change</string>
+    <string name="period_worth_end">End</string>
+    <string name="period_worth_partial">This phone started keeping daily values partway through the period, so the start is its first day.</string>
 </resources>

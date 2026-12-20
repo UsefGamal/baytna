@@ -56,6 +56,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -241,7 +242,7 @@ internal fun PeriodSwitcher(mode: InsightsMode, onMode: (InsightsMode) -> Unit) 
     val labels = listOf(R.string.period_week, R.string.period_month, R.string.period_quarter, R.string.period_year)
     androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         InsightsMode.entries.forEachIndexed { i, m ->
-            androidx.compose.material3.SegmentedButton(
+            SegmentedButton(
                 selected = m == mode, onClick = { onMode(m) },
                 shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, InsightsMode.entries.size),
                 icon = {},

@@ -36,11 +36,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Share a bank or wallet alert into Baytna to turn it into a draft. -->
+            <!-- Share a bank or wallet alert (text) to make a draft, or a portfolio screenshot (image) to update funds and stocks. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
 

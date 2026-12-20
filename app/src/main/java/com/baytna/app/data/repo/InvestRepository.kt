@@ -1,13 +1,20 @@
 package com.baytna.app.data.repo
 
 import androidx.room.withTransaction
+import com.baytna.app.data.db.AssetPriceEntity
 import com.baytna.app.data.db.BaytnaDatabase
 import com.baytna.app.data.db.HoldingEntity
 import com.baytna.app.data.db.RecurringRuleEntity
 import com.baytna.app.data.db.SyncOutboxEntity
 import com.baytna.app.data.sync.Records
 import com.baytna.domain.finance.ValidationError
+import com.baytna.domain.invest.AutoPrice
 import com.baytna.domain.invest.CertificateSchedule
+import com.baytna.domain.invest.EgxSymbols
+import com.baytna.domain.invest.FillSide
+import com.baytna.domain.invest.Fills
+import com.baytna.domain.invest.HoldingPrice
+import com.baytna.domain.invest.StockPricing
 import com.baytna.domain.invest.CertificateTerms
 import com.baytna.domain.invest.HoldingInput
 import com.baytna.domain.invest.HoldingKind
@@ -54,6 +61,8 @@ data class HoldingDraft(
     val ownerUserId: String? = null,
     val note: String = "",
     val certificate: CertificateDraft? = null,
+    /** STOCK only: the EGX ticker, for automatic prices. */
+    val symbol: String? = null,
 )
 
 fun HoldingEntity.kindOrNull(): HoldingKind? = HoldingKind.of(kind)
@@ -65,10 +74,25 @@ fun HoldingEntity.terms(): CertificateTerms? {
     return CertificateTerms(Money(principalMinor), rateBps ?: 0, start, termMonths ?: 0, payout)
 }
 
+/** The household's automatic share prices, by EGX ticker, from the synced `asset_price` rows (price × 1,000,000). */
+fun stockPrices(rows: List<AssetPriceEntity>): Map<String, AutoPrice> = rows.mapNotNull { r ->
+    EgxSymbols.symbolOf(r.currency)?.let { it to r.toAuto() }
+}.toMap()
+
+/**
+ * The price per unit a fund or stock is valued at: for a stock with a ticker, the newer of the typed price and the
+ * automatic one (see [StockPricing]); otherwise the typed price.
+ */
+fun HoldingEntity.price(stockPrices: Map<String, AutoPrice>): HoldingPrice {
+    val auto = symbol?.takeIf { kindOrNull() == HoldingKind.STOCK }?.let { stockPrices[it] }
+    return StockPricing.choose(priceMicro, priceUpdatedAt, auto?.rateMinor, auto?.fetchedAt)
+}
+
 /** The portfolio maths' view of a holding; null for a kind this version does not know. */
-fun HoldingEntity.toInput(): HoldingInput? {
+fun HoldingEntity.toInput(stockPrices: Map<String, AutoPrice> = emptyMap()): HoldingInput? {
     val k = kindOrNull() ?: return null
-    return HoldingInput(id, k, currency, Money(costMinor), Money(principalMinor), amountMinor, unitsMicro, priceMicro)
+    val p = if (k.isPriced) price(stockPrices).priceMicro else priceMicro
+    return HoldingInput(id, k, currency, Money(costMinor), Money(principalMinor), amountMinor, unitsMicro, p)
 }
 
 /**
@@ -116,6 +140,7 @@ class InvestRepository(private val db: BaytnaDatabase, private val repo: BaytnaR
             priceMicro = if (d.kind.isPriced) d.priceMicro else null,
             priceUpdatedAt = if (!d.kind.isPriced) null else if (priceChanged) t else existing?.priceUpdatedAt,
             ownerUserId = d.ownerUserId, note = d.note.trim(),
+            symbol = if (d.kind == HoldingKind.STOCK) EgxSymbols.normalize(d.symbol)?.takeIf { it != EgxSymbols.EGX30 } else null,
             bank = cert?.bank?.trim(), rateBps = cert?.rateBps, rateType = cert?.rateType?.name, startDate = cert?.start?.toString(),
             termMonths = cert?.termMonths, payoutFrequency = cert?.payout?.name, payoutAccountId = cert?.payoutAccountId,
         )
@@ -141,6 +166,64 @@ class InvestRepository(private val db: BaytnaDatabase, private val repo: BaytnaR
         dao.update(u)
         repo.enqueue(h.householdId, Records.HOLDING, id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), h.version, action = "price")
     }
+
+    /**
+     * Saves what a portfolio screenshot showed for a fund or stock: its price per unit and, when read, the units held.
+     * The price counts as typed (it wins over an automatic one until a newer automatic price arrives).
+     */
+    suspend fun applySnapshot(id: String, unitsMicro: Long?, priceMicro: Long, expectedVersion: Int) = db.withTransaction {
+        val h = dao.get(id)?.takeIf { it.deletedAt == null } ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+        repo.checkVersion(Records.HOLDING, id, h.version, expectedVersion)
+        if (h.kindOrNull()?.isPriced != true || priceMicro <= 0 || (unitsMicro != null && unitsMicro <= 0)) {
+            throw ValidationException(listOf(ValidationError.AMOUNT_NOT_POSITIVE))
+        }
+        val t = repo.now()
+        val u = h.copy(unitsMicro = unitsMicro ?: h.unitsMicro, priceMicro = priceMicro, priceUpdatedAt = t, updatedAt = t, version = h.version + 1)
+        dao.update(u)
+        repo.enqueue(h.householdId, Records.HOLDING, id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), h.version, action = "price")
+    }
+
+    /**
+     * Adds a filled buy to a fund or stock, or takes a filled sale out of it (at average cost). The fill price becomes
+     * the latest price. Balances do not change: moving money to or from the broker is an ordinary transfer.
+     */
+    suspend fun applyFill(id: String, side: FillSide, unitsMicro: Long, priceMicro: Long?, expectedVersion: Int) = db.withTransaction {
+        val h = dao.get(id)?.takeIf { it.deletedAt == null && it.closedAt == null } ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+        repo.checkVersion(Records.HOLDING, id, h.version, expectedVersion)
+        if (h.kindOrNull()?.isPriced != true || unitsMicro <= 0) throw ValidationException(listOf(ValidationError.AMOUNT_NOT_POSITIVE))
+        val r = Fills.apply(h.unitsMicro, h.costMinor, side, unitsMicro, priceMicro)
+        val t = repo.now()
+        val price = priceMicro?.takeIf { it > 0 }
+        val u = h.copy(
+            unitsMicro = r.unitsMicro, costMinor = r.costMinor,
+            priceMicro = price ?: h.priceMicro, priceUpdatedAt = if (price != null) t else h.priceUpdatedAt,
+            updatedAt = t, version = h.version + 1,
+        )
+        dao.update(u)
+        repo.enqueue(h.householdId, Records.HOLDING, id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), h.version, action = "fill")
+    }
+
+    /** Starts a stock holding from a filled buy that matched no holding. Returns its id. */
+    suspend fun createFromFill(householdId: String, accountId: String, name: String, symbol: String?, unitsMicro: Long, priceMicro: Long?): String =
+        save(
+            householdId,
+            HoldingDraft(
+                kind = HoldingKind.STOCK, name = name, accountId = accountId, unitsMicro = unitsMicro, priceMicro = priceMicro,
+                cost = Money(priceMicro?.let { StockPricing.valueMinor(unitsMicro, it) } ?: 0), symbol = symbol,
+            ),
+        )
+
+    /** Active stocks with a ticker, for the daily price fetch. */
+    suspend fun tickers(householdId: String): List<String> =
+        dao.activeHoldings(householdId).filter { it.kindOrNull() == HoldingKind.STOCK }.mapNotNull { it.symbol }.distinct()
+
+    /** Active certificates, for matching an interest alert to one. */
+    suspend fun activeCertificates(householdId: String): List<HoldingEntity> =
+        dao.activeHoldings(householdId).filter { it.kindOrNull() == HoldingKind.CERTIFICATE }
+
+    /** Active funds and stocks, for matching fills and screenshots. */
+    suspend fun activePriced(householdId: String): List<HoldingEntity> =
+        dao.activeHoldings(householdId).filter { it.kindOrNull()?.isPriced == true }
 
     /**
      * Marks a holding as cashed in (a certificate broken early or matured, a fund sold). It leaves the portfolio and

@@ -406,7 +406,10 @@ data class ExchangeRateEntity(
     indices = [Index("householdId")],
 )
 data class AssetPriceEntity(
-    /** The currency code, so each currency has one row per household. */
+    /**
+     * The currency code, so each currency has one row per household. Schema 12 adds EGX share prices keyed
+     * "EGX:<ticker>" ([com.baytna.domain.invest.EgxSymbols]), whose [rateMinor] is EGP per share × 1,000,000.
+     */
     @PrimaryKey val id: String,
     val householdId: String,
     val currency: String,
@@ -466,6 +469,16 @@ data class CaptureDraftEntity(
     /** The transaction it became, once confirmed. */
     val transactionId: String? = null,
     val createdAt: Long,
+    /** [com.baytna.app.data.repo.DraftKind] name: an ordinary transaction, a certificate payout or a broker fill. Schema 12. */
+    @ColumnInfo(defaultValue = "TRANSACTION") val kind: String = "TRANSACTION",
+    /** The certificate a payout belongs to, or the stock holding a fill matches. */
+    val holdingId: String? = null,
+    /** Broker fills: units filled × 1,000,000. */
+    val unitsMicro: Long? = null,
+    /** Broker fills: price per unit × 1,000,000. */
+    val priceMicro: Long? = null,
+    /** Broker fills: the EGX ticker. */
+    val symbol: String? = null,
 )
 
 /** Who changed what. Written with every local change and synced, never edited. */
@@ -582,4 +595,6 @@ data class HoldingEntity(
     val updatedAt: Long,
     val version: Int = 1,
     val deletedAt: Long? = null,
+    /** Stocks: the EGX ticker ("COMI"), for automatic prices; null when not set. Schema 12. */
+    val symbol: String? = null,
 )

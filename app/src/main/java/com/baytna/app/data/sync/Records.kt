@@ -198,7 +198,7 @@ internal object Records {
             termMonths = j.intOrNull("termMonths"), payoutFrequency = j.str("payoutFrequency"),
             payoutAccountId = j.str("payoutAccountId"), recurringRuleId = j.str("recurringRuleId"), closedAt = j.longOrNull("closedAt"),
             createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
-            deletedAt = j.longOrNull("deletedAt"),
+            deletedAt = j.longOrNull("deletedAt"), symbol = j.str("symbol"),
         )
     }
 

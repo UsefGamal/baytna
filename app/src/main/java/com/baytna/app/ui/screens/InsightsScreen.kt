@@ -149,7 +149,9 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             java.time.LocalDate.now(com.baytna.domain.time.CAIRO))
     }
     val holdings by vm.holdings.collectAsStateWithLifecycle()
-    val portfolio = remember(holdings, snapshot.rates) { summarize(holdings, snapshot.rates).takeIf { it.holdings.isNotEmpty() } }
+    val portfolio = remember(holdings, snapshot.rates, snapshot.autoPriceRows) {
+        summarize(holdings, snapshot.rates, com.baytna.app.data.repo.stockPrices(snapshot.autoPriceRows)).takeIf { it.holdings.isNotEmpty() }
+    }
     val pace = remember(report, period) { BudgetInsights.pace(report, period, System.currentTimeMillis()) }
     val name: (String) -> String = { id -> snapshot.membersById[id]?.displayName ?: "?" }
     val hasBudget = report != null && BudgetInsights.hasActiveBudget(report)

@@ -31,7 +31,10 @@ class AppContainer(context: Context) {
     val invest = com.baytna.app.data.repo.InvestRepository(database, repository)
     /** API keys come from GitHub Actions secrets at build time (never from git); without one the keyless limits apply. */
     val prices = com.baytna.app.data.repo.PriceRepository(
-        database, repository, com.baytna.app.data.prices.HttpPriceFetcher(BuildConfig.GOLDPRICE_DEV_KEY),
+        database, repository,
+        stocks = com.baytna.app.data.prices.YahooStockFetcher(),
+        tickers = { invest.tickers(it) },
+        fetcher = com.baytna.app.data.prices.HttpPriceFetcher(BuildConfig.GOLDPRICE_DEV_KEY),
     )
     val capture = CaptureRepository(database)
     val captureHints = PrefsCaptureHints(context)

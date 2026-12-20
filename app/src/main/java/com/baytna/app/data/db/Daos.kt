@@ -368,6 +368,12 @@ interface CaptureDao {
     )
     suspend fun similar(householdId: String, source: String, direction: String, amountMinor: Long, from: Long, to: Long): Int
 
+    @Query(
+        "SELECT COUNT(*) FROM capture_drafts WHERE householdId = :householdId AND kind = 'BROKER_FILL' AND direction = :direction " +
+            "AND unitsMicro = :unitsMicro AND receivedAt BETWEEN :from AND :to",
+    )
+    suspend fun similarFill(householdId: String, direction: String, unitsMicro: Long, from: Long, to: Long): Int
+
     @Insert suspend fun insert(row: CaptureDraftEntity)
     @Update suspend fun update(row: CaptureDraftEntity)
 
@@ -419,6 +425,10 @@ interface InvestDao {
     fun observeHoldings(householdId: String): Flow<List<HoldingEntity>>
 
     @Query("SELECT * FROM holdings WHERE id = :id") suspend fun get(id: String): HoldingEntity?
+
+    @Query("SELECT * FROM holdings WHERE householdId = :householdId AND deletedAt IS NULL AND closedAt IS NULL")
+    suspend fun activeHoldings(householdId: String): List<HoldingEntity>
+
     @Insert suspend fun insert(row: HoldingEntity)
     @Update suspend fun update(row: HoldingEntity)
 }

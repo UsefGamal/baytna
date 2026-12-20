@@ -30,7 +30,7 @@ import androidx.room.RoomDatabase
         AssetPriceEntity::class,
         PriceHistoryEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 abstract class BaytnaDatabase : RoomDatabase() {

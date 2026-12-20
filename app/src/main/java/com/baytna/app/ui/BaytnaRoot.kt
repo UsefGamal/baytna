@@ -172,10 +172,18 @@ private fun MainScaffold(
             onReviewOpened()
         }
     }
+    // A portfolio screenshot shared into the app opens the import screen.
+    val sharedScreenshot by com.baytna.app.capture.ScreenshotImport.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(sharedScreenshot) {
+        if (sharedScreenshot != null) {
+            nav.currentBackStackEntryFlow.first()
+            nav.navigate("invest/import") { launchSingleTop = true }
+        }
+    }
     // The app tour opens by itself once, right after setup (or the first launch after it was added),
     // unless the phone was opened from the widget or a notification for something else.
     LaunchedEffect(Unit) {
-        if (!state.settings.tourSeen && quickAdd == null && !reviewCaptured) {
+        if (!state.settings.tourSeen && quickAdd == null && !reviewCaptured && com.baytna.app.capture.ScreenshotImport.pending.value == null) {
             nav.currentBackStackEntryFlow.first()
             nav.navigate("tour") { launchSingleTop = true }
         }
@@ -305,6 +313,7 @@ private fun MainScaffold(
             composable("rates") { RatesScreen(vm, state, nav) }
             composable("investments") { InvestmentsScreen(vm, state, nav) }
             composable("holding/new") { HoldingEditScreen(vm, state, null, nav) }
+            composable("invest/import") { InvestImportScreen(vm, state, nav) }
             composable("holding/edit/{id}") { entry -> HoldingEditScreen(vm, state, entry.arguments?.getString("id"), nav) }
             composable("holding/{id}") { entry -> HoldingDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
             composable("debt/{id}") { entry -> DebtDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }

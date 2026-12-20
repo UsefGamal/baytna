@@ -146,4 +146,40 @@ class DebtsAndCaptureTest {
         // Alert text never goes into the sync outbox.
         assertTrue(db.outboxDao().getAll().none { it.payload.contains("CARREFOUR") })
     }
+
+    @Test fun certificateInterestAndThndrFillsBecomeInvestmentDrafts() = runTest {
+        val (h, _) = household()
+        val invest = com.baytna.app.data.repo.InvestRepository(db, repo)
+        val cash = repo.observeSnapshot().first()!!.accounts.single().id
+        val savings = repo.saveAccount(h, null, null, "Savings", AccountType.SAVINGS, 0, true, null)
+        val cert = invest.save(h, com.baytna.app.data.repo.HoldingDraft(
+            kind = com.baytna.domain.invest.HoldingKind.CERTIFICATE, name = "NBE 3y", accountId = savings, principal = Money(400_000_00),
+            certificate = com.baytna.app.data.repo.CertificateDraft("NBE", 1775, com.baytna.domain.invest.RateType.FIXED,
+                LocalDate.of(2026, 1, 10), 36, com.baytna.domain.invest.PayoutFrequency.MONTHLY, cash),
+        ))
+        val stock = invest.save(h, com.baytna.app.data.repo.HoldingDraft(
+            kind = com.baytna.domain.invest.HoldingKind.STOCK, name = "CIB", accountId = savings, unitsMicro = 10_000_000, symbol = "COMI",
+        ))
+
+        // 400,000 at 17.75% pays 5,916.67 a month.
+        val payout = capture.capture("Certificate interest of EGP 5,916.67 has been credited to your account ***1234", CaptureChannel.SMS,
+            sender = "NBE", receivedAt = clock)!!
+        val p = db.captureDao().get(payout)!!
+        assertEquals("CERTIFICATE_PAYOUT", p.kind)
+        assertEquals(cert, p.holdingId)
+        assertEquals(5_916_67L, p.amountMinor)
+
+        val fill = capture.capture("Your buy order of 100 COMI shares at EGP 82.50 has been executed.", CaptureChannel.NOTIFICATION,
+            packageName = "com.thndr.app", receivedAt = clock)!!
+        val f = db.captureDao().get(fill)!!
+        assertEquals("BROKER_FILL", f.kind)
+        assertEquals("BUY", f.direction)
+        assertEquals(stock, f.holdingId)
+        assertEquals(100_000_000L, f.unitsMicro)
+        assertEquals(82_500_000L, f.priceMicro)
+        // The same notice twice is one draft; other Thndr notices are not drafts.
+        assertNull(capture.capture("Your buy order of 100 COMI shares at EGP 82.50 has been executed.", CaptureChannel.NOTIFICATION,
+            packageName = "com.thndr.app", receivedAt = clock + 1_000))
+        assertNull(capture.capture("Your deposit of EGP 5,000 has been received", CaptureChannel.NOTIFICATION, packageName = "com.thndr.app"))
+    }
 }

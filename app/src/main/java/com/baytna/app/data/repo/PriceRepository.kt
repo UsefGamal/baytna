@@ -5,11 +5,14 @@ import com.baytna.app.data.db.AssetPriceEntity
 import com.baytna.app.data.db.BaytnaDatabase
 import com.baytna.app.data.db.PriceHistoryEntity
 import com.baytna.app.data.db.SyncOutboxEntity
+import com.baytna.app.data.prices.FetchResult
 import com.baytna.app.data.prices.PriceDays
 import com.baytna.app.data.prices.PriceFetcher
 import com.baytna.app.data.prices.PriceSources
+import com.baytna.app.data.prices.StockFetcher
 import com.baytna.app.data.sync.Records
 import com.baytna.domain.invest.AutoPrice
+import com.baytna.domain.invest.EgxSymbols
 import com.baytna.domain.invest.PriceDecision
 import com.baytna.domain.invest.PriceMath
 import com.baytna.domain.invest.PriceSchedule
@@ -29,6 +32,10 @@ data class RefreshResult(val outcome: RefreshOutcome, val updated: Int = 0, val 
 class PriceRepository(
     private val db: BaytnaDatabase,
     private val repo: BaytnaRepository,
+    /** EGX share prices (Yahoo Finance), for [tickers]. */
+    private val stocks: StockFetcher = StockFetcher { FetchResult(emptyMap(), emptyList()) },
+    /** The household's stock tickers that need a daily price. */
+    private val tickers: suspend (householdId: String) -> List<String> = { emptyList() },
     private val fetcher: PriceFetcher,
 ) {
     private val dao = db.currencyDao()
@@ -45,8 +52,14 @@ class PriceRepository(
     suspend fun refresh(force: Boolean): RefreshResult {
         val h = db.householdDao().getHousehold() ?: return RefreshResult(RefreshOutcome.NO_HOUSEHOLD)
         val stored = dao.assetPriceList(h.id).associate { it.currency to it.toAuto() }
-        if (!force && !PriceSchedule.needsFetch(stored, PriceSources.ALL, repo.now())) return RefreshResult(RefreshOutcome.FRESH)
-        val result = fetcher.fetch()
+        val needBase = force || PriceSchedule.needsFetch(stored, PriceSources.ALL, repo.now())
+        // The EGX30 comes along whenever the household holds a stock, as a market reference.
+        val symbols = tickers(h.id).let { if (it.isEmpty()) it else it + EgxSymbols.EGX30 }
+        val needStocks = symbols.isNotEmpty() && (force || PriceSchedule.needsFetch(stored, symbols.map(EgxSymbols::key), repo.now()))
+        if (!needBase && !needStocks) return RefreshResult(RefreshOutcome.FRESH)
+        val base = if (needBase) fetcher.fetch() else FetchResult(emptyMap(), emptyList())
+        val shares = if (needStocks) stocks.fetch(symbols) else FetchResult(emptyMap(), emptyList())
+        val result = FetchResult(base.quotes + shares.quotes, base.failed + shares.failed)
         if (result.quotes.isEmpty()) return RefreshResult(RefreshOutcome.FAILED, failed = result.failed)
         var updated = 0
         var held = 0

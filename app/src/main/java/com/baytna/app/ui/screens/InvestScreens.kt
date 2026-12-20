@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -48,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -58,6 +60,8 @@ import com.baytna.app.data.db.HoldingEntity
 import com.baytna.app.data.repo.CertificateDraft
 import com.baytna.app.data.repo.HoldingDraft
 import com.baytna.app.data.repo.kindOrNull
+import com.baytna.app.data.repo.price
+import com.baytna.app.data.repo.stockPrices
 import com.baytna.app.data.repo.terms
 import com.baytna.app.data.repo.toInput
 import com.baytna.app.ui.AppState
@@ -69,7 +73,10 @@ import com.baytna.app.ui.currencyName
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
+import com.baytna.domain.invest.AutoPrice
 import com.baytna.domain.invest.Bucket
+import com.baytna.domain.invest.EgxSymbols
+import com.baytna.domain.invest.HoldingPriceSource
 import com.baytna.domain.invest.CertificateSchedule
 import com.baytna.domain.invest.CertificateTerms
 import com.baytna.domain.invest.HoldingKind
@@ -134,13 +141,13 @@ private fun ratePercent(bps: Int, locale: Locale): String =
 private fun gainPercent(permille: Long, locale: Locale): String =
     (if (permille > 0) "+" else "") + NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 }.format(permille / 1000.0)
 
-private fun scaled(value: Long, locale: Locale, maxDigits: Int = 6): String =
+internal fun scaled(value: Long, locale: Locale, maxDigits: Int = 6): String =
     NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = maxDigits }.format(value / 1_000_000.0)
 
 private fun HoldingEntity.isActiveHolding() = closedAt == null && kindOrNull() != null
 
-internal fun summarize(holdings: List<HoldingEntity>, rates: Rates): PortfolioSummary =
-    Portfolio.summarize(holdings.filter { it.isActiveHolding() }.mapNotNull { it.toInput() }, rates)
+internal fun summarize(holdings: List<HoldingEntity>, rates: Rates, stockPrices: Map<String, AutoPrice> = emptyMap()): PortfolioSummary =
+    Portfolio.summarize(holdings.filter { it.isActiveHolding() }.mapNotNull { it.toInput(stockPrices) }, rates)
 
 // ------------------------------------------------------------------ portfolio
 
@@ -148,11 +155,15 @@ internal fun summarize(holdings: List<HoldingEntity>, rates: Rates): PortfolioSu
 fun InvestmentsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val holdings by vm.holdings.collectAsStateWithLifecycle()
     val rates = state.snapshot.rates
+    val shares = remember(state.snapshot.autoPriceRows) { stockPrices(state.snapshot.autoPriceRows) }
     val active = holdings.filter { it.isActiveHolding() }
     val closed = holdings.filter { it.closedAt != null && it.kindOrNull() != null }
-    val summary = remember(holdings, rates) { summarize(holdings, rates) }
+    val summary = remember(holdings, rates, shares) { summarize(holdings, rates, shares) }
     val values = summary.holdings.associateBy { it.id }
     SubScreen(stringResource(R.string.investments_title), nav, actions = {
+        if (active.any { it.kindOrNull()?.isPriced == true }) {
+            IconButton(onClick = { nav.navigate("invest/import") }) { Icon(Icons.Filled.AddPhotoAlternate, stringResource(R.string.import_screenshot)) }
+        }
         IconButton(onClick = { nav.navigate("holding/new") }) { Icon(Icons.Filled.Add, stringResource(R.string.add_investment)) }
     }) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -170,6 +181,7 @@ fun InvestmentsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                 item { PortfolioTotalsCard(summary, null) }
                 if (summary.buckets.isNotEmpty()) item { AllocationBar(summary) }
                 item { PricesLine(state, active, nav) }
+                item { StocksLine(state, active, shares) }
             }
             Bucket.entries.forEach { bucket ->
                 val inBucket = active.filter { it.kindOrNull()?.bucket == bucket }
@@ -177,14 +189,14 @@ fun InvestmentsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                     item(key = "h_$bucket") {
                         Text(stringResource(bucketLabel(bucket)), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                     }
-                    items(inBucket, key = { it.id }) { h -> HoldingRow(h, values[h.id]?.value, state) { nav.navigate("holding/${h.id}") } }
+                    items(inBucket, key = { it.id }) { h -> HoldingRow(h, values[h.id]?.value, shares) { nav.navigate("holding/${h.id}") } }
                 }
             }
             if (closed.isNotEmpty()) {
                 item(key = "closed") {
                     Text(stringResource(R.string.investments_closed), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 }
-                items(closed, key = { it.id }) { h -> HoldingRow(h, null, state) { nav.navigate("holding/${h.id}") } }
+                items(closed, key = { it.id }) { h -> HoldingRow(h, null, shares) { nav.navigate("holding/${h.id}") } }
             }
             item { Muted(stringResource(R.string.investments_note)) }
         }
@@ -215,6 +227,26 @@ private fun PricesLine(state: AppState.Ready, active: List<HoldingEntity>, nav: 
         if (autos.any { it.source == com.baytna.app.data.prices.PriceSources.GOLDPRICE_DEV }) {
             TextButton(onClick = { uri.openUri("https://goldprice.dev") }) { Text(stringResource(R.string.prices_gold_credit)) }
         }
+    }
+}
+
+/**
+ * The EGX30 level and how fresh the automatic share prices are, when the household holds a stock with a ticker. Yahoo
+ * Finance is unofficial, so the line says where prices come from and that they may be late.
+ */
+@Composable
+private fun StocksLine(state: AppState.Ready, active: List<HoldingEntity>, shares: Map<String, AutoPrice>) {
+    val tickers = active.filter { it.kindOrNull() == HoldingKind.STOCK }.mapNotNull { it.symbol }
+    if (tickers.isEmpty()) return
+    val locale = currentLocale()
+    val index = shares[EgxSymbols.EGX30]
+    val oldest = tickers.mapNotNull { shares[it]?.fetchedAt }.minOrNull()
+    Column {
+        if (index != null) Text(stringResource(R.string.egx30_level, scaled(index.rateMinor, locale, 2)), style = MaterialTheme.typography.bodyMedium)
+        Muted(
+            if (oldest != null) stringResource(R.string.stock_prices_from, priceAge(oldest, state.snapshot.readAt))
+            else stringResource(R.string.stock_prices_waiting),
+        )
     }
 }
 
@@ -278,11 +310,11 @@ private fun AllocationBar(summary: PortfolioSummary) {
 }
 
 @Composable
-private fun HoldingRow(h: HoldingEntity, value: Money?, state: AppState.Ready, onClick: () -> Unit) {
+private fun HoldingRow(h: HoldingEntity, value: Money?, shares: Map<String, AutoPrice>, onClick: () -> Unit) {
     val locale = currentLocale()
     val finance = LocalFinanceColors.current
     val kind = h.kindOrNull() ?: return
-    val subtitle = holdingSubtitle(h, kind, locale)
+    val subtitle = holdingSubtitle(h, kind, locale, shares)
     SectionCard(Modifier.clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -308,7 +340,7 @@ private fun HoldingRow(h: HoldingEntity, value: Money?, state: AppState.Ready, o
 }
 
 @Composable
-private fun holdingSubtitle(h: HoldingEntity, kind: HoldingKind, locale: Locale): String {
+private fun holdingSubtitle(h: HoldingEntity, kind: HoldingKind, locale: Locale, shares: Map<String, AutoPrice> = emptyMap()): String {
     return when (kind) {
         HoldingKind.CERTIFICATE -> {
             val t = h.terms()
@@ -321,8 +353,9 @@ private fun holdingSubtitle(h: HoldingEntity, kind: HoldingKind, locale: Locale)
         }
         HoldingKind.GOLD, HoldingKind.FOREIGN_CURRENCY -> money(Money(h.amountMinor), currency = h.currency)
         HoldingKind.MONEY_MARKET, HoldingKind.FUND, HoldingKind.STOCK -> listOfNotNull(
+            h.symbol,
             stringResource(R.string.holding_units, scaled(h.unitsMicro, locale)),
-            h.priceMicro?.let { stringResource(R.string.holding_price_each, scaled(it, locale, 4)) },
+            h.price(shares).priceMicro?.let { stringResource(R.string.holding_price_each, scaled(it, locale, 4)) },
         ).joinToString(" · ")
     }
 }
@@ -349,6 +382,7 @@ fun HoldingDetailScreen(vm: MainViewModel, state: AppState.Ready, holdingId: Str
         }
         val locale = currentLocale()
         val accounts = state.snapshot.accounts.associateBy { it.id }
+        val shares = stockPrices(state.snapshot.autoPriceRows)
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (h.closedAt != null) item { SectionCard { Muted(stringResource(R.string.holding_closed_on, Fmt.date(h.closedAt, locale))) } }
             val terms = h.terms()
@@ -358,16 +392,21 @@ fun HoldingDetailScreen(vm: MainViewModel, state: AppState.Ready, holdingId: Str
                 item { PayoutsCard(terms) }
             } else {
                 item {
-                    val value = h.toInput()?.let { Portfolio.value(it, state.snapshot.rates) }
+                    val value = h.toInput(shares)?.let { Portfolio.value(it, state.snapshot.rates) }
                     SectionCard {
                         Muted(stringResource(kindLabel(kind)) + (accounts[h.accountId]?.name?.let { " · $it" } ?: ""))
                         Text(value?.let { money(it) } ?: stringResource(R.string.holding_no_price),
                             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        LabelValue(stringResource(R.string.holding_amount_held), holdingSubtitle(h, kind, locale))
+                        LabelValue(stringResource(R.string.holding_amount_held), holdingSubtitle(h, kind, locale, shares))
                         if (h.costMinor > 0) LabelValue(stringResource(R.string.holding_cost), money(Money(h.costMinor)))
                         if (value != null && h.costMinor > 0) LabelValue(stringResource(R.string.holding_gain), money(value - Money(h.costMinor), signed = true))
                         if (kind.isPriced) {
-                            h.priceUpdatedAt?.let { Muted(stringResource(R.string.holding_price_updated, Fmt.date(it, locale))) }
+                            val p = h.price(shares)
+                            when (p.source) {
+                                HoldingPriceSource.AUTO -> p.at?.let { Muted(stringResource(R.string.holding_price_auto, priceAge(it, state.snapshot.readAt))) }
+                                else -> h.priceUpdatedAt?.let { Muted(stringResource(R.string.holding_price_updated, Fmt.date(it, locale))) }
+                            }
+                            if (kind == HoldingKind.STOCK && h.symbol == null && h.closedAt == null) Muted(stringResource(R.string.holding_add_ticker_hint))
                             if (h.closedAt == null) Button(onClick = { pricing = true }, modifier = Modifier.fillMaxWidth()) {
                                 Text(stringResource(R.string.holding_set_price))
                             }
@@ -545,6 +584,7 @@ fun HoldingEditScreen(vm: MainViewModel, state: AppState.Ready, holdingId: Strin
             MoneyParser.toEditable(Money(it.amountMinor), CurrencyCode.of(it.currency) ?: CurrencyCode.EGP)
         } ?: "")
     }
+    var ticker by rememberSaveable { mutableStateOf(existing?.symbol ?: "") }
     var units by rememberSaveable { mutableStateOf(existing?.takeIf { it.unitsMicro > 0 }?.let { MoneyParser.toEditableScaled(it.unitsMicro, 6) } ?: "") }
     var price by rememberSaveable { mutableStateOf(existing?.priceMicro?.let { MoneyParser.toEditableScaled(it, 6) } ?: "") }
     var cost by rememberSaveable {
@@ -565,7 +605,9 @@ fun HoldingEditScreen(vm: MainViewModel, state: AppState.Ready, holdingId: Strin
     val priceMicro = if (price.isBlank()) null else MoneyParser.parseScaled(price, 6)?.takeIf { it > 0 }
     val costMoney = if (cost.isBlank()) Money.ZERO else MoneyParser.parse(cost)
     val payTo = payoutAccountId ?: accountId
-    val valid = name.isNotBlank() && accountId != null && costMoney != null && when (kind) {
+    val symbol = EgxSymbols.normalize(ticker)?.takeIf { it != EgxSymbols.EGX30 }
+    val tickerOk = kind != HoldingKind.STOCK || ticker.isBlank() || symbol != null
+    val valid = name.isNotBlank() && accountId != null && costMoney != null && tickerOk && when (kind) {
         HoldingKind.CERTIFICATE -> principalMoney != null && rateBps != null && payTo != null
         HoldingKind.GOLD, HoldingKind.FOREIGN_CURRENCY -> amountMinor != null
         else -> unitsMicro != null && (price.isBlank() || priceMicro != null)
@@ -626,6 +668,12 @@ fun HoldingEditScreen(vm: MainViewModel, state: AppState.Ready, holdingId: Strin
                     ForeignAmountField(amount, { amount = it }, currency)
                 }
                 else -> {
+                    if (kind == HoldingKind.STOCK) {
+                        OutlinedTextField(ticker, { ticker = it.take(12) }, singleLine = true, isError = !tickerOk,
+                            label = { Text(stringResource(R.string.holding_ticker)) },
+                            supportingText = { Text(stringResource(if (tickerOk) R.string.holding_ticker_hint else R.string.holding_ticker_invalid)) },
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters), modifier = Modifier.fillMaxWidth())
+                    }
                     OutlinedTextField(units, { units = it }, singleLine = true, isError = units.isNotBlank() && unitsMicro == null,
                         label = { Text(stringResource(R.string.holding_units_label)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
@@ -687,8 +735,12 @@ fun HoldingEditScreen(vm: MainViewModel, state: AppState.Ready, holdingId: Strin
                     amountMinor = amountMinor ?: 0, unitsMicro = unitsMicro ?: 0, priceMicro = priceMicro,
                     ownerUserId = ownerId, note = note,
                     certificate = if (kind == HoldingKind.CERTIFICATE) CertificateDraft(bank, rateBps ?: 0, rateType, start, termMonths, payout, payTo!!) else null,
+                    symbol = symbol,
                 )
-                vm.launch(onSuccess = { nav.popBackStack() }) { vm.container.invest.save(state.snapshot.household.id, draft) }
+                vm.launch(onSuccess = {
+                    if (symbol != null && symbol != existing?.symbol) vm.fetchStockPricesSoon()
+                    nav.popBackStack()
+                }) { vm.container.invest.save(state.snapshot.household.id, draft) }
             }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Text(stringResource(if (kind == HoldingKind.CERTIFICATE) R.string.save_certificate else R.string.save_investment))
             }

@@ -25,6 +25,7 @@ import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
 import com.baytna.domain.planning.ContributionType
 import com.baytna.domain.planning.Frequency
+import com.baytna.domain.planning.YearlyCostKind
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -124,11 +125,32 @@ class PlanningRepositoryTest {
             destinationAccountId = savings, categoryId = null, paidByUserId = me, ownership = Ownership.SHARED, personalOwnerUserId = null,
             occurredAt = System.currentTimeMillis() + 1_000, note = "", originalTransactionId = null, actorUserId = me))
         val s = repo.observeSnapshot().first()!!
-        val planning = com.baytna.app.ui.PlanningState(goals = repo.observeGoals(h).first())
+        val planning = com.baytna.app.ui.PlanningState(allGoals = repo.observeGoals(h).first())
         val g = planning.goals.single()
         assertEquals(savings, g.linkedAccountId)
         assertEquals(Money(2_000_00), planning.progress(g, LocalDate.now(com.baytna.domain.time.CAIRO), s.ledger).saved)
         assertEquals(Money.ZERO, CashFlowCalculator.summarize(s.spendableLedger).expenses)
+    }
+
+    @Test fun yearlyCostIsPaidAndStartsAgain() = runTest {
+        val ids = setup()
+        val due = LocalDate.now(com.baytna.domain.time.CAIRO).plusMonths(2)
+        suspend fun state() = com.baytna.app.ui.PlanningState(repo.observeGoals(ids.household).first(), repo.observeContributions(ids.household).first())
+        repo.saveGoal(ids.household, null, null, "Trip", 1_000_00, null, null)
+        val id = repo.saveGoal(ids.household, null, null, "Car insurance", 6_000_00, null, due, icon = YearlyCostKind.CAR_INSURANCE.key)
+        repo.addGoalMovement(id, ContributionType.CONTRIBUTION, Money(2_000_00), ids.me, "", System.currentTimeMillis())
+        // Kept apart from the savings goals.
+        assertEquals("Trip", state().goals.single().name)
+        assertEquals("Car insurance", state().yearlyCosts.single().name)
+
+        repo.markYearlyCostPaid(id, state().yearlyCosts.single().version, 7_000_00, ids.me)
+        val after = state()
+        val g = after.yearlyCosts.single()
+        assertEquals(due.plusYears(1).toString(), g.targetDate)
+        assertEquals(7_000_00L, g.targetMinor)
+        assertEquals(Money.ZERO, after.yearlyPlan(LocalDate.now(com.baytna.domain.time.CAIRO), com.baytna.domain.time.MonthStarts.CALENDAR).costs.single().saved)
+        // Planning only: the account balance is untouched.
+        assertEquals(0, repo.observeSnapshot().first()!!.active.size)
     }
 
     @Test fun goalNeedsNameAndPositiveTarget() = runTest {

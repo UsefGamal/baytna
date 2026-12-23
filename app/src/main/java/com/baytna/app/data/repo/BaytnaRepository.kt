@@ -37,6 +37,8 @@ import com.baytna.domain.money.Money
 import com.baytna.domain.planning.ContributionType
 import com.baytna.domain.planning.Frequency
 import com.baytna.domain.planning.GoalMovement
+import com.baytna.domain.planning.YearlyCostDates
+import com.baytna.domain.planning.YearlyCostKind
 import com.baytna.domain.planning.Recurrence
 import com.baytna.domain.planning.SavingsMath
 import com.baytna.domain.time.CAIRO
@@ -940,6 +942,23 @@ class BaytnaRepository(
         planning.insertContribution(c)
         enqueue(g.householdId, Records.CONTRIBUTION, c.id, SyncOutboxEntity.OP_CREATE, Payloads.of(c), null)
         c.id
+    }
+
+    /**
+     * Closes this year of a yearly cost: what was saved for it is taken out, and the next year starts with
+     * [nextCostMinor] and the next date. The payment itself is an ordinary transaction, recorded separately.
+     */
+    suspend fun markYearlyCostPaid(id: String, expectedVersion: Int, nextCostMinor: Long, memberId: String) = db.withTransaction {
+        val g = planning.getGoal(id)?.takeIf { it.deletedAt == null } ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+        val kind = YearlyCostKind.fromKey(g.icon)
+        val due = g.targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (kind == null || due == null) throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+        val saved = SavingsMath.saved(planning.activeContributions(id).map { it.toMovement() })
+        val t = now()
+        if (saved.isPositive) addGoalMovement(id, ContributionType.WITHDRAWAL, saved, memberId, "", t)
+        val today = Instant.ofEpochMilli(t).atZone(CAIRO).toLocalDate()
+        saveGoal(g.householdId, id, expectedVersion, g.name, nextCostMinor, g.ownerUserId,
+            YearlyCostDates.nextAfterPayment(kind, due, today), g.icon)
     }
 
     suspend fun deleteGoalMovement(id: String, expectedVersion: Int) = db.withTransaction {

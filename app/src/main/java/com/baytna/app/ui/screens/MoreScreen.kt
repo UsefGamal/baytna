@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Handshake
@@ -110,6 +111,7 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         item {
             SectionCard(title = stringResource(R.string.planning)) {
                 NavRow(Icons.Filled.Savings, stringResource(R.string.savings_goals)) { nav.navigate("savings") }
+                NavRow(Icons.Filled.DateRange, stringResource(R.string.yearly_title)) { nav.navigate("yearly") }
                 NavRow(Icons.AutoMirrored.Filled.TrendingUp, stringResource(R.string.investments_title)) { nav.navigate("investments") }
                 NavRow(Icons.Filled.Flag, stringResource(R.string.fi_title)) { nav.navigate("freedom") }
                 NavRow(Icons.Filled.Autorenew, stringResource(R.string.recurring)) { nav.navigate("recurring") }

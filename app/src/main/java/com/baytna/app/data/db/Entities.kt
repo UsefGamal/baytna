@@ -33,7 +33,16 @@ data class HouseholdEntity(
     val version: Int = 1,
     /** Day a budget month starts (1 = calendar months). Shared by the household so both phones split months alike. */
     @ColumnInfo(defaultValue = "1") val monthStartDay: Int = 1,
-)
+    /** Savings plan: EGP piastres to move to savings each budget month (0 = no plan). Schema 14. */
+    @ColumnInfo(defaultValue = "0") val monthlySavingsMinor: Long = 0,
+    /** Savings plan: percent (0-100) of [monthlySavingsMinor] meant for investments. Schema 14. */
+    @ColumnInfo(defaultValue = "0") val investPercent: Int = 0,
+    /** Savings plan: encoded [com.baytna.domain.planning.InvestMix]; null = the suggested mix. Schema 14. */
+    val investMix: String? = null,
+) {
+    val savingsPlan: com.baytna.domain.planning.SavingsPlan
+        get() = com.baytna.domain.planning.SavingsPlan.of(monthlySavingsMinor, investPercent, investMix)
+}
 
 /** Users and household membership, merged locally (auth credentials stay with the provider). */
 @Entity(

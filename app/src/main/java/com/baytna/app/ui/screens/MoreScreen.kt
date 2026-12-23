@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Cloud
@@ -90,6 +91,7 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         item {
             SectionCard(title = stringResource(R.string.planning)) {
+                NavRow(Icons.Filled.PieChart, stringResource(R.string.plan_title)) { nav.navigate("savings-plan") }
                 NavRow(Icons.Filled.Savings, stringResource(R.string.savings_goals)) { nav.navigate("savings") }
                 NavRow(Icons.AutoMirrored.Filled.TrendingUp, stringResource(R.string.investments_title)) { nav.navigate("investments") }
                 NavRow(Icons.Filled.Flag, stringResource(R.string.fi_title)) { nav.navigate("freedom") }

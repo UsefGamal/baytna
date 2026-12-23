@@ -345,7 +345,7 @@ private fun FiSettingsCard(vm: MainViewModel, state: AppState.Ready) {
 }
 
 @Composable
-private fun Stepper(
+internal fun Stepper(
     label: String,
     lessLabel: String, canLess: Boolean, onLess: () -> Unit,
     moreLabel: String, canMore: Boolean, onMore: () -> Unit,

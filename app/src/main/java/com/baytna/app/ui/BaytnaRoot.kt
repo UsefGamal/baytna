@@ -339,6 +339,10 @@ private fun MainScaffold(
                     composable("savings-plan") { com.baytna.app.ui.screens.SavingsPlanScreen(vm, state, nav) }
                     composable("salary-day") { com.baytna.app.ui.screens.SalaryDayScreen(vm, state, nav) }
                     composable("goal/{id}") { entry -> GoalDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
+                    composable("yearly") { com.baytna.app.ui.screens.YearlyCostsScreen(vm, state, nav) }
+                    composable("yearly/{id}") { entry ->
+                        com.baytna.app.ui.screens.YearlyCostDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav)
+                    }
                     composable("recurring") { RecurringScreen(vm, state, nav) }
                     composable("subscriptions") { SubscriptionsScreen(vm, state, nav) }
                     composable("captured") { CapturedScreen(vm, state, nav) }

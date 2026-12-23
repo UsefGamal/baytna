@@ -69,9 +69,13 @@ object SalaryDay {
         return if (untilNext < sinceCurrent) next else current
     }
 
-    /** The date to offer as the month's start; null when it already starts then, has a date of its own, or cannot move there. */
+    /**
+     * The date to offer as the month's start; null when it already starts then or cannot move there. A month with a date of
+     * its own keeps it, unless the salary came before it: that salary would count in the month before.
+     */
     fun newStart(arrival: SalaryArrival, starts: MonthStarts): LocalDate? = arrival.date.takeIf {
-        starts.startOf(arrival.month) != it && arrival.month !in starts.dates && it in starts.allowedStarts(arrival.month)
+        val start = starts.startOf(arrival.month)
+        start != it && (arrival.month !in starts.dates || it.isBefore(start)) && it in starts.allowedStarts(arrival.month)
     }
 
     /** Where savings and investments count for the checklist: the budget month, plus any days between the salary and its start. */

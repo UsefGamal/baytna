@@ -152,12 +152,14 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         }
     }
     val planning by vm.planning.collectAsStateWithLifecycle()
-    val goalInsights = remember(planning, snapshot, period) {
-        if (planning.goals.isEmpty()) null
-        else SavingsGoalInsightsCalculator.build(planning.goalInputs(snapshot.ledger), period.startDate, period.endDateInclusive,
-            java.time.LocalDate.now(com.baytna.domain.time.CAIRO))
-    }
     val holdings by vm.holdings.collectAsStateWithLifecycle()
+    val goalInsights = remember(planning, snapshot, period, holdings) {
+        if (planning.goals.isEmpty()) null
+        else SavingsGoalInsightsCalculator.build(
+            planning.goalInputs(snapshot.ledger, accountGains(holdings, snapshot.rates, com.baytna.app.data.repo.stockPrices(snapshot.autoPriceRows))),
+            period.startDate, period.endDateInclusive, java.time.LocalDate.now(com.baytna.domain.time.CAIRO), starts,
+        )
+    }
     val portfolio = remember(holdings, snapshot.rates, snapshot.autoPriceRows) {
         summarize(holdings, snapshot.rates, com.baytna.app.data.repo.stockPrices(snapshot.autoPriceRows)).takeIf { it.holdings.isNotEmpty() }
     }

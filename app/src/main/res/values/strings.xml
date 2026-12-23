@@ -110,6 +110,9 @@
     <string name="planning_income">Planned income</string>
     <string name="category_limits_total">Category limits</string>
     <string name="savings_allocations">Savings</string>
+    <string name="budget_income_received">Received this month: %1$s</string>
+    <string name="budget_savings_plan">Your savings plan is %1$s a month</string>
+    <string name="budget_use_amount">Use %1$s</string>
     <string name="reserve">Reserve</string>
     <string name="other_planned">Other planned</string>
     <string name="unallocated">Unallocated</string>

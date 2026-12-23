@@ -110,6 +110,9 @@
     <string name="planning_income">الدخل المخطط</string>
     <string name="category_limits_total">حدود الفئات</string>
     <string name="savings_allocations">الادخار</string>
+    <string name="budget_income_received">اللي وصل الشهر ده: %1$s</string>
+    <string name="budget_savings_plan">خطة الادخار %1$s في الشهر</string>
+    <string name="budget_use_amount">استخدام %1$s</string>
     <string name="reserve">الاحتياطي</string>
     <string name="other_planned">أخرى مخططة</string>
     <string name="unallocated">غير مخصص</string>

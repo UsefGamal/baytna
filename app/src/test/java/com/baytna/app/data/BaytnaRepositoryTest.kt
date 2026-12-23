@@ -248,6 +248,28 @@ class BaytnaRepositoryTest {
         assertEquals(Money(11_000_00 - 3_000_00), repo.observeSnapshot().first()!!.totalBalance)
     }
 
+    @Test fun carriedAmountFollowsLastMonthAfterTheBudgetWasCreated() = runTest {
+        val ids = setup()
+        val hh = repo.observeHousehold().first()!!.id
+        val prev = month.minusMonths(1)
+        val prevBudget = repo.createMonthlyBudget(hh, prev, copyPrevious = false)
+        repo.updateBudget(prevBudget, 1, 0, rolloverEnabled = true)
+        repo.saveAllocation(prevBudget, null, null, AllocationType.CATEGORY_LIMIT, ids.groceries, 4_000_00, null)
+        val lastDay = Period.month(prev).endEpochMsExclusive - 12L * 3600 * 1000
+        repo.saveTransaction(input(ids, TransactionType.EXPENSE, 3_000_00).copy(occurredAt = lastDay))
+        repo.createMonthlyBudget(hh, month, copyPrevious = true)
+        suspend fun carried() = repo.budgetWithAllocations(hh, month)!!.second.single().rolloverMinor
+        assertEquals(1_000_00L, carried())
+
+        // A late entry for last month, then this month starting two days earlier, which takes in both entries.
+        repo.saveTransaction(input(ids, TransactionType.EXPENSE, 400_00).copy(occurredAt = lastDay))
+        assertEquals(600_00L, carried())
+        repo.setMonthStart(month, prev.atEndOfMonth().minusDays(1))
+        assertEquals(4_000_00L, carried())
+        repo.updateBudget(prevBudget, 2, 0, rolloverEnabled = false)
+        assertEquals(0L, carried())
+    }
+
     @Test fun budgetFromReviewedAmountsSkipsZerosAndNeverReplacesABudget() = runTest {
         val ids = setup()
         val s = repo.observeSnapshot().first()!!

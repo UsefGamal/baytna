@@ -85,6 +85,7 @@ import com.baytna.domain.money.MoneyParser
 import com.baytna.domain.money.sum
 import com.baytna.domain.time.CAIRO
 import com.baytna.domain.time.Period
+import com.baytna.domain.time.budgetMonthOf
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -102,6 +103,10 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
 
     val spending = remember(snapshot, month, state.monthStarts) {
         CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(Period.month(month, state.monthStarts)))
+    }
+    // The same income as Home and Insights show for this month.
+    val received = remember(snapshot, month, state.monthStarts) {
+        CashFlowCalculator.summarize(snapshot.spendableLedgerIn(Period.month(month, state.monthStarts))).income
     }
 
     // Last month's real figures, offered as a starting point while this month has no budget.
@@ -177,6 +182,11 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                 Row(Modifier.fillMaxWidth().clickable { editIncome = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.planning_income), Modifier.weight(1f))
                     Text(money(plan.planningIncome), fontWeight = FontWeight.SemiBold)
+                }
+                if (received.isPositive && received != plan.planningIncome) {
+                    UseAmountRow(stringResource(R.string.budget_income_received, money(received)), received) {
+                        vm.launch { updateBudget(bs.budget.id, bs.budget.version, received.minor, bs.budget.rolloverEnabled) }
+                    }
                 }
                 PlanLine(stringResource(R.string.category_limits_total), money(-plan.categoryAllocations))
                 PlanLine(stringResource(R.string.savings_allocations), money(-plan.savingsAllocations))
@@ -270,6 +280,20 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                     TextButton(onClick = { editAllocation = AllocationEdit(AllocationType.SAVINGS, null) }) { Text(stringResource(R.string.add_savings)) }
                     TextButton(onClick = { editAllocation = AllocationEdit(AllocationType.RESERVE, null) }) { Text(stringResource(R.string.add_reserve)) }
                 }
+                // The savings plan is one amount for every month, so only this month and later ones are held against it.
+                val saving = snapshot.household.savingsPlan
+                val current = budgetMonthOf(LocalDate.now(CAIRO), state.monthStarts)
+                if (saving.isSet && month >= current && plan.savingsAllocations != saving.monthly) {
+                    // With several savings lines there is no telling which one to change.
+                    val lines = bs.allocations.filter { it.allocationType == AllocationType.SAVINGS }
+                    val line = lines.singleOrNull()
+                    val use = {
+                        vm.launch {
+                            saveAllocation(bs.budget.id, line?.id, line?.version, AllocationType.SAVINGS, null, saving.monthly.minor, line?.label)
+                        }
+                    }
+                    UseAmountRow(stringResource(R.string.budget_savings_plan, money(saving.monthly)), saving.monthly, use.takeIf { lines.size <= 1 })
+                }
                 val others = bs.allocations.filter { it.allocationType != AllocationType.CATEGORY_LIMIT }
                 others.forEachIndexed { i, a ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -314,6 +338,15 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
             usedCategoryIds = bs.allocations.mapNotNull { it.categoryId }.toSet(),
             onDismiss = { editAllocation = null },
         )
+    }
+}
+
+/** An amount known from elsewhere in the app that differs from the one planned here, with a button to use it. */
+@Composable
+private fun UseAmountRow(text: String, amount: Money, onUse: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (onUse != null) TextButton(onClick = onUse) { Text(stringResource(R.string.budget_use_amount, money(amount))) }
     }
 }
 

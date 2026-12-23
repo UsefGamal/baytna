@@ -13,11 +13,14 @@ import com.baytna.domain.planning.LinkedGoalMath
 import com.baytna.domain.planning.SavingsGoalInsightsCalculator
 import com.baytna.domain.planning.SavingsMath
 import com.baytna.domain.time.CAIRO
+import com.baytna.domain.time.MonthStarts
+import com.baytna.domain.time.Period
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 
 class LinkedGoalTest {
     private fun d(s: String) = LocalDate.parse(s)
@@ -69,6 +72,25 @@ class LinkedGoalTest {
         assertEquals(Money(100_00), r.withdrawn)
         assertEquals(Money(1_000_00 + 200_00 + 1_000_00 + 200_00), r.totalSaved)
         assertEquals(1, r.reachedCount)
+    }
+
+    @Test fun goalAsksForTheSameAmountOnGoalsAndInsights() {
+        val starts = MonthStarts(25)
+        val period = Period.month(YearMonth.of(2026, 12), starts)
+        val g = GoalInput("a", Money(5_000_00), d("2027-04-20"), emptyList())
+        // December to April is five budget months, whichever day of December it is.
+        for (today in listOf(d("2026-11-26"), d("2026-12-05"))) {
+            assertEquals(Money(1_000_00), SavingsMath.progress(g.target, g.movements, today, g.targetDate, starts = starts).neededPerMonth)
+            val r = SavingsGoalInsightsCalculator.build(listOf(g), period.startDate, period.endDateInclusive, today, starts)
+            assertEquals(Money(1_000_00), r.goals.single().needed)
+        }
+    }
+
+    @Test fun marketGainCountsOnlyInTheMonthInProgress() {
+        val g = GoalInput("a", Money(5_000_00), null, listOf(GoalMovement(CONTRIBUTION, Money(1_000_00), d("2026-11-10"))), Money(200_00))
+        fun saved(today: String) = SavingsGoalInsightsCalculator.build(listOf(g), d("2026-11-01"), d("2026-11-30"), d(today)).goals.single().saved
+        assertEquals(Money(1_200_00), saved("2026-11-30"))
+        assertEquals(Money(1_000_00), saved("2026-12-01"))
     }
 
     @Test fun aPassedDeadlineIsBehindUntilReached() {

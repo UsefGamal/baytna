@@ -4,6 +4,8 @@ import com.baytna.domain.model.LedgerEntry
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
 import com.baytna.domain.time.CAIRO
+import com.baytna.domain.time.MonthStarts
+import com.baytna.domain.time.budgetMonthOf
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -50,14 +52,19 @@ object SavingsMath {
     /** A withdrawal can only take out what was saved. */
     fun canWithdraw(movements: List<GoalMovement>, amount: Money): Boolean = amount.isPositive && amount <= saved(movements)
 
-    /** [marketGain]: gain of the investments in a linked account, so progress follows their market value. */
+    /**
+     * [marketGain]: gain of the investments in a linked account, so progress follows their market value. Months are the
+     * household's budget months ([starts]), so a goal asks for the same monthly amount on every screen.
+     */
     fun progress(
         target: Money,
         movements: List<GoalMovement>,
         today: LocalDate,
         targetDate: LocalDate? = null,
         marketGain: Money? = null,
+        starts: MonthStarts = MonthStarts.CALENDAR,
     ): GoalProgress {
+        val currentMonth = budgetMonthOf(today, starts)
         val saved = saved(movements)
         val worth = marketGain?.let { saved + it }
         val current = worth ?: saved
@@ -68,16 +75,16 @@ object SavingsMath {
         }
         val first = movements.minOfOrNull { it.date }
         val pace = if (first == null) null else {
-            // Whole months elapsed, counting the current one, so a first deposit today gives a pace of that deposit.
-            val months = ChronoUnit.MONTHS.between(YearMonth.from(first), YearMonth.from(today)) + 1
+            // Budget months elapsed, counting the current one, so a first deposit today gives a pace of that deposit.
+            val months = ChronoUnit.MONTHS.between(budgetMonthOf(first, starts), currentMonth) + 1
             Money(saved.minor / months.coerceAtLeast(1))
         }
         val estimate = if (remaining.isPositive && pace != null && pace.isPositive) {
             val monthsLeft = (remaining.minor + pace.minor - 1) / pace.minor
-            YearMonth.from(today).plusMonths(monthsLeft)
+            currentMonth.plusMonths(monthsLeft)
         } else null
         val needed = if (targetDate != null && remaining.isPositive) {
-            val months = (ChronoUnit.MONTHS.between(YearMonth.from(today), YearMonth.from(targetDate)) + 1).coerceAtLeast(1)
+            val months = (ChronoUnit.MONTHS.between(currentMonth, budgetMonthOf(targetDate, starts)) + 1).coerceAtLeast(1)
             Money((remaining.minor + months - 1) / months)
         } else null
         return GoalProgress(target, saved, percent, remaining, pace, estimate, needed, worth)
@@ -108,7 +115,7 @@ object LinkedGoalMath {
 
 /**
  * One goal in a budget month. [saved] is the cumulative amount recorded toward the goal up to the end of the month
- * (or today, for the month in progress): it is progress, never a monthly contribution. [contributed] and [withdrawn]
+ * (or what it is worth today, for the month in progress): it is progress, never a monthly contribution. [contributed] and [withdrawn]
  * come only from the goal's own movement records dated inside the month.
  */
 data class GoalMonth(
@@ -134,7 +141,14 @@ data class GoalMonth(
 
 enum class GoalMonthStatus { REACHED, ON_TRACK, BEHIND, NO_DEADLINE }
 
-data class GoalInput(val id: String, val target: Money, val targetDate: LocalDate?, val movements: List<GoalMovement>)
+data class GoalInput(
+    val id: String,
+    val target: Money,
+    val targetDate: LocalDate?,
+    val movements: List<GoalMovement>,
+    /** Today's gain of the investments in the goal's linked account; see [SavingsMath.progress]. */
+    val marketGain: Money? = null,
+)
 
 data class SavingsGoalInsights(
     val goals: List<GoalMonth>,
@@ -157,13 +171,17 @@ data class SavingsGoalInsights(
  * numbers sit beside cash flow and are never added to or taken from it.
  */
 object SavingsGoalInsightsCalculator {
-    fun build(goals: List<GoalInput>, monthStart: LocalDate, monthEndInclusive: LocalDate, today: LocalDate): SavingsGoalInsights {
+    fun build(
+        goals: List<GoalInput>, monthStart: LocalDate, monthEndInclusive: LocalDate, today: LocalDate, starts: MonthStarts = MonthStarts.CALENDAR,
+    ): SavingsGoalInsights {
         val asOf = minOf(today, monthEndInclusive)
         val rows = goals.map { g ->
+            // Only today's gain is known, so a finished month shows what was put in by then.
+            val gain = g.marketGain.takeIf { !today.isAfter(monthEndInclusive) }
             val inMonth = g.movements.filter { !it.date.isBefore(monthStart) && !it.date.isAfter(monthEndInclusive) }
             val before = g.movements.filter { it.date.isBefore(monthStart) }
-            val atStart = SavingsMath.progress(g.target, before, monthStart, g.targetDate)
-            val now = SavingsMath.progress(g.target, g.movements.filter { !it.date.isAfter(asOf) }, asOf, g.targetDate)
+            val atStart = SavingsMath.progress(g.target, before, monthStart, g.targetDate, gain, starts)
+            val now = SavingsMath.progress(g.target, g.movements.filter { !it.date.isAfter(asOf) }, asOf, g.targetDate, gain, starts)
             val contributed = Money(inMonth.filter { it.type == ContributionType.CONTRIBUTION }.sumOf { it.amount.minor })
             val withdrawn = Money(inMonth.filter { it.type == ContributionType.WITHDRAWAL }.sumOf { it.amount.minor })
             val needed = atStart.neededPerMonth.takeIf { g.targetDate != null && !g.targetDate.isBefore(monthStart) }
@@ -173,12 +191,12 @@ object SavingsGoalInsightsCalculator {
                 needed != null && (contributed - withdrawn) >= needed -> GoalMonthStatus.ON_TRACK
                 else -> GoalMonthStatus.BEHIND
             }
-            GoalMonth(g.id, contributed, withdrawn, needed, status, saved = now.saved, target = g.target,
+            GoalMonth(g.id, contributed, withdrawn, needed, status, saved = now.current, target = g.target,
                 movementsInMonth = inMonth.size) to now
         }
         return SavingsGoalInsights(
             goals = rows.map { it.first },
-            totalSaved = Money(rows.sumOf { maxOf(0L, it.second.saved.minor) }),
+            totalSaved = Money(rows.sumOf { maxOf(0L, it.second.current.minor) }),
             totalTarget = Money(goals.sumOf { it.target.minor }),
             reachedCount = rows.count { it.first.status == GoalMonthStatus.REACHED },
         )

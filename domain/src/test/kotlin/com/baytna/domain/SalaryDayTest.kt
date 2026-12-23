@@ -57,6 +57,8 @@ class SalaryDayTest {
         assertNull(SalaryDay.newStart(arrival, MonthStarts(28)))
         assertNull(SalaryDay.newStart(arrival, starts25.with(january, dec28)))
         assertNull(SalaryDay.newStart(arrival, starts25.with(january, dec28.minusDays(1))))
+        // A salary before the month's own date would count in the month before, so its date is offered again.
+        assertEquals(dec28, SalaryDay.newStart(arrival, starts25.with(january, dec28.plusDays(2))))
         // Too late in the month to start it.
         assertNull(SalaryDay.newStart(arrival.copy(date = LocalDate.of(2027, 1, 14)), MonthStarts.CALENDAR))
     }

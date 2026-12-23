@@ -89,11 +89,12 @@ fun SettingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                             Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.month_start_later))
                         }
                     }
-                    val example = YearMonth.of(2026, 12)
+                    // The month in progress with its real dates, so the example never differs from the month selectors.
+                    val example = budgetMonthOf(LocalDate.now(CAIRO), state.monthStarts)
                     Text(
                         if (day == 1) stringResource(R.string.month_start_hint_calendar)
                         else stringResource(R.string.month_start_hint, Fmt.monthTitle(example, currentLocale()),
-                            Fmt.periodRange(Period.month(example, MonthStarts(day)), currentLocale())),
+                            Fmt.periodRange(Period.month(example, state.monthStarts), currentLocale())),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     SingleMonthStart(state.monthStarts, vm::setMonthStart)

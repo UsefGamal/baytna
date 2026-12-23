@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.baytna.app.data.db.BaytnaDatabase
+import com.baytna.app.data.db.monthStarts
 import com.baytna.app.data.prefs.SettingsStore
 import com.baytna.app.data.repo.AccountSetup
 import com.baytna.app.data.repo.BaytnaRepository
@@ -128,7 +129,7 @@ class PlanningRepositoryTest {
         val planning = com.baytna.app.ui.PlanningState(allGoals = repo.observeGoals(h).first())
         val g = planning.goals.single()
         assertEquals(savings, g.linkedAccountId)
-        assertEquals(Money(2_000_00), planning.progress(g, LocalDate.now(com.baytna.domain.time.CAIRO), s.ledger).saved)
+        assertEquals(Money(2_000_00), planning.progress(g, LocalDate.now(com.baytna.domain.time.CAIRO), s.ledger, emptyMap(), s.household.monthStarts()).saved)
         assertEquals(Money.ZERO, CashFlowCalculator.summarize(s.spendableLedger).expenses)
     }
 

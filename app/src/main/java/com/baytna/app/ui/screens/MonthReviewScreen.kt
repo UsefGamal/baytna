@@ -126,9 +126,13 @@ fun MonthReviewScreen(vm: MainViewModel, state: AppState.Ready, monthArg: String
         }
     }
     val planning by vm.planning.collectAsState()
-    val goals = remember(planning, snapshot, period) {
+    val holdings by vm.holdings.collectAsState()
+    val goals = remember(planning, snapshot, period, holdings) {
         if (planning.goals.isEmpty()) null
-        else SavingsGoalInsightsCalculator.build(planning.goalInputs(snapshot.ledger), period.startDate, period.endDateInclusive, today)
+        else SavingsGoalInsightsCalculator.build(
+            planning.goalInputs(snapshot.ledger, accountGains(holdings, snapshot.rates, com.baytna.app.data.repo.stockPrices(snapshot.autoPriceRows))),
+            period.startDate, period.endDateInclusive, today, starts,
+        )
     }
     val pages = buildList {
         add(ReviewPage.HEADLINE)

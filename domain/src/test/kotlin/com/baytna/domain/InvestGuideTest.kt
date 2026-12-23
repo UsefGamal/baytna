@@ -52,6 +52,8 @@ class InvestGuideTest {
     @Test fun mixRoundTripsAndRejectsBadValues() {
         assertTrue(mix.isValid)
         assertEquals(mix, InvestMix.decode(mix.encode()))
+        assertTrue(InvestMix.INVESTING_APP.isValid)
+        assertEquals(InvestMix.INVESTING_APP, InvestMix.decode(InvestMix.INVESTING_APP.encode()))
         assertNull(InvestMix.decode(null))
         assertNull(InvestMix.decode("GOLD:50"))
         assertNull(InvestMix.decode("CRYPTO:100"))

@@ -20,6 +20,9 @@ data class InvestMix(val percents: Map<Bucket, Int>) {
             mapOf(Bucket.CERTIFICATES to 50, Bucket.GOLD to 20, Bucket.FOREIGN_CURRENCY to 15, Bucket.STOCKS_AND_FUNDS to 15),
         )
 
+        /** The same idea without bank products, for someone investing through an app such as Thndr. */
+        val INVESTING_APP = InvestMix(mapOf(Bucket.CASH_FUNDS to 50, Bucket.GOLD to 35, Bucket.STOCKS_AND_FUNDS to 15))
+
         /** Null for nothing stored, or for a value this version cannot read in full. */
         fun decode(text: String?): InvestMix? {
             if (text.isNullOrBlank()) return null
@@ -80,7 +83,7 @@ object InvestGuide {
     /**
      * Splits [amount] between the types in [mix] so the portfolio moves toward the mix without selling anything:
      * money goes to the types that are below their share, in proportion to how far below. [current] is today's value
-     * per type; types with no share in the mix (such as an emergency fund in a cash fund) are left out of the sum.
+     * per type; types with no share in the mix are left out of the sum. Leave out the emergency fund's own holdings.
      * The parts add up to exactly [amount].
      */
     fun allocate(amount: Money, mix: InvestMix, current: Map<Bucket, Money>): Map<Bucket, Money> {

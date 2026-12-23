@@ -1194,12 +1194,13 @@
     <string name="mix_less">تقليل %1$s</string>
     <string name="mix_more">زيادة %1$s</string>
     <string name="mix_total">المجموع: %1$s (يجب أن يكون 100%%)</string>
-    <string name="mix_reset">استخدام التوزيع المقترح</string>
+    <string name="mix_reset">استخدام توزيع بشهادات بنكية</string>
     <string name="why_certificates">دخل ثابت ومعروف. المال محجوز طوال المدة، وغالبًا تبيعها البنوك بمضاعفات 1,000 جنيه.</string>
-    <string name="why_cash_funds">سهلة السحب. مناسبة لمال قد تحتاجه قريبًا.</string>
+    <string name="why_cash_funds">صناديق سوق النقد مثل Thndr Clouds. العائد متغير وغير مضمون. راجع مواعيد السحب.</string>
     <string name="why_gold">قد يفيد عندما يضعف الجنيه. أسعاره متقلبة.</string>
     <string name="why_foreign">تحمي جزءًا من مدخراتك من ضعف الجنيه.</string>
     <string name="why_stocks">أعلى نمو وأعلى تقلب. اتركها خمس سنوات أو أكثر.</string>
     <string name="guide_suggest_fund_first">نسبة الاستثمار المقترحة هذا الشهر: %1$s. ضع أولاً %2$s في صندوق الطوارئ ليكتمل، ثم استثمر الباقي. من الشهر القادم ارفعها إلى %3$s.</string>
     <string name="guide_use_share">استثمر %1$s</string>
+    <string name="mix_app">استخدام توزيع لتطبيق استثمار (Thndr)</string>
 </resources>

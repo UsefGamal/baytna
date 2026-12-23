@@ -1194,12 +1194,13 @@
     <string name="mix_less">Less %1$s</string>
     <string name="mix_more">More %1$s</string>
     <string name="mix_total">Total: %1$s (must be 100%%)</string>
-    <string name="mix_reset">Use suggested mix</string>
+    <string name="mix_reset">Use mix with bank certificates</string>
     <string name="why_certificates">Steady, known income. Money is locked for the term, and banks often sell them in steps of EGP 1,000.</string>
-    <string name="why_cash_funds">Easy to take out. Good for money you may need soon.</string>
+    <string name="why_cash_funds">Money market funds, such as Thndr Clouds. Returns change and are not guaranteed. Check when you can withdraw.</string>
     <string name="why_gold">Can help when the pound weakens. Prices swing.</string>
     <string name="why_foreign">Protects part of your savings from a weaker pound.</string>
     <string name="why_stocks">Highest growth and highest swings. Leave it for five years or more.</string>
     <string name="guide_suggest_fund_first">Suggested share to invest this month: %1$s. First put %2$s into the emergency fund to finish it, then invest what is left. From next month, go up to %3$s.</string>
     <string name="guide_use_share">Invest %1$s</string>
+    <string name="mix_app">Use mix for an investing app (Thndr)</string>
 </resources>

@@ -193,8 +193,11 @@ private fun GuideRow(step: GuideStep, now: GuideStep, title: String, hint: Strin
 private fun WhereToInvestCard(vm: MainViewModel, state: AppState.Ready, plan: SavingsPlan, onEditMix: () -> Unit) {
     val snapshot = state.snapshot
     val holdings by vm.holdings.collectAsStateWithLifecycle()
-    val parts = remember(holdings, snapshot, plan) {
-        val summary = summarize(holdings, snapshot.rates, stockPrices(snapshot.autoPriceRows))
+    val planning by vm.planning.collectAsStateWithLifecycle()
+    // Money kept for emergencies is not part of the long-term mix, even when it sits in a money market fund.
+    val emergencyAccount = emergencyGoal(planning)?.linkedAccountId
+    val parts = remember(holdings, snapshot, plan, emergencyAccount) {
+        val summary = summarize(holdings.filter { it.accountId != emergencyAccount }, snapshot.rates, stockPrices(snapshot.autoPriceRows))
         InvestGuide.allocate(plan.toInvest, plan.mix, summary.buckets.associate { it.bucket to it.value })
     }
     SectionCard(title = stringResource(R.string.mix_title), action = stringResource(R.string.mix_edit), onAction = onEditMix) {
@@ -239,6 +242,9 @@ private fun MixDialog(vm: MainViewModel, current: InvestMix, onDismiss: () -> Un
                     color = if (mix.isValid) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
                 TextButton(onClick = { percents = Bucket.entries.map { InvestMix.SUGGESTED.percent(it) } }) {
                     Text(stringResource(R.string.mix_reset))
+                }
+                TextButton(onClick = { percents = Bucket.entries.map { InvestMix.INVESTING_APP.percent(it) } }) {
+                    Text(stringResource(R.string.mix_app))
                 }
             }
         },

@@ -154,6 +154,8 @@ class SettingsStore(private val context: Context) {
             val key = "$month:${step.name}"
             p[salaryStepsKey] = if (done) kept + key else kept - key
         }
+    }
+
     suspend fun setZakatCounted(id: String, counted: Boolean) {
         context.dataStore.edit { it[zakatExcludedKey] = it[zakatExcludedKey].orEmpty().let { off -> if (counted) off - id else off + id } }
     }

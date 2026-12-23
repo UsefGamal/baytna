@@ -167,4 +167,17 @@ class BalanceForecastTest {
         assertEquals(d("2027-01-28"), BalanceForecasts.nextSalary(d("2026-12-28"), MonthStarts(), rules))
         assertEquals(d("2027-01-01"), BalanceForecasts.nextSalary(today, MonthStarts(), emptyList()))
     }
+
+    @Test fun yearlyCostsShareIsNotRoomToSpend() {
+        val share = input(savingsLeft = 200_00).copy(yearlyLeft = Money(150_00))
+        val f = build(share)
+        assertEquals(650_00L, f.end.minor)
+        assertEquals(listOf(ForecastKind.SAVINGS, ForecastKind.YEARLY_COSTS), f.days.first().items.map { it.kind })
+        // A planned transfer of 300 covers the savings plan and 100 of the yearly costs.
+        val transfer = rule(TransactionType.TRANSFER, 300_00, "2026-12-15", to = "savings")
+        val covered = build(share.copy(rules = listOf(transfer)))
+        assertEquals(listOf(-50_00L), covered.days.first().items.map { it.amount.minor })
+        assertEquals(650_00L, covered.end.minor)
+        assertTrue(build(share, account = "cash").days.all { it.items.isEmpty() })
+    }
 }

@@ -113,21 +113,29 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
         }
         item {
-            SectionCard(title = stringResource(R.string.planning)) {
-                NavRow(Icons.Filled.PieChart, stringResource(R.string.plan_title)) { nav.navigate("savings-plan") }
+            SectionCard(title = stringResource(R.string.more_month)) {
                 NavRow(Icons.Filled.Payments, stringResource(R.string.salary_title)) { nav.navigate("salary-day") }
-                NavRow(Icons.Filled.Savings, stringResource(R.string.savings_goals)) { nav.navigate("savings") }
-                NavRow(Icons.Filled.DateRange, stringResource(R.string.yearly_title)) { nav.navigate("yearly") }
-                NavRow(Icons.AutoMirrored.Filled.TrendingUp, stringResource(R.string.investments_title)) { nav.navigate("investments") }
-                NavRow(Icons.Filled.Flag, stringResource(R.string.fi_title)) { nav.navigate("freedom") }
                 NavRow(Icons.Filled.Timeline, stringResource(R.string.forecast_title)) { nav.navigate("forecast") }
-                NavRow(Icons.Filled.VolunteerActivism, stringResource(R.string.zakat_title)) { nav.navigate("zakat") }
+                NavRow(Icons.Filled.Sms, stringResource(R.string.captured_title)) { nav.navigate("captured") }
+            }
+        }
+        item {
+            SectionCard(title = stringResource(R.string.more_bills)) {
                 NavRow(Icons.Filled.Autorenew, stringResource(R.string.recurring)) { nav.navigate("recurring") }
                 NavRow(Icons.Filled.Subscriptions, stringResource(R.string.subscriptions)) { nav.navigate("subscriptions") }
+                NavRow(Icons.Filled.DateRange, stringResource(R.string.yearly_title)) { nav.navigate("yearly") }
                 NavRow(Icons.Filled.Handshake, stringResource(R.string.debts_title)) { nav.navigate("debts") }
-                NavRow(Icons.Filled.CurrencyExchange, stringResource(R.string.rates_title)) { nav.navigate("rates") }
                 NavRow(Icons.Filled.Groups, stringResource(R.string.gameya_title)) { nav.navigate("gameyas") }
-                NavRow(Icons.Filled.Sms, stringResource(R.string.captured_title)) { nav.navigate("captured") }
+            }
+        }
+        item {
+            SectionCard(title = stringResource(R.string.more_savings)) {
+                NavRow(Icons.Filled.PieChart, stringResource(R.string.plan_title)) { nav.navigate("savings-plan") }
+                NavRow(Icons.Filled.Savings, stringResource(R.string.savings_goals)) { nav.navigate("savings") }
+                NavRow(Icons.AutoMirrored.Filled.TrendingUp, stringResource(R.string.investments_title)) { nav.navigate("investments") }
+                NavRow(Icons.Filled.Flag, stringResource(R.string.fi_title)) { nav.navigate("freedom") }
+                NavRow(Icons.Filled.CurrencyExchange, stringResource(R.string.rates_title)) { nav.navigate("rates") }
+                NavRow(Icons.Filled.VolunteerActivism, stringResource(R.string.zakat_title)) { nav.navigate("zakat") }
             }
         }
         item {

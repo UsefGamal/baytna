@@ -3,6 +3,7 @@ package com.baytna.domain
 import com.baytna.domain.money.Money
 import com.baytna.domain.planning.ContributionType
 import com.baytna.domain.planning.GoalMovement
+import com.baytna.domain.planning.SavingsPlan
 import com.baytna.domain.planning.YearlyCostDates
 import com.baytna.domain.planning.YearlyCostInput
 import com.baytna.domain.planning.YearlyCostKind
@@ -122,5 +123,17 @@ class YearlyCostsTest {
         YearlyCostKind.entries.forEach { assertEquals(it, YearlyCostKind.fromKey(it.key)) }
         assertNull(YearlyCostKind.fromKey("savings"))
         assertEquals(YearlyCostKind.OTHER, YearlyCostKind.fromKey("yearly_wedding"))
+    }
+
+    @Test fun `the month's share is held until transfers beyond the savings plan cover it`() {
+        val plan = YearlyCostPlanner.build(listOf(cost(1_000_00, "2026-10-01")), today)
+        val savings = SavingsPlan(Money(500_00), 0)
+        assertEquals(Money(1_000_00), plan.toHold(savings, Money.ZERO))
+        assertEquals(Money(1_000_00), plan.toHold(savings, Money(500_00)))
+        assertEquals(Money(700_00), plan.toHold(savings, Money(800_00)))
+        assertEquals(Money.ZERO, plan.toHold(savings, Money(9_000_00)))
+        // Money taken back out of savings does not raise the share.
+        assertEquals(Money(1_000_00), plan.toHold(savings, Money(-300_00)))
+        assertEquals(Money.ZERO, plan.toHold(savings, Money.ZERO, billedIds = setOf("a")))
     }
 }

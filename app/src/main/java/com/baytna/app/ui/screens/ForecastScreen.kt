@@ -117,16 +117,19 @@ fun ForecastScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     }
 }
 
-/** Home's short version, for the account that pays the household's plans. Nothing without an everyday account. */
+/**
+ * Home's short version, for the account that pays the household's plans. Nothing without an everyday account.
+ * [showRoom] is off when Home already shows the budget's "Safe to spend", so there is one amount per day on the page.
+ */
 @Composable
-fun ForecastHomeCard(vm: MainViewModel, state: AppState.Ready, onOpen: () -> Unit) {
+fun ForecastHomeCard(vm: MainViewModel, state: AppState.Ready, showRoom: Boolean, onOpen: () -> Unit) {
     val household = rememberForecast(vm, state)
     val account = household.accounts.firstOrNull { it.id == household.mainAccountId } ?: return
     val forecast = remember(household) { household.of(account.id) } ?: return
     SectionCard(Modifier.clickable(onClick = onOpen), title = stringResource(R.string.forecast_title), icon = Icons.Filled.Timeline) {
         Muted(account.name)
         StatLine(stringResource(R.string.forecast_before_salary), money(forecast.end), netColor(forecast.end), bold = true)
-        RoomLine(forecast)
+        if (showRoom || forecast.firstBelowZero != null) RoomLine(forecast)
     }
 }
 
@@ -209,5 +212,6 @@ private fun itemLabel(item: ForecastItem): String = when (item.kind) {
     ForecastKind.GAMEYA -> stringResource(R.string.forecast_gameya, item.name)
     ForecastKind.GAMEYA_PAYOUT -> stringResource(R.string.forecast_payout, item.name)
     ForecastKind.SAVINGS -> stringResource(R.string.forecast_savings)
+    ForecastKind.YEARLY_COSTS -> stringResource(R.string.forecast_yearly)
     ForecastKind.DEBT -> stringResource(R.string.forecast_debt, item.name)
 }

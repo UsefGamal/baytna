@@ -340,7 +340,7 @@
     <string name="yearly_still_to_set_aside">متبقٍ للتجنيب من أصل %1$s هذا الشهر</string>
     <string name="yearly_month_done">تم تجنيب نصيب هذا الشهر</string>
     <string name="yearly_total">إجمالي المصاريف السنوية: %1$s</string>
-    <string name="yearly_note">تبقى الأموال في حسابها. التجنيب هنا لا يغير الأرصدة ولا يُحسب إنفاقًا.</string>
+    <string name="yearly_note">تبقى الأموال في حسابها ولا تتغير الأرصدة. وتحجز الرئيسية نصيب هذا الشهر من المتاح للإنفاق.</string>
     <string name="yearly_due_on">موعده %1$s</string>
     <string name="yearly_around">حوالي %1$s</string>
     <string name="yearly_is_due">حان الموعد. حدده كمدفوع عند الدفع.</string>
@@ -489,7 +489,6 @@
     <string name="all_bills_paid">كل فواتير هذا الشهر مدفوعة أو تم تخطيها.</string>
     <string name="paid_on">مدفوعة · %1$s</string>
     <string name="skipped_on">تم التخطي · %1$s</string>
-    <string name="planning">التخطيط</string>
     <!-- UI/UX pass -->
     <string name="set_date">تحديد التاريخ</string>
     <string name="previous_year">السنة السابقة</string>
@@ -1210,15 +1209,15 @@
     <string name="safe_to_spend">المتاح للإنفاق</string>
     <string name="safe_to_spend_value">%1$s في اليوم</string>
     <string name="safe_to_spend_days">باقي %1$d يوم في شهر الميزانية</string>
-    <string name="forecast_title">الرصيد حتى المرتب</string>
-    <string name="forecast_until">حتى المرتب يوم %1$s</string>
+    <string name="forecast_title">الرصيد حتى الراتب</string>
+    <string name="forecast_until">حتى الراتب يوم %1$s</string>
     <string name="forecast_now">الرصيد الآن</string>
-    <string name="forecast_before_salary">المتبقي قبل المرتب مباشرة</string>
+    <string name="forecast_before_salary">المتبقي قبل الراتب مباشرة</string>
     <string name="forecast_lowest">أقل رصيد، يوم %1$s</string>
     <string name="forecast_room">المتاح للمصروف اليومي</string>
-    <string name="forecast_room_hint">ما يمكنك صرفه كل يوم من هذا الحساب دون أن ينزل تحت الصفر قبل المرتب.</string>
-    <string name="forecast_short">ينزل تحت الصفر يوم %1$s، والعجز يصل إلى %2$s قبل المرتب.</string>
-    <string name="forecast_chart_description">الرصيد كل يوم: %1$s في نهاية اليوم، و%2$s قبل المرتب مباشرة. أقل رصيد %3$s يوم %4$s.</string>
+    <string name="forecast_room_hint">ما يمكنك صرفه كل يوم من هذا الحساب دون أن ينزل تحت الصفر قبل الراتب.</string>
+    <string name="forecast_short">ينزل تحت الصفر يوم %1$s، والعجز يصل إلى %2$s قبل الراتب.</string>
+    <string name="forecast_chart_description">الرصيد كل يوم: %1$s في نهاية اليوم، و%2$s قبل الراتب مباشرة. أقل رصيد %3$s يوم %4$s.</string>
     <string name="forecast_movements">المخطط حتى ذلك اليوم</string>
     <string name="forecast_nothing_planned">لا يوجد شيء مخطط من هذا الحساب. أضف الفواتير في المتكررة لتظهر هنا.</string>
     <string name="forecast_balance_after">الرصيد %1$s</string>
@@ -1230,10 +1229,10 @@
     <string name="forecast_debt">سداد دين %1$s</string>
     <string name="forecast_unconfirmed">لم يُحسب بعد</string>
     <string name="forecast_unconfirmed_hint">كان موعده حتى اليوم ولم يُسجَّل. أكّده في المتكررة أو الجمعية عند وصوله.</string>
-    <string name="forecast_main_note">الجمعية والديون والادخار تُخصم من %1$s. وكل بطاقة تُسدَّد من آخر حساب سددها.</string>
+    <string name="forecast_main_note">الجمعية والديون والادخار والمصاريف السنوية تُخصم من %1$s. وكل بطاقة تُسدَّد من آخر حساب سددها.</string>
     <string name="forecast_use_account">اخصمها من هذا الحساب</string>
     <string name="forecast_no_account">أضف حسابًا نشطًا من المزيد &gt; الحسابات لترى توقع رصيده.</string>
-    <string name="forecast_note">توقع مبني على فواتيرك ومواعيد البطاقات والجمعية والديون وخطة الادخار. المصروف اليومي غير محسوب.</string>
+    <string name="forecast_note">توقع مبني على فواتيرك ومواعيد البطاقات والجمعية والديون وخطة الادخار والمصاريف السنوية. المصروف اليومي غير محسوب.</string>
     <string name="pace_marker_hint">الخط: أين يكون الإنفاق اليوم لو كان بمعدل ثابت</string>
 <string name="review_title">%1$s الخاص بكم</string>
     <string name="review_open">مراجعة الشهر</string>
@@ -1381,4 +1380,11 @@
     <string name="salary_invest_hint">اشترِ من Thndr أو من البنك، ثم أضفه إلى استثماراتك. إذا لم يظهر ما اشتريته هنا، فحدّد الخطوة كمكتملة بنفسك.</string>
     <string name="salary_mark_done">تحديد كمكتملة</string>
     <string name="salary_undo">تحديد كغير مكتملة</string>
+    <string name="more_month">هذا الشهر</string>
+    <string name="more_bills">الفواتير والديون</string>
+    <string name="more_savings">الادخار والاستثمار</string>
+    <string name="yearly_held">محجوز للمصاريف السنوية</string>
+    <string name="forecast_yearly">المصاريف السنوية، نصيب هذا الشهر</string>
+    <string name="tour_plan_title">خطط لشهرك</string>
+    <string name="tour_plan_body">حدد كم تدخر وتستثمر كل شهر. وعند وصول الراتب تعرض الرئيسية قائمة خطوات قصيرة والرصيد المتوقع حتى الراتب التالي. وفي المزيد أيضًا المصاريف السنوية، مثل المدارس والعيد، وحاسبة الزكاة.</string>
 </resources>

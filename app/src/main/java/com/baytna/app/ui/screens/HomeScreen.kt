@@ -127,6 +127,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val due = remember(planning, today) { planning.dueBy(today.plusDays(3)) }
     val bills = remember(planning, snapshot, period, today) { planning.bills(snapshot, period, today) }
     val salary = rememberSalaryChecklist(vm, state)?.takeIf { it.isCurrent(today) }
+    val yearly = remember(planning, today, starts) { planning.yearlyPlan(today, starts) }
     var confirming by remember { mutableStateOf<com.baytna.app.data.db.RecurringRuleEntity?>(null) }
     confirming?.let { r -> ConfirmOccurrenceDialog(vm, state, r) { confirming = null } }
 
@@ -192,7 +193,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         item { AccountCards(snapshot, snapshot.nativeLedgerIn(period), onOpen = { nav.navigate(Routes.account(it)) }) { nav.navigate("accounts") } }
         // Always about now, so it only shows with the budget month in progress.
         if (!today.isBefore(period.startDate) && !today.isAfter(period.endDateInclusive)) {
-            item(key = "forecast") { ForecastHomeCard(vm, state) { nav.navigate("forecast") } }
+            item(key = "forecast") { ForecastHomeCard(vm, state, showRoom = budget == null) { nav.navigate("forecast") } }
         }
         item {
             SectionCard(title = stringResource(R.string.cash_flow_this_month), icon = Icons.Filled.BarChart) {
@@ -202,12 +203,17 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     Text(stringResource(R.string.expenses_net_of_refunds, money(flow.refunds)), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                // The savings plan holds back what is not moved yet, only in the budget month in progress.
+                // The savings plan holds back what is not moved yet, and the yearly costs their share of the month. Only in
+                // the budget month in progress, and never more than what is there.
                 val plan = snapshot.household.savingsPlan
-                val held = if (plan.isSet && !today.isBefore(period.startDate) && !today.isAfter(period.endDateInclusive)) {
+                val current = !today.isBefore(period.startDate) && !today.isAfter(period.endDateInclusive)
+                val held = if (plan.isSet && current) {
                     com.baytna.domain.planning.SavingsPlanMonth(plan, moved, flow.income).held(flow.net - moved)
                 } else Money.ZERO
-                val setAside = moved.minor != 0L || held.isPositive
+                val heldYearly = if (current) {
+                    Money(minOf(yearly.toHold(plan, moved).minor, (flow.net - moved - held).minor.coerceAtLeast(0)))
+                } else Money.ZERO
+                val setAside = moved.minor != 0L || held.isPositive || heldYearly.isPositive
                 StatLine(stringResource(R.string.net_cash_flow), money(flow.net, signed = true), netColor(flow.net), bold = !setAside)
                 if (setAside) {
                     if (moved.minor != 0L) {
@@ -216,7 +222,10 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     if (held.isPositive) {
                         StatLine(stringResource(R.string.plan_held), money(Money(-held.minor), signed = true), finance.transfer)
                     }
-                    val available = flow.net - moved - held
+                    if (heldYearly.isPositive) {
+                        StatLine(stringResource(R.string.yearly_held), money(Money(-heldYearly.minor), signed = true), finance.transfer)
+                    }
+                    val available = flow.net - moved - held - heldYearly
                     StatLine(stringResource(R.string.available_to_spend), money(available, signed = true), netColor(available), bold = true)
                 }
                 Text(stringResource(R.string.transfers_excluded), style = MaterialTheme.typography.bodySmall,

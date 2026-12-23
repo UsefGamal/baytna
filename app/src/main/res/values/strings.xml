@@ -340,7 +340,7 @@
     <string name="yearly_still_to_set_aside">still to set aside, out of %1$s this month</string>
     <string name="yearly_month_done">This month\'s share is set aside</string>
     <string name="yearly_total">All yearly costs: %1$s</string>
-    <string name="yearly_note">The money stays in its account. Setting it aside here never changes balances or counts as spending.</string>
+    <string name="yearly_note">The money stays in its account and balances do not change. Home holds this month\'s share back from Available to spend.</string>
     <string name="yearly_due_on">Due %1$s</string>
     <string name="yearly_around">Around %1$s</string>
     <string name="yearly_is_due">The day has come. Mark it as paid when you pay it.</string>
@@ -489,7 +489,6 @@
     <string name="all_bills_paid">Every bill for this month is paid or skipped.</string>
     <string name="paid_on">Paid · %1$s</string>
     <string name="skipped_on">Skipped · %1$s</string>
-    <string name="planning">Planning</string>
     <!-- UI/UX pass -->
     <string name="set_date">Set date</string>
     <string name="previous_year">Previous year</string>
@@ -1230,10 +1229,10 @@
     <string name="forecast_debt">Pay back %1$s</string>
     <string name="forecast_unconfirmed">Not counted yet</string>
     <string name="forecast_unconfirmed_hint">This was due by today but is not recorded. Confirm it in Recurring or Gam\'eya once it arrives.</string>
-    <string name="forecast_main_note">Gam\'eya, debts and savings are taken from %1$s. Each card is paid from the account that last paid it.</string>
+    <string name="forecast_main_note">Gam\'eya, debts, savings and yearly costs are taken from %1$s. Each card is paid from the account that last paid it.</string>
     <string name="forecast_use_account">Take them from this account</string>
     <string name="forecast_no_account">Add an active account in More &gt; Accounts to see its forecast.</string>
-    <string name="forecast_note">A forecast from your bills, card due dates, gam\'eya, debts and savings plan. Everyday spending is not guessed.</string>
+    <string name="forecast_note">A forecast from your bills, card due dates, gam\'eya, debts, savings plan and yearly costs. Everyday spending is not guessed.</string>
     <string name="pace_marker_hint">Line: where spending would be today at an even pace</string>
 <string name="review_title">Your %1$s</string>
     <string name="review_open">Month in review</string>
@@ -1381,4 +1380,11 @@
     <string name="salary_invest_hint">Buy in Thndr or your bank, then add it to your investments. If a purchase does not show here, mark this step as done yourself.</string>
     <string name="salary_mark_done">Mark as done</string>
     <string name="salary_undo">Mark as not done</string>
+    <string name="more_month">This month</string>
+    <string name="more_bills">Bills and debts</string>
+    <string name="more_savings">Savings and investing</string>
+    <string name="yearly_held">Held for yearly costs</string>
+    <string name="forecast_yearly">Yearly costs, this month\'s share</string>
+    <string name="tour_plan_title">Plan the month</string>
+    <string name="tour_plan_body">Set how much to save and invest each month. When your salary arrives, Home shows a short checklist and the balance you will have until the next one. More also has Yearly costs, for school fees and Eid, and a Zakat calculator.</string>
 </resources>

@@ -92,6 +92,17 @@ data class YearlyCostPlan(val costs: List<YearlyCostStatus>, val months: List<Ye
     val yearTotal: Money get() = Money(costs.sumOf { it.cost.minor })
     val monthShare: Money get() = Money(costs.sumOf { it.monthShare.minor })
     val leftThisMonth: Money get() = Money(costs.sumOf { it.leftThisMonth.minor })
+
+    /**
+     * This month's share that is still in everyday accounts and should not look free to spend. Marking money as set
+     * aside does not move it, so only transfers to savings beyond what the [savings] plan asks for ([moved] is net)
+     * take it off. Costs in [billedIds] are left out, for callers that already count their bill.
+     */
+    fun toHold(savings: SavingsPlan, moved: Money, billedIds: Set<String> = emptySet()): Money {
+        val share = costs.filter { it.id !in billedIds }.sumOf { it.monthShare.minor }
+        val alreadyMoved = (moved.minor - savings.monthly.minor).coerceAtLeast(0)
+        return Money((share - alreadyMoved).coerceAtLeast(0))
+    }
 }
 
 /**

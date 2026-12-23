@@ -9,14 +9,14 @@ import com.baytna.domain.time.budgetMonthOf
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-enum class ForecastKind { BILL, INCOME, TRANSFER_IN, TRANSFER_OUT, CARD_PAYMENT, GAMEYA, GAMEYA_PAYOUT, SAVINGS, DEBT }
+enum class ForecastKind { BILL, INCOME, TRANSFER_IN, TRANSFER_OUT, CARD_PAYMENT, GAMEYA, GAMEYA_PAYOUT, SAVINGS, YEARLY_COSTS, DEBT }
 
 /** One planned movement on the forecast account. [amount] is signed: negative leaves the account. */
 data class ForecastItem(
     val kind: ForecastKind,
     val date: LocalDate,
     val amount: Money,
-    /** The bill, card, gam'eya or person; empty for savings. */
+    /** The bill, card, gam'eya or person; empty for savings and yearly costs. */
     val name: String = "",
     /** It was due before today and is still owed, so it counts today. */
     val late: Boolean = false,
@@ -84,6 +84,8 @@ data class ForecastInput(
     val savingsAccountIds: Set<String>,
     /** Gam'eyas, debts and savings are not tied to an account; they are taken from this one. */
     val mainAccountId: String,
+    /** This month's share of the yearly costs, without those whose bill is already in [rules]. */
+    val yearlyLeft: Money = Money.ZERO,
 )
 
 /**
@@ -158,6 +160,9 @@ object BalanceForecasts {
                 r.type == TransactionType.TRANSFER && r.destinationAccountId in input.savingsAccountIds && r.accountId !in input.savingsAccountIds
             }.sumOf { (r, _) -> r.amount.minor }
             add(ForecastKind.SAVINGS, today, Money(-(input.savingsLeft.minor - planned).coerceAtLeast(0)))
+            // Transfers beyond the savings plan can cover the yearly costs' share.
+            val spare = (planned - input.savingsLeft.minor).coerceAtLeast(0)
+            add(ForecastKind.YEARLY_COSTS, today, Money(-(input.yearlyLeft.minor - spare).coerceAtLeast(0)))
         }
 
         val byDay = items.sortedBy { it.date }.groupBy { maxOf(it.date, today) }

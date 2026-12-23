@@ -34,7 +34,7 @@ fun HouseholdSnapshot.forecastAccounts(): List<AccountEntity> = accounts.filter 
  */
 class HouseholdForecast(
     private val snapshot: HouseholdSnapshot,
-    planning: PlanningState,
+    private val planning: PlanningState,
     extras: ExtrasState,
     private val today: LocalDate,
     /** The account picked on this phone; null or no longer usable = the one the salary goes into. */
@@ -63,6 +63,13 @@ class HouseholdForecast(
         ?: snapshot.active.filter { it.type == TransactionType.INCOME && it.accountId in ids }.maxByOrNull { it.amountMinor }?.accountId
         ?: accounts.firstOrNull()?.id
 
+    /** Net transfers into savings in the budget month in progress. */
+    private val moved: Money = snapshot.household.monthStarts().let { starts ->
+        CashFlowCalculator.savingsMovements(
+            snapshot.ledgerIn(Period.month(budgetMonthOf(today, starts), starts)), snapshot.savingsAccountIds,
+        ).net
+    }
+
     private val input: ForecastInput? = mainAccountId?.let { main ->
         ForecastInput(
             rules = rules,
@@ -83,7 +90,8 @@ class HouseholdForecast(
                 val due = d.dueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return@mapNotNull null
                 ForecastDebt(d.personName, extras.debtStatus(d, today).remaining, due)
             },
-            savingsLeft = savingsLeft(),
+            savingsLeft = snapshot.household.savingsPlan.let { if (it.isSet) SavingsPlanMonth(it, moved, Money.ZERO).remaining else Money.ZERO },
+            yearlyLeft = yearlyLeft(),
             savingsAccountIds = snapshot.savingsAccountIds,
             mainAccountId = main,
         )
@@ -95,14 +103,11 @@ class HouseholdForecast(
         return BalanceForecasts.build(accountId, snapshot.balances[accountId] ?: Money.ZERO, today, nextSalary, i)
     }
 
-    /** What the savings plan still has to move in the budget month in progress. */
-    private fun savingsLeft(): Money {
-        val plan = snapshot.household.savingsPlan
-        if (!plan.isSet) return Money.ZERO
-        val starts = snapshot.household.monthStarts()
-        val moved = CashFlowCalculator.savingsMovements(
-            snapshot.ledgerIn(Period.month(budgetMonthOf(today, starts), starts)), snapshot.savingsAccountIds,
-        )
-        return SavingsPlanMonth.of(plan, moved, Money.ZERO).remaining
+    /** What to keep for yearly costs this month. A cost whose yearly bill falls before the salary is counted as that bill. */
+    private fun yearlyLeft(): Money {
+        val billed = rules.filter { it.type == TransactionType.EXPENSE && it.nextDueDate.isBefore(nextSalary) }
+        val billedIds = planning.yearlyCosts.filter { c -> billed.any { it.name.trim().equals(c.name.trim(), ignoreCase = true) } }
+            .map { it.id }.toSet()
+        return planning.yearlyPlan(today, snapshot.household.monthStarts()).toHold(snapshot.household.savingsPlan, moved, billedIds)
     }
 }

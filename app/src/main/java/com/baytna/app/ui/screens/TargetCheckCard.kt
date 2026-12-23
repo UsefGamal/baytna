@@ -27,8 +27,10 @@ import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
+import com.baytna.domain.invest.Bucket
 import com.baytna.domain.invest.PortfolioHistory
 import com.baytna.domain.money.Money
+import com.baytna.domain.planning.InvestGuide
 import com.baytna.domain.planning.TargetCheck
 import com.baytna.domain.planning.TargetRow
 import com.baytna.domain.planning.TargetStatus
@@ -63,6 +65,17 @@ internal fun rememberTargetView(vm: MainViewModel, state: AppState.Ready): Targe
             TargetCheck.of(plan.mix, summary.buckets.associate { it.bucket to it.value }, monthly, invested),
             summary.unpriced, emergency.isNotEmpty(),
         )
+    }
+}
+
+/** [amount] split by type like "What to buy next", largest part first, for a salary whose month may not have begun yet. */
+@Composable
+internal fun rememberInvestParts(vm: MainViewModel, state: AppState.Ready, amount: Money): List<Pair<Bucket, Money>> {
+    val check = rememberTargetView(vm, state).check
+    val mix = state.snapshot.household.savingsPlan.mix
+    return remember(check, mix, amount) {
+        InvestGuide.allocate(amount, mix, check.rows.associate { it.bucket to it.value }).toList()
+            .filter { it.second.isPositive }.sortedByDescending { it.second.minor }
     }
 }
 

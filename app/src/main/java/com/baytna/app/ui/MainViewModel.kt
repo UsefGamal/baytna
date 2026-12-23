@@ -285,6 +285,9 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
     /** Gives one budget month its own start date; null returns it to the usual day. */
     fun setMonthStart(month: YearMonth, date: LocalDate?) = launch { this.setMonthStart(month, date) }
 
+    fun markSalaryStep(month: YearMonth, step: com.baytna.domain.planning.SalaryStep, done: Boolean) =
+        viewModelScope.launch { container.settings.markSalaryStep(month, step, done) }
+
     fun setMonth(m: YearMonth) {
         container.selectedMonth.value = m
     }

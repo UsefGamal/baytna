@@ -50,6 +50,8 @@ data class Settings(
     val fiRealReturnBps: Int = com.baytna.domain.invest.FiSettings.DEFAULT_REAL_RETURN_BPS,
     /** Financial freedom: savings-rate target in whole percent; 0 = none. */
     val savingsRateTarget: Int = 0,
+    /** Salary day checklist: steps ticked by hand on this phone, as "2027-01:INVEST". */
+    val salaryStepsMarked: Set<String> = emptySet(),
 ) {
     val fiSettings: com.baytna.domain.invest.FiSettings get() = com.baytna.domain.invest.FiSettings(
         fiMultiplier, fiRealReturnBps, savingsRateTarget.takeIf { it > 0 },
@@ -74,6 +76,7 @@ class SettingsStore(private val context: Context) {
     private val fiMultiplierKey = intPreferencesKey("fi_multiplier")
     private val fiReturnKey = intPreferencesKey("fi_real_return_bps")
     private val savingsTargetKey = intPreferencesKey("savings_rate_target")
+    private val salaryStepsKey = stringSetPreferencesKey("salary_steps_marked")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
     private val doneStepsKey = stringSetPreferencesKey("done_one_time_steps")
 
@@ -96,6 +99,7 @@ class SettingsStore(private val context: Context) {
             fiRealReturnBps = (p[fiReturnKey] ?: com.baytna.domain.invest.FiSettings.DEFAULT_REAL_RETURN_BPS)
                 .coerceIn(com.baytna.domain.invest.FiSettings.REAL_RETURNS_BPS),
             savingsRateTarget = (p[savingsTargetKey] ?: 0).coerceIn(0, 90),
+            salaryStepsMarked = p[salaryStepsKey] ?: emptySet(),
         )
     }
 
@@ -123,6 +127,15 @@ class SettingsStore(private val context: Context) {
             it[fiMultiplierKey] = multiplier.coerceIn(com.baytna.domain.invest.FiSettings.MULTIPLIERS)
             it[fiReturnKey] = realReturnBps.coerceIn(com.baytna.domain.invest.FiSettings.REAL_RETURNS_BPS)
             it[savingsTargetKey] = savingsRateTarget.coerceIn(0, 90)
+        }
+    }
+
+    /** Ticks or unticks a salary day step for [month]; ticks from other months are dropped. */
+    suspend fun markSalaryStep(month: java.time.YearMonth, step: com.baytna.domain.planning.SalaryStep, done: Boolean) {
+        context.dataStore.edit { p ->
+            val kept = p[salaryStepsKey].orEmpty().filter { it.startsWith("$month:") }.toSet()
+            val key = "$month:${step.name}"
+            p[salaryStepsKey] = if (done) kept + key else kept - key
         }
     }
 

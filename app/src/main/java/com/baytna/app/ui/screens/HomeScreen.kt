@@ -126,6 +126,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val today = java.time.LocalDate.now(com.baytna.domain.time.CAIRO)
     val due = remember(planning, today) { planning.dueBy(today.plusDays(3)) }
     val bills = remember(planning, snapshot, period, today) { planning.bills(snapshot, period, today) }
+    val salary = rememberSalaryChecklist(vm, state)?.takeIf { it.isCurrent(today) }
     var confirming by remember { mutableStateOf<com.baytna.app.data.db.RecurringRuleEntity?>(null) }
     confirming?.let { r -> ConfirmOccurrenceDialog(vm, state, r) { confirming = null } }
 
@@ -170,6 +171,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 }
             }
         }
+        if (salary != null) item(key = "salary") { SalaryDayCard(salary) { nav.navigate("salary-day") } }
         if (com.baytna.domain.finance.Weeks.isCheckInDay(today)) {
             item(key = "week") {
                 val week = remember(snapshot, today) {

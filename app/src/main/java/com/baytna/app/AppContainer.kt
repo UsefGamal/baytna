@@ -38,7 +38,7 @@ class AppContainer(context: Context) {
     )
     val capture = CaptureRepository(database)
     val captureHints = PrefsCaptureHints(context)
-    val reminders = Reminders(context, repository, settings, debts)
+    val reminders = Reminders(context, repository, settings, debts, invest)
     val backups = Backups(database)
     val receipts = com.baytna.app.data.repo.ReceiptStore(context, database)
 

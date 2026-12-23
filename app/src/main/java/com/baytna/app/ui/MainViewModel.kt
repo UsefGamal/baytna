@@ -244,8 +244,8 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
     /** Turns daily reminders on or off; when turning on, shows anything already due right away. */
     fun setReminders(enabled: Boolean) = viewModelScope.launch {
         container.settings.setRemindersEnabled(enabled)
-        container.reminders.schedule(enabled)
         if (enabled) runCatching { container.reminders.run() }
+        container.reminders.schedule(enabled)
     }
 
     init {

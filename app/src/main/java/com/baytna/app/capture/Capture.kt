@@ -23,8 +23,12 @@ import com.baytna.app.MainActivity
 import com.baytna.app.R
 import com.baytna.app.data.repo.CaptureChannel
 import com.baytna.app.data.repo.CaptureRepository
+import com.baytna.app.notify.hideOnLockScreen
 import com.baytna.app.ui.Fmt
+import com.baytna.app.ui.HIDDEN_AMOUNT
+import com.baytna.domain.money.CurrencyCode
 import com.baytna.domain.money.Money
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Phone-side plumbing for auto-capture: permissions, the "to review" notification, and the inbox scan. */
@@ -65,8 +69,9 @@ object Capture {
             try {
                 val id = runCatching { app.container.capture.capture(text, channel, sender, packageName, receivedAt) }.getOrNull()
                 if (id != null) app.container.capture.get(id)?.let { d ->
-                    if (d.kind == com.baytna.app.data.repo.DraftKind.BROKER_FILL.name) notifyNew(context, null, d.symbol ?: "Thndr")
-                    else notifyNew(context, Money(d.amountMinor), d.counterparty)
+                    val hide = app.container.settings.settings.first().hideAmounts
+                    if (d.kind == com.baytna.app.data.repo.DraftKind.BROKER_FILL.name) notifyNew(context, hide, null, d.symbol ?: "Thndr")
+                    else notifyNew(context, hide, Money(d.amountMinor), d.counterparty)
                 }
             } finally {
                 done()
@@ -101,7 +106,9 @@ object Capture {
     }
 
     @SuppressLint("MissingPermission") // checked just below
-    private fun notifyNew(context: Context, amount: Money?, counterparty: String?) {
+    private fun notifyNew(base: Context, hide: Boolean, amount: Money?, counterparty: String?) {
+        // Before Android 13 only this context knows the language chosen in the app.
+        val context = ContextCompat.getContextForLanguage(base)
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         if (Build.VERSION.SDK_INT >= 26) {
@@ -116,10 +123,11 @@ object Capture {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val locale = context.resources.configuration.locales[0]
+        val shown = amount?.let { if (hide) Fmt.withCurrency(context, HIDDEN_AMOUNT, CurrencyCode.BASE.name) else Fmt.money(context, it, locale) }
         val text = when {
-            amount == null -> context.getString(R.string.capture_notification_fill, counterparty.orEmpty())
-            counterparty.isNullOrBlank() -> Fmt.money(context, amount, locale)
-            else -> context.getString(R.string.capture_notification_at, Fmt.money(context, amount, locale), counterparty)
+            shown == null -> context.getString(R.string.capture_notification_fill, counterparty.orEmpty())
+            counterparty.isNullOrBlank() -> shown
+            else -> context.getString(R.string.capture_notification_at, shown, counterparty)
         }
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
@@ -127,6 +135,7 @@ object Capture {
             .setContentText(text)
             .setContentIntent(open)
             .setAutoCancel(true)
+            .hideOnLockScreen(context, CHANNEL)
             .build()
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)

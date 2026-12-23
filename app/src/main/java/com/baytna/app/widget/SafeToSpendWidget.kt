@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.View
 import android.widget.RemoteViews
+import androidx.core.content.ContextCompat
 import com.baytna.app.BaytnaApp
 import com.baytna.app.MainActivity
 import com.baytna.app.R
@@ -49,7 +50,9 @@ class SafeToSpendWidget : AppWidgetProvider() {
             if (ids.isNotEmpty()) render(context, manager, ids)
         }
 
-        private suspend fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        private suspend fun render(base: Context, manager: AppWidgetManager, ids: IntArray) {
+            // Before Android 13 only this context knows the language chosen in the app.
+            val context = ContextCompat.getContextForLanguage(base)
             val container = (context.applicationContext as BaytnaApp).container
             val hidden = container.settings.settings.first().hideAmounts
             val locale = context.resources.configuration.locales[0]

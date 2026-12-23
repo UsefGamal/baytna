@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification channels: each can be turned off on its own in the phone's settings. -->
+    <string name="channel_bills">Bills and payments</string>
+    <string name="channel_budgets">Budget alerts</string>
+    <string name="channel_reviews">Week, month and quarter reviews</string>
+    <string name="channel_planning">Investments and planning</string>
+    <string name="reminder_private">Open Baytna to see it</string>
+    <plurals name="reminder_group_title">
+        <item quantity="one">%1$d reminder</item>
+        <item quantity="other">%1$d reminders</item>
+    </plurals>
+    <string name="reminder_budget_over_by">Over by %1$s this month</string>
+    <string name="reminder_gameya_pay_today">Pay %1$s today</string>
+    <string name="reminder_gameya_pay_tomorrow">Pay %1$s tomorrow</string>
+    <string name="reminder_gameya_pay_late">%1$s is still unpaid. Mark it once you have paid.</string>
+    <string name="reminder_certificate_soon">%1$s matures on %2$s</string>
+    <string name="reminder_certificate_now">%1$s has matured</string>
+    <string name="reminder_certificate_text">Decide where %1$s goes next: renew, move or spend.</string>
+    <string name="week_spent_last">You spent %1$s last week.</string>
+</resources>

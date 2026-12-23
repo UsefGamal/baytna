@@ -62,6 +62,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.baytna.app.R
+import com.baytna.app.data.repo.plan
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.SectionCard

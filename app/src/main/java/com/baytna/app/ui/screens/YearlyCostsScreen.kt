@@ -261,11 +261,14 @@ fun YearlyCostDetailScreen(vm: MainViewModel, state: AppState.Ready, id: String,
                 SectionCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SectionTitle(dueText(cost.kind, cost.dueDate), kindIcon(cost.kind), modifier = Modifier.weight(1f))
-                        CostTag(cost)
                         if (cost.kind.hijri != null) InfoButton(goal.name) { Text(stringResource(R.string.yearly_hijri_hint)) }
                     }
                     Spacer(Modifier.height(8.dp))
-                    HeroAmount(money(cost.saved))
+                    // Beside the amount, not the date, so large text does not cut the date off.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        HeroAmount(money(cost.saved), Modifier.weight(1f))
+                        CostTag(cost)
+                    }
                     CostProgress(cost)
                     if (!cost.ready) Muted(stringResource(R.string.remaining_amount, money(cost.remaining)))
                     Spacer(Modifier.height(8.dp))

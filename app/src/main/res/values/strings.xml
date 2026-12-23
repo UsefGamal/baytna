@@ -1129,6 +1129,70 @@
     <string name="fi_target_more">Higher target</string>
     <string name="fi_settings_hint">×30 leaves more room than the US ×25 for inflation and the pound. These settings are kept on this phone.</string>
     <string name="fi_note">Estimates in today\'s pounds, using the return above. Not financial advice.</string>
+    <string name="zakat_title">Zakat calculator</string>
+    <string name="zakat_together">Together</string>
+    <string name="zakat_estimate">Estimated zakat for the year</string>
+    <string name="zakat_below">Below the nisab, so no zakat is due on this amount.</string>
+    <string name="zakat_rate">2.5%% of %1$s</string>
+    <string name="zakat_rate_interest">10%% of %1$s yearly certificate interest</string>
+    <string name="zakat_counted">Counted</string>
+    <string name="zakat_debts">Debts taken off</string>
+    <string name="zakat_net">After debts</string>
+    <string name="zakat_nisab">Nisab (85 g of 21K gold)</string>
+    <string name="zakat_no_price">Set a gold price to see the nisab and the estimate.</string>
+    <string name="zakat_unpriced">Left out because they have no price: %1$d</string>
+    <string name="zakat_together_note">Each person owes zakat on their own money, with their own nisab. Together treats all of it as one person\'s. Pick a name to see one person\'s part.</string>
+    <string name="zakat_person_note">%1$s\'s own items, plus an equal share of what is shared.</string>
+    <string name="zakat_day_title">Zakat date</string>
+    <string name="zakat_day_none">Zakat is due once a lunar year passes with your money at or above the nisab. Set the date you first reached it, or the date you usually pay.</string>
+    <string name="zakat_day_next">Next on %1$s (%2$s)</string>
+    <string name="zakat_day_today">Your zakat is due today.</string>
+    <string name="zakat_day_left">Days left: %1$d</string>
+    <string name="zakat_day_note">The Hijri date can differ from Egypt\'s calendar by a day.</string>
+    <string name="zakat_items_title">What is counted</string>
+    <string name="zakat_items_hint">Switch off anything zakat is not due on.</string>
+    <string name="zakat_items_empty">Nothing to count yet. Add your accounts and investments first.</string>
+    <string name="zakat_kind_everyday">Cash and everyday accounts</string>
+    <string name="zakat_kind_everyday_hint">Count what is left after the household\'s basic needs.</string>
+    <string name="zakat_kind_savings">Savings</string>
+    <string name="zakat_kind_savings_hint">Money in Savings accounts that is not in the investments below.</string>
+    <string name="zakat_kind_certificate">Certificates</string>
+    <string name="zakat_kind_cash_fund">Money market funds</string>
+    <string name="zakat_kind_fund">Other funds</string>
+    <string name="zakat_kind_stock">Stocks</string>
+    <string name="zakat_kind_stock_hint">Counted at market value, for shares bought to resell or in trading companies. Switch off shares in service or industrial companies kept for dividends: zakat is then on the profit only.</string>
+    <string name="zakat_kind_gold">Gold</string>
+    <string name="zakat_kind_gold_hint">Gold kept as savings counts. Switch off jewelry that is worn.</string>
+    <string name="zakat_kind_foreign_currency">Foreign currency</string>
+    <string name="zakat_item_no_price">No price yet</string>
+    <string name="zakat_cert_rule">How to count certificates</string>
+    <string name="zakat_cert_value" formatted="false">2.5% of the value</string>
+    <string name="zakat_cert_interest" formatted="false">10% of the interest</string>
+    <string name="zakat_cert_hint" formatted="false">The usual rule is 2.5% of the value. Dar al-Ifta scholars also allow 10% of the interest for people who live on it.</string>
+    <string name="zakat_debts_title">Debts</string>
+    <string name="zakat_debts_hint">What you owe comes off first. Switch off any you do not want to subtract.</string>
+    <string name="zakat_debt_gameya">%1$s (gam\'eya rounds left)</string>
+    <string name="zakat_rules_title">About this estimate</string>
+    <string name="zakat_rules">Follows published rulings of Egypt\'s Dar al-Ifta at today\'s prices. Scholars differ on certificates, stocks, jewelry and debts, so ask Dar al-Ifta about your own case.</string>
+    <string name="zakat_not_counted">Not counted: money you lent (zakat is due for one year when you get it back), gam\'eya rounds paid before your turn, and anything that is not in Baytna.</string>
+    <string name="zakat_src_nisab">Ruling on the nisab</string>
+    <string name="zakat_src_certificates">Ruling on certificates</string>
+    <string name="zakat_src_stocks">Ruling on stocks</string>
+    <string name="zakat_src_gold">Ruling on gold jewelry</string>
+    <string-array name="hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabi al-Awwal</item>
+        <item>Rabi al-Thani</item>
+        <item>Jumada al-Ula</item>
+        <item>Jumada al-Akhira</item>
+        <item>Rajab</item>
+        <item>Shaaban</item>
+        <item>Ramadan</item>
+        <item>Shawwal</item>
+        <item>Dhu al-Qadah</item>
+        <item>Dhu al-Hijjah</item>
+    </string-array>
     <string name="fi_see_details">See details</string>
     <string name="goal_put_in_worth">You put in %1$s, now worth %2$s</string>
 <string name="week_check_in">Your week check-in</string>

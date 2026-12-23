@@ -262,6 +262,12 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         container.settings.setFiSettings(multiplier, realReturnBps, savingsRateTarget)
     }
 
+    fun setZakatCounted(id: String, counted: Boolean) = viewModelScope.launch { container.settings.setZakatCounted(id, counted) }
+
+    fun setZakatCertificateInterest(on: Boolean) = viewModelScope.launch { container.settings.setZakatCertificateInterest(on) }
+
+    fun setZakatDay(day: com.baytna.domain.zakat.ZakatDay) = viewModelScope.launch { container.settings.setZakatDay(day) }
+
     fun setPricesWifiOnly(on: Boolean) = viewModelScope.launch {
         container.settings.setPricesWifiOnly(on)
         val s = container.settings.settings.first()

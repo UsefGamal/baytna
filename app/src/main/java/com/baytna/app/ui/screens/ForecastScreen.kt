@@ -1,5 +1,10 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.filled.HourglassEmpty
+import androidx.compose.material.icons.filled.CalendarMonth
+import com.baytna.app.ui.InfoButton
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,22 +89,30 @@ fun ForecastScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                 }
             }
             item {
-                SectionCard(title = stringResource(R.string.forecast_until, dateText(household.nextSalary))) {
-                    StatLine(stringResource(R.string.forecast_now), money(forecast.opening), netColor(forecast.opening))
-                    StatLine(stringResource(R.string.forecast_before_salary), money(forecast.end), netColor(forecast.end), bold = true)
-                    StatLine(stringResource(R.string.forecast_lowest, dateText(forecast.lowest.date)), money(forecast.lowest.balance),
-                        netColor(forecast.lowest.balance))
+                val short = forecast.firstBelowZero != null
+                SectionCard(title = stringResource(R.string.forecast_until, dateText(household.nextSalary)), icon = Icons.Filled.Timeline, info = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.forecast_note))
+                        Text(stringResource(R.string.forecast_room) + ": " + stringResource(R.string.forecast_room_hint))
+                    }
+                }) {
+                    HeroFigure(stringResource(R.string.forecast_before_salary), money(forecast.end), netColor(forecast.end)) {
+                        if (short) StatusTag(stringResource(R.string.forecast_tag_short), Tone.BAD)
+                        else StatusTag(stringResource(R.string.forecast_tag_ok), Tone.GOOD)
+                    }
                     Spacer(Modifier.height(8.dp))
                     ForecastChart(forecast)
                     Spacer(Modifier.height(8.dp))
                     RoomLine(forecast)
-                    Muted(stringResource(R.string.forecast_room_hint))
+                    StatLine(stringResource(R.string.forecast_now), money(forecast.opening), netColor(forecast.opening))
+                    StatLine(stringResource(R.string.forecast_lowest, dateText(forecast.lowest.date)), money(forecast.lowest.balance),
+                        netColor(forecast.lowest.balance))
                 }
             }
             item { MovementsCard(forecast) }
             if (forecast.unconfirmedIncome.isNotEmpty()) {
                 item {
-                    SectionCard(title = stringResource(R.string.forecast_unconfirmed)) {
+                    SectionCard(title = stringResource(R.string.forecast_unconfirmed), icon = Icons.Filled.HourglassEmpty) {
                         forecast.unconfirmedIncome.forEach { StatLine(itemLabel(it), money(it.amount, signed = true), MaterialTheme.colorScheme.onSurface) }
                         Muted(stringResource(R.string.forecast_unconfirmed_hint))
                     }
@@ -109,14 +122,16 @@ fun ForecastScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                 item {
                     val main = household.accounts.first { it.id == household.mainAccountId }
                     Column {
-                        Muted(stringResource(R.string.forecast_main_note, main.name))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.forecast_taken_from, main.name), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            InfoButton(main.name) { Text(stringResource(R.string.forecast_main_note, main.name)) }
+                        }
                         if (accountId != main.id) {
                             TextButton(onClick = { vm.setForecastAccount(accountId) }) { Text(stringResource(R.string.forecast_use_account)) }
                         }
                     }
                 }
             }
-            item { Muted(stringResource(R.string.forecast_note)) }
         }
     }
 }
@@ -203,7 +218,8 @@ private fun ForecastChart(forecast: BalanceForecast) {
 /** Every planned movement by day, with the balance the day ends on. */
 @Composable
 private fun MovementsCard(forecast: BalanceForecast) {
-    SectionCard(title = stringResource(R.string.forecast_movements)) {
+    SectionCard(title = stringResource(R.string.forecast_movements), icon = Icons.Filled.CalendarMonth,
+        info = { Text(stringResource(R.string.forecast_estimate) + ": " + stringResource(R.string.forecast_estimated)) }) {
         val days = forecast.days.filter { it.items.isNotEmpty() }
         if (days.isEmpty()) Muted(stringResource(R.string.forecast_nothing_planned))
         days.forEachIndexed { i, day ->
@@ -217,8 +233,8 @@ private fun MovementsCard(forecast: BalanceForecast) {
             }
             day.items.forEach { item ->
                 StatLine(itemLabel(item), money(item.amount, signed = true), netColor(item.amount))
-                if (item.late) Muted(stringResource(R.string.overdue_since, dateText(item.date)))
-                if (item.estimated) Muted(stringResource(R.string.forecast_estimated))
+                if (item.late) StatusTag(stringResource(R.string.overdue_since, dateText(item.date)), Tone.BAD)
+                if (item.estimated) StatusTag(stringResource(R.string.forecast_estimate), Tone.NEUTRAL)
             }
         }
     }

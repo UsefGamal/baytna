@@ -344,7 +344,7 @@
     <string name="yearly_title">Yearly costs</string>
     <string name="yearly_add">Add yearly cost</string>
     <string name="yearly_edit">Edit yearly cost</string>
-    <string name="yearly_empty">No yearly costs yet. Tap + to add school fees, Ramadan, Eid or car insurance, and see what to set aside each month.</string>
+    <string name="yearly_empty">Tap + to add school fees, Ramadan, Eid or car insurance.</string>
     <string name="yearly_this_month">Set aside this month</string>
     <string name="yearly_still_to_set_aside">still to set aside, out of %1$s this month</string>
     <string name="yearly_month_done">This month\'s share is set aside</string>
@@ -938,7 +938,7 @@
     <string name="portfolio_unpriced">%1$d investments have no price yet and are not in the total.</string>
     <string name="portfolio_allocation">Allocation</string>
     <string name="target_title">Compared with your target</string>
-    <string name="target_no_plan">Set up a savings plan with a target mix to see how your investments compare and what to buy next.</string>
+    <string name="target_no_plan">Set up a savings plan to compare with your target mix.</string>
     <string name="target_open_plan">Open plan</string>
     <string name="target_on_track">Your investments match your target mix.</string>
     <string name="target_now_of">Now %1$s, target %2$s</string>
@@ -1232,7 +1232,7 @@
     <string name="forecast_savings">Savings plan, still to move</string>
     <string name="forecast_debt">Pay back %1$s</string>
     <string name="forecast_unconfirmed">Not counted yet</string>
-    <string name="forecast_unconfirmed_hint">This was due by today but is not recorded. Confirm it in Recurring or Gam\'eya once it arrives.</string>
+    <string name="forecast_unconfirmed_hint">Due, but not recorded. Confirm it once it arrives.</string>
     <string name="forecast_main_note">Gam\'eya, debts, savings and yearly costs are taken from %1$s. Each card is paid from the account that last paid it.</string>
     <string name="forecast_use_account">Take them from this account</string>
     <string name="forecast_no_account">Add an active account in More &gt; Accounts to see its forecast.</string>
@@ -1304,7 +1304,7 @@
 
     <!-- Savings and investment plan -->
     <string name="plan_title">Savings and investment plan</string>
-    <string name="plan_intro">Choose how much of your income to put into savings each month, and how much of that to invest.</string>
+    <string name="plan_intro">Choose a monthly amount, and how much of it to invest.</string>
     <string name="plan_create">Set up plan</string>
     <string name="plan_monthly">Monthly savings amount</string>
     <string name="plan_every_month">Every month</string>
@@ -1364,7 +1364,7 @@
     <string name="salary_next_invest">Next: record your investments</string>
     <string name="salary_arrived">Salary arrived %1$s</string>
     <string name="salary_all_done">All done. %1$s is ready.</string>
-    <string name="salary_empty">When you record income in the Salary category, a checklist appears here and on Home: start the month, move your savings and record your investments.</string>
+    <string name="salary_empty">Record your salary, and a short checklist appears here and on Home.</string>
     <string name="salary_record">Record salary</string>
     <string name="salary_step_start">Start %1$s</string>
     <string name="salary_starts_on">%1$s starts on %2$s.</string>
@@ -1416,4 +1416,31 @@
     <string name="goal_behind">Behind</string>
     <string name="goal_needs">Needs %1$s this month</string>
     <string name="plan_over_income">Over income</string>
+
+    <!-- Planning pages at a glance -->
+    <string name="plan_needs_savings_short">Add a Savings account to track your progress.</string>
+    <string name="guide_line_monthly">Suggested savings a month</string>
+    <string name="guide_line_fund">First, to the emergency fund</string>
+    <string name="guide_line_share">Suggested share to invest</string>
+    <string name="target_next_month_short">This month is done. This is for next month.</string>
+    <string name="target_this_month_short">Left to invest this month. Start with the largest.</string>
+    <string name="target_marker_hint">The bar is your share today. The line on it is your target.</string>
+    <string name="target_top_up_short">To reach it without selling</string>
+    <string name="step_open">Show this step</string>
+    <string name="step_close">Hide this step</string>
+    <string name="salary_start_ask">%1$s now starts on %2$s. Start it when your salary arrived?</string>
+    <string name="salary_invest_still">Still to invest</string>
+    <string name="forecast_tag_short">Goes below zero</string>
+    <string name="forecast_tag_ok">Covered</string>
+    <string name="forecast_taken_from">Plans are taken from %1$s</string>
+    <string name="forecast_estimate">Estimate</string>
+    <string name="yearly_total_label">All yearly costs</string>
+    <string name="yearly_tag_due">Due</string>
+    <string name="yearly_tag_ready">Ready</string>
+    <string name="zakat_together_short">All money counted as one person\'s. Pick a name for one.</string>
+    <string name="zakat_tag_above">Above the nisab</string>
+    <string name="zakat_tag_below">Below the nisab</string>
+    <string name="zakat_kind_stock_short">Switch off shares you keep only for dividends.</string>
+    <string name="zakat_day_short">Set the date your money first reached the nisab.</string>
+    <string name="zakat_rules_short">An estimate only. Ask Dar al-Ifta about your own case.</string>
 </resources>

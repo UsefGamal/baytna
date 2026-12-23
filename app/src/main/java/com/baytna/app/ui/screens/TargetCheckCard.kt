@@ -1,5 +1,15 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.TrackChanges
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.height
+import com.baytna.app.ui.HeroAmount
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -83,46 +93,63 @@ internal fun rememberInvestParts(vm: MainViewModel, state: AppState.Ready, amoun
 @Composable
 internal fun TargetCheckCard(vm: MainViewModel, state: AppState.Ready, onOpenPlan: () -> Unit) {
     if (!state.snapshot.household.savingsPlan.isSet) {
-        SectionCard(title = stringResource(R.string.target_title)) {
+        SectionCard(title = stringResource(R.string.target_title), icon = Icons.Filled.TrackChanges) {
             Text(stringResource(R.string.target_no_plan), style = MaterialTheme.typography.bodyLarge)
             Button(onClick = onOpenPlan) { Text(stringResource(R.string.plan_create)) }
         }
         return
     }
     val view = rememberTargetView(vm, state)
-    val check = view.check
-    SectionCard(title = stringResource(R.string.target_title), action = stringResource(R.string.target_open_plan), onAction = onOpenPlan) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (check.onTarget) {
-                Text(stringResource(R.string.target_on_track), color = LocalFinanceColors.current.income, fontWeight = FontWeight.SemiBold)
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { check.rows.forEach { TargetRowView(it) } }
-            if (check.outside.isNotEmpty()) {
-                Muted(stringResource(R.string.target_outside))
-                check.outside.forEach { (bucket, value) ->
-                    StatLine(stringResource(bucketLabel(bucket)), money(value), MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            if (view.unpriced > 0) Muted(stringResource(R.string.portfolio_unpriced, view.unpriced))
-            if (view.emergencyHeld) Muted(stringResource(R.string.target_emergency))
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        BuyNextCard(view.check, onOpenPlan)
+        CompareCard(view)
+    }
+}
 
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            Text(stringResource(R.string.target_buy_next), style = MaterialTheme.typography.titleSmall)
-            val buy = check.buy
-            if (buy == null) {
-                Muted(stringResource(R.string.target_no_invest))
-            } else {
-                Muted(stringResource(if (buy.nextMonth) R.string.target_buy_next_month else R.string.target_buy_this_month, money(buy.amount)))
-                buy.parts.forEachIndexed { i, (bucket, amount) ->
-                    StatLine(stringResource(bucketLabel(bucket)), money(amount), MaterialTheme.colorScheme.onSurface, bold = i == 0)
-                }
-            }
+/** The answer first: how much to invest now, and in what. */
+@Composable
+private fun BuyNextCard(check: TargetCheck, onOpenPlan: () -> Unit) {
+    val buy = check.buy
+    SectionCard(title = stringResource(R.string.target_buy_next), icon = Icons.Filled.ShoppingCart, action = stringResource(R.string.target_open_plan), onAction = onOpenPlan) {
+        if (buy == null) {
+            Text(stringResource(R.string.target_no_invest), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            HeroAmount(money(buy.amount))
+            Muted(stringResource(if (buy.nextMonth) R.string.target_next_month_short else R.string.target_this_month_short))
+            Spacer(Modifier.height(8.dp))
+            buy.parts.forEach { (bucket, amount) -> InvestPartRow(bucket, amount, buy.amount) }
+        }
+    }
+}
+
+/** Each type's share against its target, with a tag for how far off it is. */
+@Composable
+private fun CompareCard(view: TargetView) {
+    val check = view.check
+    val long = check.months?.let { it > LONG_MONTHS } == true
+    SectionCard(title = stringResource(R.string.target_title), icon = Icons.Filled.TrackChanges, info = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.target_marker_hint))
             if (!check.onTarget && check.topUp.isPositive) {
-                Muted(stringResource(R.string.target_top_up, money(check.topUp)))
-                check.months?.let {
-                    Muted(if (it > LONG_MONTHS) stringResource(R.string.target_months_long) else stringResource(R.string.target_months, it.toInt()))
-                }
+                Text(stringResource(R.string.target_top_up, money(check.topUp)))
+                if (long) Text(stringResource(R.string.target_months_long))
             }
+            if (view.emergencyHeld) Text(stringResource(R.string.target_emergency))
+        }
+    }) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { check.rows.forEach { TargetRowView(it) } }
+        if (check.outside.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            Muted(stringResource(R.string.target_outside))
+            check.outside.forEach { (bucket, value) ->
+                StatLine(stringResource(bucketLabel(bucket)), money(value), MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (view.unpriced > 0) Muted(stringResource(R.string.portfolio_unpriced, view.unpriced))
+        if (!check.onTarget && check.topUp.isPositive) {
+            HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            StatLine(stringResource(R.string.target_top_up_short), money(check.topUp), MaterialTheme.colorScheme.onSurface)
+            check.months?.let { if (!long) Muted(stringResource(R.string.target_months, it.toInt())) }
         }
     }
 }
@@ -136,11 +163,14 @@ private fun TargetRowView(row: TargetRow) {
         TargetStatus.BELOW -> stringResource(R.string.target_below, points)
     }
     Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(bucketLabel(row.bucket)), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Spacer(Modifier.width(8.dp))
-            Text(status, style = MaterialTheme.typography.labelLarge,
-                color = if (row.status == TargetStatus.ON_TARGET) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+            when (row.status) {
+                TargetStatus.ON_TARGET -> StatusTag(status, Tone.GOOD)
+                TargetStatus.ABOVE -> StatusTag(status, Tone.WARN, icon = Icons.Filled.ArrowUpward)
+                TargetStatus.BELOW -> StatusTag(status, Tone.WARN, icon = Icons.Filled.ArrowDownward)
+            }
         }
         MarkerBar(
             fraction = row.actualPercent / 100f, marker = row.targetPercent / 100f, fill = bucketColor(row.bucket),

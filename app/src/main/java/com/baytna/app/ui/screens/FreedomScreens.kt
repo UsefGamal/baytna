@@ -1,5 +1,15 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.semantics
+import com.baytna.app.ui.HeroAmount
+import com.baytna.app.ui.DetailsSheet
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
 import com.baytna.domain.time.MonthStarts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -134,14 +144,13 @@ internal fun FiCard(status: FiStatus, settings: FiSettings, onOpen: (() -> Unit)
         icon = Icons.Filled.Flag,
         action = onOpen?.let { stringResource(R.string.fi_see_details) },
         onAction = onOpen,
+        info = { Text(stringResource(R.string.fi_number_basis, money(status.yearlySpending), settings.multiplier, status.basedOnMonths)) },
     ) {
-        Text(stringResource(R.string.fi_progress, tenths(status.progressTenths, locale)),
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        HeroAmount(stringResource(R.string.fi_progress, tenths(status.progressTenths, locale)))
         Spacer(Modifier.height(4.dp))
         BudgetProgress(status.progressPercent.toLong(), BudgetWarning.NONE)
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.fi_invested_of, money(status.invested), money(status.fiNumber)), style = MaterialTheme.typography.bodyMedium)
-        Muted(stringResource(R.string.fi_number_basis, money(status.yearlySpending), settings.multiplier, status.basedOnMonths))
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         val next = status.next
         Text(
@@ -204,47 +213,51 @@ fun FreedomScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
 private fun MilestonesCard(status: FiStatus, vm: MainViewModel) {
     val planning by vm.planning.collectAsStateWithLifecycle()
     val goalName = emergencyGoal(planning)?.name
-    SectionCard(title = stringResource(R.string.fi_milestones)) {
+    SectionCard(title = stringResource(R.string.fi_milestones), icon = Icons.Filled.EmojiEvents, info = {
+        status.milestones.forEach { m ->
+            Text(milestoneTitle(m.kind), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
+            milestoneHint(m.kind, goalName)?.let { Muted(it) }
+            val current = m.current
+            val target = m.target
+            if (current != null && target != null) Muted(stringResource(R.string.fi_amount_of, money(current), money(target)))
+        }
+    }) {
         Muted(stringResource(R.string.fi_milestones_count, status.reachedCount, status.milestones.size))
-        status.milestones.forEach { m -> MilestoneRow(m, goalName) }
+        status.milestones.forEach { m -> MilestoneRow(m, isNext = m.kind == status.next?.kind) }
     }
 }
 
 @Composable
-private fun MilestoneRow(m: Milestone, emergencyGoalName: String?) {
-    val finance = LocalFinanceColors.current
-    val status = stringResource(if (m.reached) R.string.fi_reached else R.string.fi_not_yet)
-    val hint = when (m.kind) {
-        MilestoneKind.EMERGENCY_FUND -> emergencyGoalName?.let { stringResource(R.string.fi_ms_emergency_goal, it) }
-            ?: stringResource(R.string.fi_ms_emergency_default)
-        MilestoneKind.NO_CARD_DEBT -> stringResource(R.string.fi_ms_no_card_debt_hint)
-        MilestoneKind.ONE_YEAR_INVESTED -> null
-        MilestoneKind.QUARTER_FI -> stringResource(R.string.fi_ms_quarter_hint)
-        MilestoneKind.HALF_FI -> stringResource(R.string.fi_ms_half_hint)
-        MilestoneKind.FULL_FI -> stringResource(R.string.fi_ms_full_hint)
-    }
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.Top) {
-        // The icon is paired with the "Reached"/"Not yet" label, so color is never the only signal.
-        Icon(
-            if (m.reached) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null,
-            Modifier.size(22.dp),
-            tint = if (m.reached) finance.income else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(milestoneTitle(m.kind), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                Text(status, style = MaterialTheme.typography.labelMedium,
-                    color = if (m.reached) finance.income else MaterialTheme.colorScheme.onSurfaceVariant)
+private fun milestoneHint(kind: MilestoneKind, emergencyGoalName: String?): String? = when (kind) {
+    MilestoneKind.EMERGENCY_FUND -> emergencyGoalName?.let { stringResource(R.string.fi_ms_emergency_goal, it) }
+        ?: stringResource(R.string.fi_ms_emergency_default)
+    MilestoneKind.NO_CARD_DEBT -> stringResource(R.string.fi_ms_no_card_debt_hint)
+    MilestoneKind.ONE_YEAR_INVESTED -> null
+    MilestoneKind.QUARTER_FI -> stringResource(R.string.fi_ms_quarter_hint)
+    MilestoneKind.HALF_FI -> stringResource(R.string.fi_ms_half_hint)
+    MilestoneKind.FULL_FI -> stringResource(R.string.fi_ms_full_hint)
+}
+
+/** One milestone with its state in a tag. Only the next one shows its bar and amounts; the rest are behind the "i". */
+@Composable
+private fun MilestoneRow(m: Milestone, isNext: Boolean) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {}) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(milestoneTitle(m.kind), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Normal)
+            Spacer(Modifier.width(8.dp))
+            when {
+                m.reached -> StatusTag(stringResource(R.string.fi_reached), Tone.GOOD)
+                m.target != null -> StatusTag(wholePercent(m.percent, currentLocale()), Tone.NEUTRAL)
+                else -> StatusTag(stringResource(R.string.fi_not_yet), Tone.NEUTRAL)
             }
-            hint?.let { Muted(it) }
-            val current = m.current
-            val target = m.target
-            if (!m.reached && current != null && target != null) {
-                Spacer(Modifier.height(4.dp))
-                BudgetProgress(m.percent.toLong(), BudgetWarning.NONE)
-                Muted(stringResource(R.string.fi_amount_of, money(current), money(target)))
-            }
+        }
+        val current = m.current
+        val target = m.target
+        if (isNext && current != null && target != null) {
+            Spacer(Modifier.height(4.dp))
+            BudgetProgress(m.percent.toLong(), BudgetWarning.NONE)
+            Muted(stringResource(R.string.fi_amount_of, money(current), money(target)))
         }
     }
 }
@@ -271,9 +284,8 @@ internal fun SavingsRateCard(status: FiStatus, settings: FiSettings) {
     val grid = MaterialTheme.colorScheme.outlineVariant
     val target = settings.savingsRateTarget
     val noIncome = stringResource(R.string.fi_no_income)
-    SectionCard(title = stringResource(R.string.fi_savings_rate), icon = Icons.Filled.Savings) {
-        Muted(stringResource(R.string.fi_savings_rate_helper))
-        Spacer(Modifier.height(8.dp))
+    SectionCard(title = stringResource(R.string.fi_savings_rate), icon = Icons.Filled.Savings,
+        info = { Text(stringResource(R.string.fi_savings_rate_helper)) }) {
         val maxTenths = (status.savingsRates.mapNotNull { it.rateTenths }.maxOrNull() ?: 0L)
             .coerceAtLeast((target ?: 0) * 10L).coerceIn(100L, 1000L)
         val barArea = 90.dp
@@ -325,7 +337,15 @@ private fun FiSettingsCard(vm: MainViewModel, state: AppState.Ready) {
     val s = state.settings
     fun save(multiplier: Int = s.fiMultiplier, bps: Int = s.fiRealReturnBps, target: Int = s.savingsRateTarget) =
         vm.setFiSettings(multiplier, bps, target)
-    SectionCard(title = stringResource(R.string.fi_settings)) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(R.string.fi_settings)
+    SectionCard(title = title, icon = Icons.Filled.Tune, action = stringResource(R.string.edit), onAction = { editing = true }) {
+        Text(stringResource(R.string.fi_multiplier, s.fiMultiplier), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.fi_return, tenths(s.fiRealReturnBps / 10L, locale)), style = MaterialTheme.typography.bodyMedium)
+        Text(if (s.savingsRateTarget == 0) stringResource(R.string.fi_target_none)
+            else stringResource(R.string.fi_target, wholePercent(s.savingsRateTarget, locale)), style = MaterialTheme.typography.bodyMedium)
+    }
+    if (editing) DetailsSheet(title, onDismiss = { editing = false }) {
         Stepper(
             stringResource(R.string.fi_multiplier, s.fiMultiplier),
             stringResource(R.string.fi_multiplier_less), s.fiMultiplier > FiSettings.MULTIPLIERS.first, { save(multiplier = s.fiMultiplier - 1) },

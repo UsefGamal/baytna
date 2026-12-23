@@ -87,16 +87,36 @@ class MonthStartDayTest {
                 assertTrue("$ym $starts", !p.endDateInclusive.isBefore(p.startDate))
                 assertEquals(ym, budgetMonthOf(p.startDate, starts))
                 assertEquals(ym, budgetMonthOf(p.endDateInclusive, starts))
-                // Any date the picker offers is used as is and leaves the neighbours' starts alone.
-                val allowed = starts.allowedStarts(ym)
-                assertTrue(starts.startOf(ym) in allowed)
-                for (pick in listOf(allowed.start, allowed.endInclusive)) {
-                    val picked = starts.with(ym, pick)
-                    assertEquals(pick, picked.startOf(ym))
-                    assertEquals(starts.startOf(ym.minusMonths(1)), picked.startOf(ym.minusMonths(1)))
-                    assertEquals(starts.startOf(ym.plusMonths(1)), picked.startOf(ym.plusMonths(1)))
-                }
             }
         }
+    }
+
+    /** Dates set one by one from the picker's range are used as is and never move the months around them. */
+    @Test fun pickingAStartLeavesTheOtherMonthsAlone() {
+        val random = kotlin.random.Random(7)
+        repeat(300) {
+            var starts = MonthStarts(random.nextInt(1, 29))
+            repeat(20) {
+                val ym = YearMonth.of(2026, 6).plusMonths(random.nextLong(12))
+                val allowed = starts.allowedStarts(ym)
+                assertTrue("$ym $starts", starts.startOf(ym) in allowed)
+                val pick = LocalDate.ofEpochDay(random.nextLong(allowed.start.toEpochDay(), allowed.endInclusive.toEpochDay() + 1))
+                val picked = starts.with(ym, pick)
+                assertEquals(pick, picked.startOf(ym))
+                for (i in -2L..2L) if (i != 0L) {
+                    assertEquals(starts.startOf(ym.plusMonths(i)), picked.startOf(ym.plusMonths(i)))
+                }
+                starts = picked
+            }
+        }
+    }
+
+    /** Changing the usual day can crowd a month's own date: it stops before the next month, and comes back with room. */
+    @Test fun aCrowdedOwnDateStopsBeforeTheNextMonth() {
+        val late = MonthStarts(25).with(dec, LocalDate.of(2026, 12, 9))
+        assertEquals(LocalDate.of(2026, 12, 9), late.startOf(dec))
+        val crowded = late.copy(usualDay = 5)
+        assertEquals(LocalDate.of(2026, 12, 4), crowded.startOf(dec))
+        assertEquals(LocalDate.of(2026, 12, 9), crowded.with(jan, LocalDate.of(2026, 12, 20)).startOf(dec))
     }
 }

@@ -16,7 +16,10 @@ data class MonthStarts(val usualDay: Int = 1, val dates: Map<YearMonth, LocalDat
         // A date on or after the next month's start (possible when the usual day changes later) stops just before it.
         minOf(chosenStart(ym), chosenStart(ym.plusMonths(1)).minusDays(1))
 
-    /** The start dates [ym] can have without changing when the month before it or the month after it starts. */
+    /**
+     * The start dates [ym] can have between the starts of the months around it, which stay where they are. The one
+     * exception is a month before it that was stopped short (see [startOf]): it returns to its own date if there is room.
+     */
     fun allowedStarts(ym: YearMonth): ClosedRange<LocalDate> =
         maxOf(earliest(ym), startOf(ym.minusMonths(1)).plusDays(1))..minOf(latest(ym), chosenStart(ym.plusMonths(1)).minusDays(1))
 

@@ -1,5 +1,6 @@
 package com.baytna.app.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.baytna.app.ui.CategoryIcons
 import com.baytna.app.ui.IconBadge
@@ -27,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,13 +75,18 @@ import com.baytna.app.ui.SwitchRow
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.app.ui.warningLabel
+import com.baytna.domain.finance.BudgetDraft
 import com.baytna.domain.finance.BudgetMath
 import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.model.AllocationType
 import com.baytna.domain.model.CategoryType
 import com.baytna.domain.money.Money
 import com.baytna.domain.money.MoneyParser
+import com.baytna.domain.money.sum
+import com.baytna.domain.time.CAIRO
 import com.baytna.domain.time.Period
+import java.time.LocalDate
+import java.time.YearMonth
 
 private data class AllocationEdit(val type: AllocationType, val existing: BudgetAllocationEntity?)
 
@@ -95,9 +104,38 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
         CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(Period.month(month, state.monthStarts)))
     }
 
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Last month's real figures, offered as a starting point while this month has no budget.
+    val previousMonth = month.minusMonths(1)
+    val previousPeriod = Period.month(previousMonth, state.monthStarts)
+    val draft = remember(snapshot, month, state.monthStarts) {
+        BudgetDraft.fromMonth(
+            snapshot.ledgerIn(previousPeriod), snapshot.savingsAccountIds,
+            snapshot.categories.filter { it.type == CategoryType.EXPENSE && it.isActive }.map { it.id }.toSet(),
+        )
+    }
+    var reviewing by rememberSaveable(month.toString()) { mutableStateOf(false) }
+
+    LazyColumn(Modifier.imePadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
         val bs = budgetState
+        if (bs == null && reviewing) {
+            item {
+                BudgetDraftCard(
+                    month = month,
+                    sourceMonth = previousMonth,
+                    unfinished = !previousPeriod.endDateInclusive.isBefore(LocalDate.now(CAIRO)),
+                    draft = draft,
+                    state = state,
+                    onCancel = { reviewing = false },
+                    onCreate = { income, limits, savings ->
+                        vm.launch(onSuccess = { reviewing = false }) {
+                            createBudgetWithLimits(snapshot.household.id, month, income.minor, limits.mapValues { it.value.minor }, savings.minor)
+                        }
+                    },
+                )
+            }
+            return@LazyColumn
+        }
         if (bs == null) {
             item {
                 SectionCard {
@@ -113,8 +151,16 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    Button(onClick = { vm.launch { createMonthlyBudget(snapshot.household.id, month, copyPrevious = true, starts = state.monthStarts) } },
-                        modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_from_last_month)) }
+                    val copyPrevious = { vm.launch { createMonthlyBudget(snapshot.household.id, month, copyPrevious = true, starts = state.monthStarts) } }
+                    if (draft.limits.isNotEmpty()) {
+                        Button(onClick = { reviewing = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.create_from_spending), textAlign = TextAlign.Center)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(onClick = copyPrevious, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_from_last_month)) }
+                    } else {
+                        Button(onClick = copyPrevious, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_from_last_month)) }
+                    }
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(onClick = { vm.launch { createMonthlyBudget(snapshot.household.id, month, copyPrevious = false, starts = state.monthStarts) } },
                         modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_empty_budget)) }
@@ -269,6 +315,91 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
             onDismiss = { editAllocation = null },
         )
     }
+}
+
+/** Last month's income, spending and savings as editable amounts; nothing is saved until the user creates the budget. */
+@Composable
+private fun BudgetDraftCard(
+    month: YearMonth,
+    sourceMonth: YearMonth,
+    unfinished: Boolean,
+    draft: BudgetDraft,
+    state: AppState.Ready,
+    onCancel: () -> Unit,
+    onCreate: (income: Money, limits: Map<String, Money>, savings: Money) -> Unit,
+) {
+    val locale = currentLocale()
+    // Only what the user typed, by category id or by the two keys below; the rest follows the draft.
+    var edits by rememberSaveable(month.toString()) { mutableStateOf(mapOf<String, String>()) }
+    fun text(key: String, suggested: Money) = edits[key] ?: if (suggested.minor == 0L) "" else MoneyParser.toEditable(suggested)
+    fun amount(key: String, suggested: Money) = text(key, suggested).let { if (it.isBlank()) Money.ZERO else MoneyParser.parse(it) }
+
+    val income = amount(INCOME_KEY, draft.income)
+    val savings = amount(SAVINGS_KEY, draft.savings)
+    val limits = draft.limits.associate { it.categoryId to amount(it.categoryId, it.amount) }
+    val validLimits = limits.mapNotNull { (id, m) -> m?.let { id to it } }.toMap()
+    val valid = income != null && savings != null && validLimits.size == limits.size
+
+    BackHandler(onBack = onCancel)
+    SectionCard(title = stringResource(R.string.draft_title, Fmt.monthTitle(month, locale)), icon = Icons.Filled.TrackChanges) {
+        val note = MaterialTheme.typography.bodyMedium
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        Text(stringResource(R.string.draft_explainer, Fmt.monthTitle(sourceMonth, locale)), style = note, color = muted)
+        if (unfinished) {
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.draft_unfinished, Fmt.monthTitle(sourceMonth, locale)), style = note, color = muted)
+        }
+        Spacer(Modifier.height(12.dp))
+        DraftField(stringResource(R.string.planning_income), text(INCOME_KEY, draft.income), income == null) { edits = edits + (INCOME_KEY to it) }
+        Spacer(Modifier.height(16.dp))
+        SectionTitle(stringResource(R.string.category_limits), Icons.Filled.Category)
+        draft.limits.forEach { l ->
+            val cat = state.snapshot.categoriesById[l.categoryId]
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(CategoryIcons.of(cat?.icon ?: "other"), cat?.colorValue() ?: MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(12.dp))
+                DraftField(cat?.displayName() ?: "", text(l.categoryId, l.amount), limits[l.categoryId] == null) { edits = edits + (l.categoryId to it) }
+            }
+        }
+        if (draft.leftOut.isPositive) {
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.draft_left_out, money(draft.leftOut)), style = MaterialTheme.typography.bodySmall, color = muted)
+        }
+        Spacer(Modifier.height(16.dp))
+        SectionTitle(stringResource(R.string.savings_allocations), Icons.Filled.Savings)
+        Spacer(Modifier.height(8.dp))
+        DraftField(stringResource(R.string.savings_allocation), text(SAVINGS_KEY, draft.savings), savings == null) { edits = edits + (SAVINGS_KEY to it) }
+
+        if (income != null && savings != null && valid) {
+            Spacer(Modifier.height(16.dp))
+            val limitsTotal = validLimits.values.sum()
+            val left = income - limitsTotal - savings
+            PlanLine(stringResource(R.string.category_limits_total), money(limitsTotal))
+            PlanLine(stringResource(R.string.unallocated), money(left))
+            if (left.isNegative) {
+                Text(stringResource(R.string.over_allocated), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Button(
+            onClick = { if (income != null && savings != null) onCreate(income, validLimits, savings) },
+            enabled = valid, modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.create_budget)) }
+        TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
+    }
+}
+
+private const val INCOME_KEY = "income"
+private const val SAVINGS_KEY = "savings"
+
+@Composable
+private fun DraftField(label: String, value: String, isError: Boolean, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value, onChange, Modifier.fillMaxWidth(), singleLine = true, isError = isError,
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        suffix = { Text(stringResource(R.string.currency_symbol)) },
+    )
 }
 
 @Composable

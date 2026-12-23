@@ -248,6 +248,36 @@ class BaytnaRepositoryTest {
         assertEquals(Money(11_000_00 - 3_000_00), repo.observeSnapshot().first()!!.totalBalance)
     }
 
+    @Test fun budgetFromReviewedAmountsSkipsZerosAndNeverReplacesABudget() = runTest {
+        val ids = setup()
+        val s = repo.observeSnapshot().first()!!
+        val other = s.categories.first { it.type == CategoryType.EXPENSE && it.id != ids.groceries }.id
+        suspend fun activity() = db.outboxDao().getAll().count { it.entityType == "activity" }
+        val before = activity()
+        val id = repo.createBudgetWithLimits(s.household.id, month, 20_000_00, mapOf(ids.groceries to 4_000_00L, other to 0L), 2_500_00)
+        assertEquals(before + 1, activity())
+
+        assertEquals(20_000_00L, repo.observeMonthlyBudget(s.household.id, month).first()!!.planningIncomeMinor)
+        val saved = repo.observeAllocations(id).first().associate { it.allocationType to (it.categoryId to it.allocatedMinor) }
+        assertEquals(
+            mapOf(AllocationType.CATEGORY_LIMIT to (ids.groceries to 4_000_00L), AllocationType.SAVINGS to (null to 2_500_00L)), saved,
+        )
+
+        assertEquals(id, repo.createBudgetWithLimits(s.household.id, month, 1_00, mapOf(other to 1_00L), 0))
+        assertEquals(2, repo.observeAllocations(id).first().size)
+        assertEquals(20_000_00L, repo.observeMonthlyBudget(s.household.id, month).first()!!.planningIncomeMinor)
+    }
+
+    @Test fun budgetFromReviewedAmountsSavesNothingWhenACategoryIsInvalid() = runTest {
+        val ids = setup()
+        val hh = repo.observeHousehold().first()!!.id
+        try {
+            repo.createBudgetWithLimits(hh, month, 20_000_00, mapOf(ids.groceries to 1_00L, ids.salary to 1_00L), 0); fail()
+        } catch (_: ValidationException) {
+        }
+        assertEquals(null, repo.observeMonthlyBudget(hh, month).first())
+    }
+
     @Test fun categoryLimitMustBeExpenseCategoryAndUnique() = runTest {
         val ids = setup()
         val hh = repo.observeHousehold().first()!!.id

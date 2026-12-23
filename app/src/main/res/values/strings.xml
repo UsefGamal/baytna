@@ -331,6 +331,46 @@
     <!-- Phase 4: planning -->
     <string name="err_name">Give it a name.</string>
     <string name="err_withdrawal">That is more than what is saved in this goal.</string>
+    <!-- Yearly costs planner -->
+    <string name="yearly_title">Yearly costs</string>
+    <string name="yearly_add">Add yearly cost</string>
+    <string name="yearly_edit">Edit yearly cost</string>
+    <string name="yearly_empty">No yearly costs yet. Tap + to add school fees, Ramadan, Eid or car insurance, and see what to set aside each month.</string>
+    <string name="yearly_this_month">Set aside this month</string>
+    <string name="yearly_still_to_set_aside">still to set aside, out of %1$s this month</string>
+    <string name="yearly_month_done">This month\'s share is set aside</string>
+    <string name="yearly_total">All yearly costs: %1$s</string>
+    <string name="yearly_note">The money stays in its account and balances do not change. Home holds this month\'s share back from Available to spend.</string>
+    <string name="yearly_due_on">Due %1$s</string>
+    <string name="yearly_around">Around %1$s</string>
+    <string name="yearly_is_due">The day has come. Mark it as paid when you pay it.</string>
+    <string name="yearly_ready">Ready: the full amount is saved</string>
+    <string name="yearly_left_this_month">Add %1$s this month · months left: %2$d</string>
+    <string name="yearly_bills_title">Yearly bills without savings</string>
+    <string name="yearly_bills_hint">These recurring bills come once a year. Plan one to save for it month by month.</string>
+    <string name="yearly_plan_bill">Plan it</string>
+    <string name="yearly_ahead_title">The year ahead</string>
+    <string name="yearly_ahead_hint">What to set aside in each budget month, and what falls due.</string>
+    <string name="yearly_month_due">Due: %1$s (%2$s)</string>
+    <string name="yearly_not_found">This yearly cost was deleted.</string>
+    <string name="yearly_mark_paid">Mark as paid</string>
+    <string name="yearly_hijri_hint">The date moves each year with the Hijri calendar and can differ by a day when the moon is sighted.</string>
+    <string name="yearly_delete_q">Delete %1$s?</string>
+    <string name="yearly_delete_movement_body">What is saved for this cost will be recalculated.</string>
+    <string name="yearly_name">Name</string>
+    <string name="yearly_amount">Cost each year</string>
+    <string name="yearly_date">Next date</string>
+    <string name="yearly_repeats_hint">Repeats every year on this date.</string>
+    <string name="yearly_paid_q">Mark %1$s as paid?</string>
+    <string name="yearly_paid_body">Its savings go back to zero and saving starts again for %1$s.</string>
+    <string name="yearly_next_amount">Cost next time</string>
+    <string name="yearly_paid_record_hint">This does not record the payment. Add it as an expense too.</string>
+    <string name="yearly_kind_school">School fees</string>
+    <string name="yearly_kind_ramadan">Ramadan</string>
+    <string name="yearly_kind_eid_fitr">Eid al-Fitr</string>
+    <string name="yearly_kind_eid_adha">Eid al-Adha</string>
+    <string name="yearly_kind_car">Car insurance</string>
+    <string name="yearly_kind_other">Other</string>
     <string name="savings_goals">Savings goals</string>
     <string name="add_goal">Add goal</string>
     <string name="edit_goal">Edit goal</string>
@@ -448,7 +488,6 @@
     <string name="all_bills_paid">Every bill for this month is paid or skipped.</string>
     <string name="paid_on">Paid · %1$s</string>
     <string name="skipped_on">Skipped · %1$s</string>
-    <string name="planning">Planning</string>
     <!-- UI/UX pass -->
     <string name="set_date">Set date</string>
     <string name="previous_year">Previous year</string>
@@ -892,6 +931,23 @@
     <string name="portfolio_gain">%1$s since cost</string>
     <string name="portfolio_unpriced">%1$d investments have no price yet and are not in the total.</string>
     <string name="portfolio_allocation">Allocation</string>
+    <string name="target_title">Compared with your target</string>
+    <string name="target_no_plan">Set up a savings plan with a target mix to see how your investments compare and what to buy next.</string>
+    <string name="target_open_plan">Open plan</string>
+    <string name="target_on_track">Your investments match your target mix.</string>
+    <string name="target_now_of">Now %1$s, target %2$s</string>
+    <string name="target_ok">On target</string>
+    <string name="target_above">%1$d points above</string>
+    <string name="target_below">%1$d points below</string>
+    <string name="target_outside">Held but not in your target mix, so not counted above:</string>
+    <string name="target_emergency">Investments in your emergency fund\'s account are not counted here.</string>
+    <string name="target_buy_next">What to buy next</string>
+    <string name="target_buy_this_month">%1$s left to invest this month. Start with the largest:</string>
+    <string name="target_buy_next_month">This month\'s investing is done. Next month, split %1$s like this:</string>
+    <string name="target_no_invest">Your plan invests nothing right now. Raise the investment share in your plan to get suggestions.</string>
+    <string name="target_top_up">To reach your target without selling: %1$s of new money in the types below their share, at today\'s prices.</string>
+    <string name="target_months">Months of your plan needed: about %1$d</string>
+    <string name="target_months_long">That takes more than two years of your plan. You could adjust your target mix.</string>
     <string name="see_all_investments">See all</string>
     <string name="holding_closed_on">Cashed in on %1$s</string>
     <string name="holding_no_price">No price yet</string>
@@ -1070,6 +1126,70 @@
     <string name="fi_target_more">Higher target</string>
     <string name="fi_settings_hint">×30 leaves more room than the US ×25 for inflation and the pound. These settings are kept on this phone.</string>
     <string name="fi_note">Estimates in today\'s pounds, using the return above. Not financial advice.</string>
+    <string name="zakat_title">Zakat calculator</string>
+    <string name="zakat_together">Together</string>
+    <string name="zakat_estimate">Estimated zakat for the year</string>
+    <string name="zakat_below">Below the nisab, so no zakat is due on this amount.</string>
+    <string name="zakat_rate">2.5%% of %1$s</string>
+    <string name="zakat_rate_interest">10%% of %1$s yearly certificate interest</string>
+    <string name="zakat_counted">Counted</string>
+    <string name="zakat_debts">Debts taken off</string>
+    <string name="zakat_net">After debts</string>
+    <string name="zakat_nisab">Nisab (85 g of 21K gold)</string>
+    <string name="zakat_no_price">Set a gold price to see the nisab and the estimate.</string>
+    <string name="zakat_unpriced">Left out because they have no price: %1$d</string>
+    <string name="zakat_together_note">Each person owes zakat on their own money, with their own nisab. Together treats all of it as one person\'s. Pick a name to see one person\'s part.</string>
+    <string name="zakat_person_note">%1$s\'s own items, plus an equal share of what is shared.</string>
+    <string name="zakat_day_title">Zakat date</string>
+    <string name="zakat_day_none">Zakat is due once a lunar year passes with your money at or above the nisab. Set the date you first reached it, or the date you usually pay.</string>
+    <string name="zakat_day_next">Next on %1$s (%2$s)</string>
+    <string name="zakat_day_today">Your zakat is due today.</string>
+    <string name="zakat_day_left">Days left: %1$d</string>
+    <string name="zakat_day_note">The Hijri date can differ from Egypt\'s calendar by a day.</string>
+    <string name="zakat_items_title">What is counted</string>
+    <string name="zakat_items_hint">Switch off anything zakat is not due on.</string>
+    <string name="zakat_items_empty">Nothing to count yet. Add your accounts and investments first.</string>
+    <string name="zakat_kind_everyday">Cash and everyday accounts</string>
+    <string name="zakat_kind_everyday_hint">Count what is left after the household\'s basic needs.</string>
+    <string name="zakat_kind_savings">Savings</string>
+    <string name="zakat_kind_savings_hint">Money in Savings accounts that is not in the investments below.</string>
+    <string name="zakat_kind_certificate">Certificates</string>
+    <string name="zakat_kind_cash_fund">Money market funds</string>
+    <string name="zakat_kind_fund">Other funds</string>
+    <string name="zakat_kind_stock">Stocks</string>
+    <string name="zakat_kind_stock_hint">Counted at market value, for shares bought to resell or in trading companies. Switch off shares in service or industrial companies kept for dividends: zakat is then on the profit only.</string>
+    <string name="zakat_kind_gold">Gold</string>
+    <string name="zakat_kind_gold_hint">Gold kept as savings counts. Switch off jewelry that is worn.</string>
+    <string name="zakat_kind_foreign_currency">Foreign currency</string>
+    <string name="zakat_item_no_price">No price yet</string>
+    <string name="zakat_cert_rule">How to count certificates</string>
+    <string name="zakat_cert_value" formatted="false">2.5% of the value</string>
+    <string name="zakat_cert_interest" formatted="false">10% of the interest</string>
+    <string name="zakat_cert_hint" formatted="false">The usual rule is 2.5% of the value. Dar al-Ifta scholars also allow 10% of the interest for people who live on it.</string>
+    <string name="zakat_debts_title">Debts</string>
+    <string name="zakat_debts_hint">What you owe comes off first. Switch off any you do not want to subtract.</string>
+    <string name="zakat_debt_gameya">%1$s (gam\'eya rounds left)</string>
+    <string name="zakat_rules_title">About this estimate</string>
+    <string name="zakat_rules">Follows published rulings of Egypt\'s Dar al-Ifta at today\'s prices. Scholars differ on certificates, stocks, jewelry and debts, so ask Dar al-Ifta about your own case.</string>
+    <string name="zakat_not_counted">Not counted: money you lent (zakat is due for one year when you get it back), gam\'eya rounds paid before your turn, and anything that is not in Baytna.</string>
+    <string name="zakat_src_nisab">Ruling on the nisab</string>
+    <string name="zakat_src_certificates">Ruling on certificates</string>
+    <string name="zakat_src_stocks">Ruling on stocks</string>
+    <string name="zakat_src_gold">Ruling on gold jewelry</string>
+    <string-array name="hijri_months">
+        <item>Muharram</item>
+        <item>Safar</item>
+        <item>Rabi al-Awwal</item>
+        <item>Rabi al-Thani</item>
+        <item>Jumada al-Ula</item>
+        <item>Jumada al-Akhira</item>
+        <item>Rajab</item>
+        <item>Shaaban</item>
+        <item>Ramadan</item>
+        <item>Shawwal</item>
+        <item>Dhu al-Qadah</item>
+        <item>Dhu al-Hijjah</item>
+    </string-array>
     <string name="fi_see_details">See details</string>
     <string name="goal_put_in_worth">You put in %1$s, now worth %2$s</string>
 <string name="week_check_in">Your week check-in</string>
@@ -1087,6 +1207,30 @@
     <string name="safe_to_spend">Safe to spend</string>
     <string name="safe_to_spend_value">%1$s a day</string>
     <string name="safe_to_spend_days">%1$d days left in this budget month</string>
+    <string name="forecast_title">Balance until salary</string>
+    <string name="forecast_until">Until salary on %1$s</string>
+    <string name="forecast_now">Balance now</string>
+    <string name="forecast_before_salary">Left just before salary</string>
+    <string name="forecast_lowest">Lowest, on %1$s</string>
+    <string name="forecast_room">Room to spend</string>
+    <string name="forecast_room_hint">What you can spend each day from this account without it going below zero before salary.</string>
+    <string name="forecast_short">Goes below zero on %1$s, short by up to %2$s before salary.</string>
+    <string name="forecast_chart_description">Balance each day: %1$s at the end of today, %2$s just before salary. Lowest is %3$s on %4$s.</string>
+    <string name="forecast_movements">Planned until then</string>
+    <string name="forecast_nothing_planned">Nothing planned from this account. Add bills in Recurring to see them here.</string>
+    <string name="forecast_balance_after">Balance %1$s</string>
+    <string name="forecast_estimated">Estimate: the statement has not closed yet, or bills will still be charged to the card.</string>
+    <string name="forecast_card">Card payment: %1$s</string>
+    <string name="forecast_gameya">Gam\'eya: %1$s</string>
+    <string name="forecast_payout">Gam\'eya payout: %1$s</string>
+    <string name="forecast_savings">Savings plan, still to move</string>
+    <string name="forecast_debt">Pay back %1$s</string>
+    <string name="forecast_unconfirmed">Not counted yet</string>
+    <string name="forecast_unconfirmed_hint">This was due by today but is not recorded. Confirm it in Recurring or Gam\'eya once it arrives.</string>
+    <string name="forecast_main_note">Gam\'eya, debts, savings and yearly costs are taken from %1$s. Each card is paid from the account that last paid it.</string>
+    <string name="forecast_use_account">Take them from this account</string>
+    <string name="forecast_no_account">Add an active account in More &gt; Accounts to see its forecast.</string>
+    <string name="forecast_note">A forecast from your bills, card due dates, gam\'eya, debts, savings plan and yearly costs. Everyday spending is not guessed.</string>
     <string name="pace_marker_hint">Line: where spending would be today at an even pace</string>
 <string name="review_title">Your %1$s</string>
     <string name="review_open">Month in review</string>
@@ -1151,4 +1295,94 @@
     <string name="period_worth_market">Market change</string>
     <string name="period_worth_end">End</string>
     <string name="period_worth_partial">This phone started keeping daily values partway through the period, so the start is its first day.</string>
+
+    <!-- Savings and investment plan -->
+    <string name="plan_title">Savings and investment plan</string>
+    <string name="plan_intro">Choose how much of your income to put into savings each month, and how much of that to invest.</string>
+    <string name="plan_create">Set up plan</string>
+    <string name="plan_monthly">Monthly savings amount</string>
+    <string name="plan_every_month">Every month</string>
+    <string name="plan_invest_share">Invest %1$s</string>
+    <string name="plan_keep_share">Keep in savings %1$s</string>
+    <string name="plan_percent_label">Share to invest: %1$s</string>
+    <string name="plan_of_income">%1$s of this month\'s income</string>
+    <string name="plan_this_month">This month</string>
+    <string name="plan_moved_of">%1$s of %2$s moved to savings</string>
+    <string name="plan_left">Still to move: %1$s</string>
+    <string name="plan_done">Done for this month</string>
+    <string name="plan_invested">Added to investments</string>
+    <string name="plan_invested_of">%1$s of %2$s</string>
+    <string name="plan_invested_since">Counted from %1$s, the first day this phone kept investment values.</string>
+    <string name="plan_invested_unknown">Shows once this phone has two days of investment values.</string>
+    <string name="plan_held">Held for savings plan</string>
+    <string name="plan_needs_savings">Progress comes from transfers into a Savings account. Add one, or change an account\'s type to Savings.</string>
+    <string name="plan_note">The plan is shared with your household. It does not move money by itself: record a transfer to your Savings account when you do. Until then, Home holds the amount back from Available to spend.</string>
+    <string name="plan_remove">Remove plan</string>
+    <string name="plan_open_investments">Open investments</string>
+    <string name="guide_title">Your next steps</string>
+    <string name="guide_needs_data">Suggestions appear after one complete month of recorded income and spending.</string>
+    <string name="guide_card">1. No late credit card balance</string>
+    <string name="guide_card_hint">Card interest costs more than investments usually earn.</string>
+    <string name="guide_emergency">2. Fill the emergency fund</string>
+    <string name="guide_invest">3. Invest for the long term</string>
+    <string name="guide_invest_hint">Grow what is left after your safety cushion.</string>
+    <string name="guide_now">Now</string>
+    <string name="guide_done">Done</string>
+    <string name="guide_later">Later</string>
+    <string name="guide_suggest_amount">Suggested savings: %1$s a month, about %2$s of your usual income.</string>
+    <string name="guide_suggest_card">Suggested share to invest: %1$s. Pay the late card balance first.</string>
+    <string name="guide_suggest_emergency">Suggested share to invest: %1$s for now. Put savings into the emergency fund until it is full.</string>
+    <string name="guide_suggest_invest">Suggested share to invest: %1$s. Keep the rest as cash savings.</string>
+    <string name="guide_disclaimer">Suggestions are general guidance, not licensed financial advice. Investments can lose value.</string>
+    <string name="mix_title">Where to invest this month</string>
+    <string name="mix_edit">Edit mix</string>
+    <string name="mix_hint">A split of %1$s that brings your investments closer to your target mix.</string>
+    <string name="mix_line">%1$s · %2$s</string>
+    <string name="mix_less">Less %1$s</string>
+    <string name="mix_more">More %1$s</string>
+    <string name="mix_total">Total: %1$s (must be 100%%)</string>
+    <string name="mix_reset">Use mix with bank certificates</string>
+    <string name="why_certificates">Steady, known income. Money is locked for the term, and banks often sell them in steps of EGP 1,000.</string>
+    <string name="why_cash_funds">Money market funds, such as Thndr Clouds. Returns change and are not guaranteed. Check when you can withdraw.</string>
+    <string name="why_gold">Can help when the pound weakens. Prices swing.</string>
+    <string name="why_foreign">Protects part of your savings from a weaker pound.</string>
+    <string name="why_stocks">Highest growth and highest swings. Leave it for five years or more.</string>
+    <string name="guide_suggest_fund_first">Suggested share to invest this month: %1$s. First put %2$s into the emergency fund to finish it, then invest what is left. From next month, go up to %3$s.</string>
+    <string name="guide_use_share">Set share to %1$s</string>
+    <string name="mix_app">Use mix for an investing app (Thndr)</string>
+    <string name="salary_title">Salary day</string>
+    <string name="salary_home_title">Your salary is in. Get %1$s ready</string>
+    <string name="salary_progress">%1$d of %2$d steps done</string>
+    <string name="salary_next_start">Next: start the month</string>
+    <string name="salary_next_savings">Next: move your savings</string>
+    <string name="salary_next_invest">Next: record your investments</string>
+    <string name="salary_arrived">Salary arrived %1$s</string>
+    <string name="salary_all_done">All done. %1$s is ready.</string>
+    <string name="salary_empty">When you record income in the Salary category, a checklist appears here and on Home: start the month, move your savings and record your investments.</string>
+    <string name="salary_record">Record salary</string>
+    <string name="salary_step_start">Start %1$s</string>
+    <string name="salary_starts_on">%1$s starts on %2$s.</string>
+    <string name="salary_start_hint">%1$s now starts on %2$s. Start it on %3$s, the day your salary arrived? Budgets and reports follow this on both phones.</string>
+    <string name="salary_start_button">Start on %1$s</string>
+    <string name="salary_start_keep">Keep %1$s</string>
+    <string name="salary_step_savings">Move your savings</string>
+    <string name="salary_savings_no_plan">Set a monthly savings amount, and this step will track it for you.</string>
+    <string name="salary_savings_button">Record transfer</string>
+    <string name="salary_savings_hint">Move the money in your bank app first, then record it here.</string>
+    <string name="salary_savings_open_accounts">Open accounts</string>
+    <string name="salary_repeat_due">Your repeating transfer “%1$s” is ready to confirm.</string>
+    <string name="salary_repeat_later">Your repeating transfer “%1$s” is due on %2$s. If you record the transfer now, skip that one so it is not counted twice.</string>
+    <string name="salary_repeat_confirm">Confirm transfer</string>
+    <string name="salary_step_invest">Record what you bought</string>
+    <string name="salary_invest_left">Still to invest: %1$s. This split brings you closer to your target mix:</string>
+    <string name="salary_invest_hint">Buy in Thndr or your bank, then add it to your investments. If a purchase does not show here, mark this step as done yourself.</string>
+    <string name="salary_mark_done">Mark as done</string>
+    <string name="salary_undo">Mark as not done</string>
+    <string name="more_month">This month</string>
+    <string name="more_bills">Bills and debts</string>
+    <string name="more_savings">Savings and investing</string>
+    <string name="yearly_held">Held for yearly costs</string>
+    <string name="forecast_yearly">Yearly costs, this month\'s share</string>
+    <string name="tour_plan_title">Plan the month</string>
+    <string name="tour_plan_body">Set how much to save and invest each month. When your salary arrives, Home shows a short checklist and the balance you will have until the next one. More also has Yearly costs, for school fees and Eid, and a Zakat calculator.</string>
 </resources>

@@ -34,6 +34,8 @@ import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Cloud
@@ -41,10 +43,13 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -108,16 +113,29 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
         }
         item {
-            SectionCard(title = stringResource(R.string.planning)) {
+            SectionCard(title = stringResource(R.string.more_month)) {
+                NavRow(Icons.Filled.Payments, stringResource(R.string.salary_title)) { nav.navigate("salary-day") }
+                NavRow(Icons.Filled.Timeline, stringResource(R.string.forecast_title)) { nav.navigate("forecast") }
+                NavRow(Icons.Filled.Sms, stringResource(R.string.captured_title)) { nav.navigate("captured") }
+            }
+        }
+        item {
+            SectionCard(title = stringResource(R.string.more_bills)) {
+                NavRow(Icons.Filled.Autorenew, stringResource(R.string.recurring)) { nav.navigate("recurring") }
+                NavRow(Icons.Filled.Subscriptions, stringResource(R.string.subscriptions)) { nav.navigate("subscriptions") }
+                NavRow(Icons.Filled.DateRange, stringResource(R.string.yearly_title)) { nav.navigate("yearly") }
+                NavRow(Icons.Filled.Handshake, stringResource(R.string.debts_title)) { nav.navigate("debts") }
+                NavRow(Icons.Filled.Groups, stringResource(R.string.gameya_title)) { nav.navigate("gameyas") }
+            }
+        }
+        item {
+            SectionCard(title = stringResource(R.string.more_savings)) {
+                NavRow(Icons.Filled.PieChart, stringResource(R.string.plan_title)) { nav.navigate("savings-plan") }
                 NavRow(Icons.Filled.Savings, stringResource(R.string.savings_goals)) { nav.navigate("savings") }
                 NavRow(Icons.AutoMirrored.Filled.TrendingUp, stringResource(R.string.investments_title)) { nav.navigate("investments") }
                 NavRow(Icons.Filled.Flag, stringResource(R.string.fi_title)) { nav.navigate("freedom") }
-                NavRow(Icons.Filled.Autorenew, stringResource(R.string.recurring)) { nav.navigate("recurring") }
-                NavRow(Icons.Filled.Subscriptions, stringResource(R.string.subscriptions)) { nav.navigate("subscriptions") }
-                NavRow(Icons.Filled.Handshake, stringResource(R.string.debts_title)) { nav.navigate("debts") }
                 NavRow(Icons.Filled.CurrencyExchange, stringResource(R.string.rates_title)) { nav.navigate("rates") }
-                NavRow(Icons.Filled.Groups, stringResource(R.string.gameya_title)) { nav.navigate("gameyas") }
-                NavRow(Icons.Filled.Sms, stringResource(R.string.captured_title)) { nav.navigate("captured") }
+                NavRow(Icons.Filled.VolunteerActivism, stringResource(R.string.zakat_title)) { nav.navigate("zakat") }
             }
         }
         item {

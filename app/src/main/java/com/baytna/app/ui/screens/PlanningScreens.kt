@@ -267,8 +267,6 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
         val movements = if (linked != null) emptyList() else planning.contributionsByGoal[goal.id].orEmpty()
         val transferIds = linked?.let { id -> LinkedGoalMath.transfers(state.snapshot.ledger, id, goal.createdAt).map { it.id }.toSet() }
         val transfers = transferIds?.let { ids -> state.snapshot.active.filter { it.id in ids }.sortedByDescending { it.occurredAt } }.orEmpty()
-        val locale = currentLocale()
-        val finance = LocalFinanceColors.current
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 SectionCard {
@@ -304,23 +302,7 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
                 TransactionRow(tx, state.snapshot, showDate = true) { nav.navigate(Routes.editTransaction(id = tx.id)) }
             }
             items(movements, key = { it.id }) { c ->
-                val plus = c.type == ContributionType.CONTRIBUTION
-                ListItem(
-                    headlineContent = {
-                        Text(stringResource(if (plus) R.string.contribution else R.string.withdrawal) +
-                            (c.note.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
-                    },
-                    supportingContent = {
-                        Text(listOfNotNull(state.snapshot.membersById[c.memberId]?.displayName, Fmt.date(c.occurredAt, locale)).joinToString(" · "))
-                    },
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(money(if (plus) Money(c.amountMinor) else Money(-c.amountMinor), signed = true),
-                                color = if (plus) finance.income else finance.expense, fontWeight = FontWeight.SemiBold)
-                            IconButton(onClick = { removing = c }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
-                        }
-                    },
-                )
+                MovementRow(state, c) { removing = c }
             }
         }
     }
@@ -338,6 +320,29 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
                 onDismiss = { removing = null })
         }
     }
+}
+
+/** Money put into or taken out of a goal or a yearly cost. */
+@Composable
+internal fun MovementRow(state: AppState.Ready, c: GoalContributionEntity, onDelete: () -> Unit) {
+    val plus = c.type == ContributionType.CONTRIBUTION
+    val finance = LocalFinanceColors.current
+    ListItem(
+        headlineContent = {
+            Text(stringResource(if (plus) R.string.contribution else R.string.withdrawal) +
+                (c.note.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
+        },
+        supportingContent = {
+            Text(listOfNotNull(state.snapshot.membersById[c.memberId]?.displayName, Fmt.date(c.occurredAt, currentLocale())).joinToString(" · "))
+        },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(money(if (plus) Money(c.amountMinor) else Money(-c.amountMinor), signed = true),
+                    color = if (plus) finance.income else finance.expense, fontWeight = FontWeight.SemiBold)
+                IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+            }
+        },
+    )
 }
 
 @Composable
@@ -388,8 +393,11 @@ private fun GoalDialog(vm: MainViewModel, state: AppState.Ready, existing: Savin
 }
 
 @Composable
-private fun MovementDialog(vm: MainViewModel, state: AppState.Ready, goal: SavingsGoalEntity, type: ContributionType, onDismiss: () -> Unit) {
-    var amount by remember { mutableStateOf("") }
+internal fun MovementDialog(
+    vm: MainViewModel, state: AppState.Ready, goal: SavingsGoalEntity, type: ContributionType,
+    suggested: Money? = null, onDismiss: () -> Unit,
+) {
+    var amount by remember { mutableStateOf(suggested?.takeIf { it.isPositive }?.let { MoneyParser.toEditable(it) } ?: "") }
     var note by remember { mutableStateOf("") }
     var memberId by remember { mutableStateOf(state.me.id) }
     var date by remember { mutableStateOf(today()) }

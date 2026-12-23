@@ -16,7 +16,12 @@ import com.baytna.domain.model.LedgerEntry
 import com.baytna.domain.planning.GoalInput
 import com.baytna.domain.planning.GoalMovement
 import com.baytna.domain.planning.GoalProgress
+import com.baytna.domain.planning.Frequency
 import com.baytna.domain.planning.LinkedGoalMath
+import com.baytna.domain.planning.YearlyCostInput
+import com.baytna.domain.planning.YearlyCostKind
+import com.baytna.domain.planning.YearlyCostPlan
+import com.baytna.domain.planning.YearlyCostPlanner
 import com.baytna.domain.planning.SavingsMath
 import com.baytna.domain.time.CAIRO
 import com.baytna.domain.time.budgetMonthOf
@@ -59,12 +64,20 @@ sealed interface AppState {
 
 fun SavingsGoalEntity.targetDate(): LocalDate? = targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
+/** Set when this goal is a yearly cost; see [YearlyCostKind.key]. */
+fun SavingsGoalEntity.yearlyKind(): YearlyCostKind? = YearlyCostKind.fromKey(icon)
+
 data class PlanningState(
-    val goals: List<SavingsGoalEntity> = emptyList(),
+    /** Every goal row. Yearly costs are stored as goals; screens use [goals] or [yearlyCosts]. */
+    val allGoals: List<SavingsGoalEntity> = emptyList(),
     val contributions: List<GoalContributionEntity> = emptyList(),
     val rules: List<RecurringRuleEntity> = emptyList(),
     val activity: List<ActivityEntity> = emptyList(),
 ) {
+    /** Savings goals, without the yearly costs. */
+    val goals: List<SavingsGoalEntity> by lazy { allGoals.filter { it.yearlyKind() == null } }
+    val yearlyCosts: List<SavingsGoalEntity> by lazy { allGoals.filter { it.yearlyKind() != null && it.targetDate() != null } }
+
     val contributionsByGoal: Map<String, List<GoalContributionEntity>> by lazy { contributions.groupBy { it.goalId } }
 
     /** A linked goal follows transfers into its account; any other goal follows its manual entries. Never both. */
@@ -87,6 +100,20 @@ data class PlanningState(
 
     fun goalInputs(ledger: List<LedgerEntry>): List<GoalInput> =
         goals.map { GoalInput(it.id, Money(it.targetMinor), it.targetDate(), movements(it, ledger)) }
+
+    fun yearlyPlan(today: LocalDate, starts: MonthStarts): YearlyCostPlan = YearlyCostPlanner.build(
+        yearlyCosts.map { g ->
+            YearlyCostInput(g.id, g.yearlyKind()!!, Money(g.targetMinor), g.targetDate()!!, contributionsByGoal[g.id].orEmpty().map { it.toMovement() })
+        },
+        today, starts,
+    )
+
+    /** Active bills that come once a year and have no yearly cost with the same name yet. */
+    fun yearlyBillsWithoutPlan(): List<RecurringRuleEntity> = rules.filter { r ->
+        val yearly = (r.frequency == Frequency.YEARLY && r.interval <= 1) || (r.frequency == Frequency.MONTHLY && r.interval == 12)
+        yearly && r.isActive && r.deletedAt == null && r.type == com.baytna.domain.model.TransactionType.EXPENSE &&
+            (r.endDate == null || r.nextDueDate <= r.endDate) && yearlyCosts.none { it.name.equals(r.name.trim(), ignoreCase = true) }
+    }
 
     /** Active rules with an open occurrence on or before [until]. */
     fun dueBy(until: LocalDate): List<RecurringRuleEntity> =
@@ -235,6 +262,12 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         container.settings.setFiSettings(multiplier, realReturnBps, savingsRateTarget)
     }
 
+    fun setZakatCounted(id: String, counted: Boolean) = viewModelScope.launch { container.settings.setZakatCounted(id, counted) }
+
+    fun setZakatCertificateInterest(on: Boolean) = viewModelScope.launch { container.settings.setZakatCertificateInterest(on) }
+
+    fun setZakatDay(day: com.baytna.domain.zakat.ZakatDay) = viewModelScope.launch { container.settings.setZakatDay(day) }
+
     fun setPricesWifiOnly(on: Boolean) = viewModelScope.launch {
         container.settings.setPricesWifiOnly(on)
         val s = container.settings.settings.first()
@@ -278,12 +311,17 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
 
     fun setAppLock(on: Boolean) = viewModelScope.launch { container.settings.setAppLock(on) }
 
+    fun setForecastAccount(id: String) = viewModelScope.launch { container.settings.setForecastAccount(id) }
+
     fun setTourSeen() = viewModelScope.launch { container.settings.setTourSeen() }
 
     fun setMonthStartDay(day: Int) = launch { this.setMonthStartDay(day) }
 
     /** Gives one budget month its own start date; null returns it to the usual day. */
     fun setMonthStart(month: YearMonth, date: LocalDate?) = launch { this.setMonthStart(month, date) }
+
+    fun markSalaryStep(month: YearMonth, step: com.baytna.domain.planning.SalaryStep, done: Boolean) =
+        viewModelScope.launch { container.settings.markSalaryStep(month, step, done) }
 
     fun setMonth(m: YearMonth) {
         container.selectedMonth.value = m

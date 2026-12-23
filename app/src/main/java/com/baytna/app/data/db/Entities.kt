@@ -36,7 +36,16 @@ data class HouseholdEntity(
     @ColumnInfo(defaultValue = "1") val monthStartDay: Int = 1,
     /** Months with a start date of their own, as [MonthStarts.encodeDates]. Read it through [monthStarts]. */
     val monthStartDates: String? = null,
-)
+    /** Savings plan: EGP piastres to move to savings each budget month (0 = no plan). Schema 15. */
+    @ColumnInfo(defaultValue = "0") val monthlySavingsMinor: Long = 0,
+    /** Savings plan: percent (0-100) of [monthlySavingsMinor] meant for investments. Schema 15. */
+    @ColumnInfo(defaultValue = "0") val investPercent: Int = 0,
+    /** Savings plan: encoded [com.baytna.domain.planning.InvestMix]; null = the suggested mix. Schema 15. */
+    val investMix: String? = null,
+) {
+    val savingsPlan: com.baytna.domain.planning.SavingsPlan
+        get() = com.baytna.domain.planning.SavingsPlan.of(monthlySavingsMinor, investPercent, investMix)
+}
 
 fun HouseholdEntity.monthStarts() = MonthStarts.of(monthStartDay, monthStartDates)
 

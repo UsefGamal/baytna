@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assessment
@@ -85,6 +86,7 @@ val tourSteps: List<TourStep> = listOf(
     TourStep(Icons.Filled.CurrencyExchange, R.string.tour_fx_title, R.string.tour_fx_body, "rates"),
     TourStep(Icons.Filled.Autorenew, R.string.tour_recurring_title, R.string.tour_recurring_body, "recurring"),
     TourStep(Icons.Filled.Savings, R.string.tour_goals_title, R.string.tour_goals_body, "savings"),
+    TourStep(Icons.Filled.EventAvailable, R.string.tour_plan_title, R.string.tour_plan_body, "savings-plan"),
     TourStep(Icons.Filled.Handshake, R.string.tour_debts_title, R.string.tour_debts_body, "debts"),
     TourStep(Icons.Filled.Groups, R.string.tour_gameya_title, R.string.tour_gameya_body, "gameyas"),
     TourStep(Icons.Filled.Sms, R.string.tour_capture_title, R.string.tour_capture_body, "captured"),

@@ -94,7 +94,7 @@ import java.util.Locale
 
 // ------------------------------------------------------------------ labels and colours
 
-private fun bucketLabel(b: Bucket) = when (b) {
+internal fun bucketLabel(b: Bucket) = when (b) {
     Bucket.CERTIFICATES -> R.string.bucket_certificates
     Bucket.CASH_FUNDS -> R.string.bucket_cash_funds
     Bucket.GOLD -> R.string.bucket_gold
@@ -121,7 +121,7 @@ private fun payoutLabel(p: PayoutFrequency) = when (p) {
 
 /** Bucket colours come from the theme; every use also prints the bucket's name, so colour is never the only cue. */
 @Composable
-private fun bucketColor(b: Bucket): Color {
+internal fun bucketColor(b: Bucket): Color {
     val c = MaterialTheme.colorScheme
     val finance = LocalFinanceColors.current
     return when (b) {
@@ -144,7 +144,7 @@ private fun gainPercent(permille: Long, locale: Locale): String =
 internal fun scaled(value: Long, locale: Locale, maxDigits: Int = 6): String =
     NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = maxDigits }.format(value / 1_000_000.0)
 
-private fun HoldingEntity.isActiveHolding() = closedAt == null && kindOrNull() != null
+internal fun HoldingEntity.isActiveHolding() = closedAt == null && kindOrNull() != null
 
 internal fun summarize(holdings: List<HoldingEntity>, rates: Rates, stockPrices: Map<String, AutoPrice> = emptyMap()): PortfolioSummary =
     Portfolio.summarize(holdings.filter { it.isActiveHolding() }.mapNotNull { it.toInput(stockPrices) }, rates)
@@ -190,6 +190,7 @@ fun InvestmentsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
             if (active.isNotEmpty()) {
                 item { PortfolioTotalsCard(summary, null) }
                 if (summary.buckets.isNotEmpty()) item { AllocationBar(summary) }
+                item { TargetCheckCard(vm, state) { nav.navigate("savings-plan") } }
                 item { PricesLine(state, active, nav) }
                 item { StocksLine(state, active, shares) }
             }

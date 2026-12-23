@@ -98,7 +98,13 @@
     <string name="delete_transaction_body">It stops counting in balances and reports. You can restore it from Transactions › Show deleted.</string>
     <string name="no_budget_for">No budget for %1$s</string>
     <string name="budget_explainer">A budget combines category limits with a zero-based plan: give every pound of planned income a job, including savings and a reserve.</string>
-    <string name="create_from_last_month">Create (copy last month)</string>
+    <string name="create_from_spending">Create from last month\'s spending</string>
+    <string name="create_from_last_month">Copy last month\'s budget</string>
+    <string name="create_budget">Create budget</string>
+    <string name="draft_title">Budget for %1$s</string>
+    <string name="draft_explainer">These are your real figures from %1$s. Change any amount before you create the budget, or clear one to leave it out.</string>
+    <string name="draft_unfinished">%1$s isn\'t over yet, so these amounts only cover it so far.</string>
+    <string name="draft_left_out">%1$s has no category you can set a limit for, so it isn\'t included.</string>
     <string name="create_empty_budget">Start empty</string>
     <string name="zero_based_plan">Zero-based plan</string>
     <string name="planning_income">Planned income</string>

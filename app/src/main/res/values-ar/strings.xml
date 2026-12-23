@@ -98,7 +98,13 @@
     <string name="delete_transaction_body">لن تُحسب في الأرصدة والتقارير. يمكنك استعادتها من المعاملات › إظهار المحذوف.</string>
     <string name="no_budget_for">لا توجد ميزانية لشهر %1$s</string>
     <string name="budget_explainer">الميزانية تجمع بين حدود الفئات وخطة صفرية: خصص كل جنيه من الدخل المخطط، بما في ذلك الادخار والاحتياطي.</string>
-    <string name="create_from_last_month">إنشاء (نسخ الشهر الماضي)</string>
+    <string name="create_from_spending">إنشاء من مصروفات الشهر الماضي</string>
+    <string name="create_from_last_month">نسخ ميزانية الشهر الماضي</string>
+    <string name="create_budget">إنشاء الميزانية</string>
+    <string name="draft_title">ميزانية %1$s</string>
+    <string name="draft_explainer">هذه أرقامك الفعلية من %1$s. عدّل أي مبلغ قبل إنشاء الميزانية، أو امسحه لاستبعاده.</string>
+    <string name="draft_unfinished">لم ينتهِ %1$s بعد، لذلك تغطي هذه المبالغ ما مضى منه فقط.</string>
+    <string name="draft_left_out">%1$s بلا فئة يمكن وضع حد لها، لذلك لم تُحتسب هنا.</string>
     <string name="create_empty_budget">ابدأ فارغة</string>
     <string name="zero_based_plan">الخطة الصفرية</string>
     <string name="planning_income">الدخل المخطط</string>

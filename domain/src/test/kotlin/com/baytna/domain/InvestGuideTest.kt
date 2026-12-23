@@ -30,6 +30,25 @@ class InvestGuideTest {
         assertNull(InvestGuide.suggest(Money(300_00), false, true).monthly)
     }
 
+    @Test fun theMonthTheFundFillsUpInvestsOnlyWhatIsLeft() {
+        fun at(gap: Long, planned: Long, full: Boolean = false) =
+            InvestGuide.suggest(Money(50_000_00), cardOverdue = false, emergencyFull = full, gapAtMonthStart = Money(gap), planned = Money(planned))
+        val s = at(gap = 8_000_00, planned = 10_000_00)
+        assertEquals(GuideStep.EMERGENCY_FUND, s.step)
+        assertEquals(20, s.investPercent)
+        assertEquals(Money(8_000_00), s.fundFirst)
+        // Filling the fund during the month keeps the same share until the next month.
+        val filled = at(gap = 8_000_00, planned = 10_000_00, full = true)
+        assertEquals(GuideStep.INVEST, filled.step)
+        assertEquals(20, filled.investPercent)
+        assertEquals(80, at(gap = 0, planned = 10_000_00, full = true).investPercent)
+        // Rounded down to a step of 5, never above the usual share, nothing while the gap takes it all.
+        assertEquals(10, at(gap = 8_700_00, planned = 10_000_00).investPercent)
+        assertEquals(80, at(gap = 100_00, planned = 10_000_00).investPercent)
+        assertEquals(0, at(gap = 10_000_00, planned = 10_000_00).investPercent)
+        assertNull(at(gap = 30_000_00, planned = 10_000_00).fundFirst)
+    }
+
     @Test fun mixRoundTripsAndRejectsBadValues() {
         assertTrue(mix.isValid)
         assertEquals(mix, InvestMix.decode(mix.encode()))

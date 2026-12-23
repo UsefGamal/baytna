@@ -35,16 +35,29 @@ data class InvestMix(val percents: Map<Bucket, Int>) {
 /** Steps in order: clearing late card debt beats any investment, then a safety cushion, then investing. */
 enum class GuideStep { CLEAR_CARD, EMERGENCY_FUND, INVEST }
 
-/** [monthly] is null until there is a complete month with income. */
-data class PlanSuggestion(val step: GuideStep, val monthly: Money?, val investPercent: Int)
+/**
+ * [monthly] is null until there is a complete month with income. [fundFirst] is set in the month the savings are
+ * enough to finish the emergency fund: put that much into the fund, then invest [investPercent] from what is left.
+ */
+data class PlanSuggestion(val step: GuideStep, val monthly: Money?, val investPercent: Int, val fundFirst: Money? = null)
 
 object InvestGuide {
     const val SAVE_PERCENT = 20
     const val INVEST_PERCENT = 80
     private const val ROUND_TO = 100_00L
 
-    /** [averageIncome] is a usual month's income. The suggested amount is rounded down to EGP 100. */
-    fun suggest(averageIncome: Money?, cardOverdue: Boolean, emergencyFull: Boolean): PlanSuggestion {
+    /**
+     * [averageIncome] is a usual month's income. The suggested amount is rounded down to EGP 100. [gapAtMonthStart]
+     * is what the emergency fund was missing when the budget month began, so filling it mid-month does not raise
+     * the share for money that already went into the fund. [planned] is the household's own monthly amount, if set.
+     */
+    fun suggest(
+        averageIncome: Money?,
+        cardOverdue: Boolean,
+        emergencyFull: Boolean,
+        gapAtMonthStart: Money = Money.ZERO,
+        planned: Money? = null,
+    ): PlanSuggestion {
         val step = when {
             cardOverdue -> GuideStep.CLEAR_CARD
             !emergencyFull -> GuideStep.EMERGENCY_FUND
@@ -52,6 +65,15 @@ object InvestGuide {
         }
         val monthly = averageIncome?.takeIf { it.isPositive }
             ?.let { Money(it.minor / 100 * SAVE_PERCENT / ROUND_TO * ROUND_TO) }?.takeIf { it.isPositive }
+        if (step == GuideStep.CLEAR_CARD) return PlanSuggestion(step, monthly, 0)
+        if (gapAtMonthStart.isPositive) {
+            val amount = planned?.takeIf { it.isPositive } ?: monthly
+            val left = if (amount == null) 0L else (amount.minor - gapAtMonthStart.minor).coerceAtLeast(0)
+            if (amount == null || left == 0L) return PlanSuggestion(step, monthly, 0)
+            // Rounded down to the slider's step, so the fund always gets its full share.
+            val percent = (left * 100 / amount.minor).toInt() / SavingsPlan.INVEST_STEP * SavingsPlan.INVEST_STEP
+            return PlanSuggestion(step, monthly, percent.coerceAtMost(INVEST_PERCENT), gapAtMonthStart)
+        }
         return PlanSuggestion(step, monthly, if (step == GuideStep.INVEST) INVEST_PERCENT else 0)
     }
 

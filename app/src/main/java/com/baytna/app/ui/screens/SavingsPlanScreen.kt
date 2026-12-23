@@ -39,6 +39,7 @@ import com.baytna.app.data.repo.stockPrices
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.BudgetProgress
 import com.baytna.app.ui.MainViewModel
+import com.baytna.app.ui.PlanningState
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.money
@@ -57,6 +58,7 @@ import com.baytna.domain.planning.GuideStep
 import com.baytna.domain.planning.InvestGuide
 import com.baytna.domain.planning.InvestMix
 import com.baytna.domain.planning.PlanSuggestion
+import com.baytna.domain.planning.SavingsMath
 import com.baytna.domain.planning.SavingsPlan
 import com.baytna.domain.planning.SavingsPlanMonth
 import com.baytna.domain.time.Period
@@ -72,7 +74,8 @@ fun SavingsPlanScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
     var editing by rememberSaveable { mutableStateOf(false) }
     var editingMix by rememberSaveable { mutableStateOf(false) }
     val fi = rememberFiStatus(vm, state)
-    val suggestion = remember(snapshot, fi, state.settings.monthStartDay) { fi?.let { suggestion(state, it) } }
+    val planning by vm.planning.collectAsStateWithLifecycle()
+    val suggestion = remember(snapshot, planning, fi, state.settings.monthStartDay) { fi?.let { suggestion(state, planning, it) } }
 
     SubScreen(stringResource(R.string.plan_title), nav) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -93,7 +96,7 @@ fun SavingsPlanScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                 }
                 item { PlanMonthCard(vm, state, plan) { nav.navigate("investments") } }
             }
-            item { GuideCard(fi, suggestion) }
+            item { GuideCard(fi, suggestion, plan) { share -> vm.launch { setSavingsPlan(plan.monthly.minor, share) } } }
             if (plan.isSet && plan.toInvest.isPositive) item { WhereToInvestCard(vm, state, plan) { editingMix = true } }
             if (snapshot.savingsAccountIds.isEmpty()) item { Muted(stringResource(R.string.plan_needs_savings)) }
             item { Muted(stringResource(R.string.plan_note)) }
@@ -105,7 +108,7 @@ fun SavingsPlanScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
 }
 
 /** Suggested amount and share from the last three complete months' income, the card and the emergency fund. */
-private fun suggestion(state: AppState.Ready, fi: FiStatus): PlanSuggestion {
+private fun suggestion(state: AppState.Ready, planning: PlanningState, fi: FiStatus): PlanSuggestion {
     val startDay = state.settings.monthStartDay
     val months = InsightsCalculator.trend(
         state.snapshot.spendableLedger, budgetMonthOf(today(), startDay), startDay, System.currentTimeMillis(), count = 4,
@@ -113,12 +116,23 @@ private fun suggestion(state: AppState.Ready, fi: FiStatus): PlanSuggestion {
     ).months.filter { it.isComplete }
     val income = if (months.isEmpty()) null else Money(months.sumOf { it.flow.income.minor } / months.size)
     fun reached(kind: MilestoneKind) = fi.milestones.first { it.kind == kind }.reached
-    return InvestGuide.suggest(income, cardOverdue = !reached(MilestoneKind.NO_CARD_DEBT), emergencyFull = reached(MilestoneKind.EMERGENCY_FUND))
+    // What the fund was missing when the budget month began: today's amount without what was added since.
+    val snapshot = state.snapshot
+    val period = Period.month(budgetMonthOf(today(), startDay), startDay)
+    val added = emergencyGoal(planning)?.let { g ->
+        SavingsMath.saved(planning.movements(g, snapshot.ledger).filter { !it.date.isBefore(period.startDate) })
+    } ?: CashFlowCalculator.movedToSavings(snapshot.ledgerIn(period), snapshot.savingsAccountIds)
+    val fund = fi.milestones.first { it.kind == MilestoneKind.EMERGENCY_FUND }
+    val gap = (fund.target ?: Money.ZERO) - (fund.current ?: Money.ZERO) + added
+    return InvestGuide.suggest(
+        income, cardOverdue = !reached(MilestoneKind.NO_CARD_DEBT), emergencyFull = fund.reached,
+        gapAtMonthStart = Money(gap.minor.coerceAtLeast(0)), planned = snapshot.household.savingsPlan.monthly,
+    )
 }
 
 /** The three steps in order, which one the household is on, and what that means for the plan. */
 @Composable
-private fun GuideCard(fi: FiStatus?, suggestion: PlanSuggestion?) {
+private fun GuideCard(fi: FiStatus?, suggestion: PlanSuggestion?, plan: SavingsPlan, onUse: (Int) -> Unit) {
     SectionCard(title = stringResource(R.string.guide_title)) {
         if (fi == null || suggestion == null) {
             Muted(stringResource(R.string.guide_needs_data))
@@ -132,8 +146,11 @@ private fun GuideCard(fi: FiStatus?, suggestion: PlanSuggestion?) {
         suggestion.monthly?.let {
             Text(stringResource(R.string.guide_suggest_amount, money(it), percentText(InvestGuide.SAVE_PERCENT)), style = MaterialTheme.typography.bodyLarge)
         }
+        val fundFirst = suggestion.fundFirst
         Text(
-            stringResource(
+            if (fundFirst != null) stringResource(R.string.guide_suggest_fund_first, percentText(suggestion.investPercent), money(fundFirst),
+                percentText(InvestGuide.INVEST_PERCENT))
+            else stringResource(
                 when (suggestion.step) {
                     GuideStep.CLEAR_CARD -> R.string.guide_suggest_card
                     GuideStep.EMERGENCY_FUND -> R.string.guide_suggest_emergency
@@ -143,6 +160,11 @@ private fun GuideCard(fi: FiStatus?, suggestion: PlanSuggestion?) {
             ),
             style = MaterialTheme.typography.bodyLarge,
         )
+        if (plan.isSet && plan.investPercent != suggestion.investPercent) {
+            Button(onClick = { onUse(suggestion.investPercent) }) {
+                Text(stringResource(R.string.guide_use_share, percentText(suggestion.investPercent)))
+            }
+        }
     }
 }
 

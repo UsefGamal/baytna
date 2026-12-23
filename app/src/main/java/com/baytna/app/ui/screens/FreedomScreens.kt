@@ -96,7 +96,7 @@ internal fun fiStatus(
     val invested = summarize(holdings, snapshot.rates, stockPrices(snapshot.autoPriceRows)).total
     val savings = Money(snapshot.savingsAccountIds.sumOf { snapshot.balanceInBase(it)?.minor ?: 0L })
     val emergency = emergencyGoal(planning)?.let { g ->
-        val p = planning.progress(g, today, snapshot.ledger, gains)
+        val p = planning.progress(g, today, snapshot.ledger, gains, starts)
         EmergencyFund(p.current, p.target)
     }
     val overdue = snapshot.accounts.filter { it.type == AccountType.CREDIT_CARD && it.isActive }.sumOf { card ->

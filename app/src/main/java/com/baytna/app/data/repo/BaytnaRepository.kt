@@ -1,5 +1,6 @@
 package com.baytna.app.data.repo
 
+import com.baytna.app.data.db.month
 import com.baytna.app.data.db.monthStarts
 import com.baytna.domain.time.MonthStarts
 import androidx.room.withTransaction
@@ -801,26 +802,13 @@ class BaytnaRepository(
         enqueue(householdId, "budget", b.id, SyncOutboxEntity.OP_CREATE, Payloads.of(b), null)
 
         if (previous != null) {
-            val prevAllocations = budgets.getAllocations(previous.id)
-            val rollovers: Map<String, Money> = if (previous.rolloverEnabled) {
-                val prevPeriod = Period.month(month.minusMonths(1), starts)
-                // Same figures as the Budgets screen: EGP values, with Savings accounts left out.
-                val savingsIds = accounts.getAll(householdId).filter { it.type == AccountType.SAVINGS }.map { it.id }.toSet()
-                val spending = CashFlowCalculator.spendingByCategory(
-                    CashFlowCalculator.spendable(
-                        transactions.getAll(householdId).filter { it.deletedAt == null && prevPeriod.contains(it.occurredAt) }
-                            .flatMap { it.toBaseLedgerEntries() },
-                        savingsIds,
-                    ),
-                )
-                BudgetMath.report(Money(previous.planningIncomeMinor), prevAllocations.map { it.toAllocation() }, spending)
-                    .lines.associate { it.allocation.id to BudgetMath.rolloverFrom(it, true) }
-            } else emptyMap()
+            val prevAllocations = currentAllocations(previous, starts)
+            val rollovers = rolloversFrom(previous, prevAllocations, starts)
             prevAllocations.forEachIndexed { i, a ->
                 val copy = a.copy(
                     id = newId(),
                     budgetId = b.id,
-                    rolloverMinor = rollovers[a.id]?.minor ?: 0L,
+                    rolloverMinor = a.categoryId?.let { rollovers[it]?.minor } ?: 0L,
                     createdAt = t + i,
                     updatedAt = t,
                     version = 1,
@@ -830,6 +818,38 @@ class BaytnaRepository(
             }
         }
         b.id
+    }
+
+    /** What each category of [budget] carries into the next month: its remaining amount, or nothing when rollover is off. */
+    private suspend fun rolloversFrom(budget: BudgetEntity, allocations: List<BudgetAllocationEntity>, starts: MonthStarts): Map<String, Money> {
+        if (!budget.rolloverEnabled) return emptyMap()
+        val period = Period.month(budget.month(), starts)
+        // Same figures as the Budgets screen: EGP values, with Savings accounts left out.
+        val savingsIds = accounts.getAll(budget.householdId).filter { it.type == AccountType.SAVINGS }.map { it.id }.toSet()
+        val spending = CashFlowCalculator.spendingByCategory(
+            CashFlowCalculator.spendable(
+                transactions.getAll(budget.householdId).filter { it.deletedAt == null && period.contains(it.occurredAt) }
+                    .flatMap { it.toBaseLedgerEntries() },
+                savingsIds,
+            ),
+        )
+        return BudgetMath.report(Money(budget.planningIncomeMinor), allocations.map { it.toAllocation() }, spending)
+            .lines.associate { it.allocation.categoryId!! to BudgetMath.rolloverFrom(it, true) }
+    }
+
+    /**
+     * The allocations of [budget] with each carried amount worked out again from last month as it is now. The stored amount
+     * is from the day the budget was created, so it goes stale when last month's entries, limits or start dates change.
+     * Lines stored without a carried amount never get one, and nothing is written.
+     */
+    private suspend fun currentAllocations(budget: BudgetEntity, starts: MonthStarts): List<BudgetAllocationEntity> {
+        val stored = budgets.getAllocations(budget.id)
+        if (stored.none { it.rolloverMinor != 0L }) return stored
+        val previous = budgets.getMonthly(budget.householdId, budget.month().minusMonths(1).atDay(1).toString()) ?: return stored
+        val rollovers = rolloversFrom(previous, currentAllocations(previous, starts), starts)
+        return stored.map { a ->
+            if (a.rolloverMinor == 0L) a else a.copy(rolloverMinor = a.categoryId?.let { rollovers[it]?.minor } ?: 0L)
+        }
     }
 
     suspend fun updateBudget(budgetId: String, expectedVersion: Int, planningIncomeMinor: Long, rolloverEnabled: Boolean) = db.withTransaction {
@@ -1158,9 +1178,11 @@ class BaytnaRepository(
 
     suspend fun allTransactions(householdId: String): List<TransactionEntity> = transactions.getAll(householdId)
 
+    /** The month's budget as every screen, the widget and reminders show it, with up-to-date carried amounts. */
     suspend fun budgetWithAllocations(householdId: String, month: YearMonth): Pair<BudgetEntity, List<BudgetAllocationEntity>>? {
         val b = budgets.getMonthly(householdId, month.atDay(1).toString()) ?: return null
-        return b to budgets.getAllocations(b.id)
+        val starts = households.getHousehold()?.monthStarts() ?: MonthStarts.CALENDAR
+        return b to currentAllocations(b, starts)
     }
 
     // ---------------------------------------------------------------- export

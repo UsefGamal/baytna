@@ -180,14 +180,14 @@ fun SavingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 SectionCard(title = stringResource(R.string.total_saved)) {
-                    val total = planning.goals.sumOf { planning.progress(it, today, state.snapshot.ledger, gains).current.minor }
+                    val total = planning.goals.sumOf { planning.progress(it, today, state.snapshot.ledger, gains, state.monthStarts).current.minor }
                     Text(money(Money(total)), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Muted(stringResource(R.string.savings_note))
                 }
             }
             if (planning.goals.isEmpty()) item { EmptyState(stringResource(R.string.no_goals)) }
             items(planning.goals, key = { it.id }) { g ->
-                GoalCard(g, planning.progress(g, today, state.snapshot.ledger, gains), state) { nav.navigate("goal/${g.id}") }
+                GoalCard(g, planning.progress(g, today, state.snapshot.ledger, gains, state.monthStarts), state) { nav.navigate("goal/${g.id}") }
             }
         }
     }
@@ -261,7 +261,7 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
             EmptyState(stringResource(R.string.goal_not_found))
             return@SubScreen
         }
-        val p = planning.progress(goal, today(), state.snapshot.ledger, gains)
+        val p = planning.progress(goal, today(), state.snapshot.ledger, gains, state.monthStarts)
         val linked = goal.linkedAccountId
         val movements = if (linked != null) emptyList() else planning.contributionsByGoal[goal.id].orEmpty()
         val transferIds = linked?.let { id -> LinkedGoalMath.transfers(state.snapshot.ledger, id, goal.createdAt).map { it.id }.toSet() }
@@ -861,6 +861,10 @@ fun ActivityScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
 @Composable
 fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val planning by vm.planning.collectAsStateWithLifecycle()
+    val holdings by vm.holdings.collectAsStateWithLifecycle()
+    val gains = remember(holdings, state.snapshot.rates, state.snapshot.autoPriceRows) {
+        accountGains(holdings, state.snapshot.rates, com.baytna.app.data.repo.stockPrices(state.snapshot.autoPriceRows))
+    }
     var year by remember { mutableStateOf(budgetMonthOf(today(), state.monthStarts).year) }
     val snapshot = state.snapshot
     val locale = currentLocale()
@@ -952,8 +956,8 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
                     StatLine(stringResource(R.string.withdrawn_this_year), money(Money(taken)), finance.expense)
                     val today = today()
                     planning.goals.forEach { g ->
-                        val p = planning.progress(g, today, state.snapshot.ledger)
-                        StatLine(g.name, "${money(p.saved)} · ${Fmt.percent(p.percent, currentLocale())}", MaterialTheme.colorScheme.onSurface)
+                        val p = planning.progress(g, today, state.snapshot.ledger, gains, starts)
+                        StatLine(g.name, "${money(p.current)} · ${Fmt.percent(p.percent, currentLocale())}", MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }

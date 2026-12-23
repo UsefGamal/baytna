@@ -47,6 +47,9 @@ data class HouseholdEntity(
         get() = com.baytna.domain.planning.SavingsPlan.of(monthlySavingsMinor, investPercent, investMix)
 }
 
+/** The budget month this budget is for; [BudgetEntity.startDate] is always the 1st of it. */
+fun BudgetEntity.month(): java.time.YearMonth = java.time.YearMonth.from(java.time.LocalDate.parse(startDate))
+
 fun HouseholdEntity.monthStarts() = MonthStarts.of(monthStartDay, monthStartDates)
 
 /** Users and household membership, merged locally (auth credentials stay with the provider). */

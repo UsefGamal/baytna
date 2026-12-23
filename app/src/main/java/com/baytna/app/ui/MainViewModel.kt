@@ -89,17 +89,21 @@ data class PlanningState(
      * [gains]: gain of the investments in each Savings account (see accountGains), so a goal that follows an account
      * holding investments shows their market value, with what was put in kept as [GoalProgress.saved].
      */
-    fun progress(goal: SavingsGoalEntity, today: LocalDate, ledger: List<LedgerEntry>, gains: Map<String, Money> = emptyMap()): GoalProgress =
+    fun progress(
+        goal: SavingsGoalEntity, today: LocalDate, ledger: List<LedgerEntry>, gains: Map<String, Money>, starts: MonthStarts,
+    ): GoalProgress =
         SavingsMath.progress(
             Money(goal.targetMinor),
             movements(goal, ledger),
             today,
             goal.targetDate(),
             marketGain = goal.linkedAccountId?.let { gains[it] },
+            starts = starts,
         )
 
-    fun goalInputs(ledger: List<LedgerEntry>): List<GoalInput> =
-        goals.map { GoalInput(it.id, Money(it.targetMinor), it.targetDate(), movements(it, ledger)) }
+    fun goalInputs(ledger: List<LedgerEntry>, gains: Map<String, Money>): List<GoalInput> = goals.map { g ->
+        GoalInput(g.id, Money(g.targetMinor), g.targetDate(), movements(g, ledger), g.linkedAccountId?.let { gains[it] })
+    }
 
     fun yearlyPlan(today: LocalDate, starts: MonthStarts): YearlyCostPlan = YearlyCostPlanner.build(
         yearlyCosts.map { g ->
@@ -176,11 +180,13 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppState.Loading)
 
-    val budget: StateFlow<BudgetState?> = combine(repo.observeHousehold(), month) { h, m -> h to m }
-        .flatMapLatest { (h, m) ->
-            if (h == null) flowOf(null)
-            else repo.observeMonthlyBudget(h.id, m).flatMapLatest { b ->
-                if (b == null) flowOf(null) else repo.observeAllocations(b.id).map { BudgetState(b, it) }
+    val budget: StateFlow<BudgetState?> = combine(repo.observeSnapshot(), month) { s, m -> s?.household?.id to m }
+        // A new snapshot (an entry, a month's start date) can change what last month carries over, so it reads again.
+        .flatMapLatest { (householdId, m) ->
+            if (householdId == null) flowOf(null)
+            else repo.observeMonthlyBudget(householdId, m).flatMapLatest { b ->
+                if (b == null) flowOf(null)
+                else repo.observeAllocations(b.id).map { repo.budgetWithAllocations(householdId, m)?.let { (budget, lines) -> BudgetState(budget, lines) } }
             }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)

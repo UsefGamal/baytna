@@ -1,5 +1,34 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.DonutLarge
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.baytna.app.ui.CategoryIcons
+import com.baytna.app.ui.DetailsSheet
+import com.baytna.app.ui.HeroAmount
+import com.baytna.app.ui.IconBadge
+import com.baytna.app.ui.MiniFigure
+import com.baytna.app.ui.animatedFraction
+import com.baytna.app.ui.colorValue
+import com.baytna.app.ui.shortAmount
+import com.baytna.domain.finance.CashFlowSummary
+import com.baytna.domain.finance.HistoryFilter
+import com.baytna.domain.model.LedgerEntry
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -878,12 +907,19 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
     val period = remember(year, starts) { Period.year(year, starts) }
     val ledger = remember(snapshot, period) { snapshot.spendableLedgerIn(period) }
     val total = remember(ledger) { CashFlowCalculator.summarize(ledger) }
-    val months = remember(snapshot, year, starts) {
-        (1..12).map { m -> YearMonth.of(year, m) }.map { ym -> ym to CashFlowCalculator.summarize(snapshot.spendableLedgerIn(Period.month(ym, starts))) }
+    val monthLedgers = remember(snapshot, year, starts) {
+        (1..12).map { m -> YearMonth.of(year, m) }.map { ym -> ym to snapshot.spendableLedgerIn(Period.month(ym, starts)) }
     }
+    val months = remember(monthLedgers) { monthLedgers.map { (ym, l) -> ym to CashFlowCalculator.summarize(l) } }
     val byCategory = remember(ledger) { CashFlowCalculator.spendingByCategory(ledger) }
     val byPayer = remember(ledger) { CashFlowCalculator.spendingByPayer(ledger) }
-    val monthFmt = remember(locale) { Fmt.dateFormat("MMM", locale) }
+    // A tapped category or payer shows its months; a tapped month opens that month's transactions.
+    var opened by remember(year) { mutableStateOf<ReportBreakdown?>(null) }
+    val openMonth: (YearMonth, HistoryFilter) -> Unit = { ym, filter ->
+        opened = null
+        vm.setMonth(ym)
+        nav.navigate(Routes.history(filter))
+    }
 
     SubScreen(stringResource(R.string.reports), nav) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -899,60 +935,26 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
                 }
             }
             item {
-                SectionCard(title = stringResource(R.string.year_summary)) {
-                    StatLine(stringResource(R.string.income), money(total.income), finance.income)
-                    StatLine(stringResource(R.string.expenses), money(total.expenses), finance.expense)
-                    StatLine(stringResource(R.string.net_cash_flow), money(total.net, signed = true), netColor(total.net), bold = true)
-                    // Same one-decimal, half-up rate as Insights.
-                    val rate = total.netCashFlowRateTenths
-                    Muted(if (rate != null) stringResource(R.string.net_rate, java.text.NumberFormat.getNumberInstance(currentLocale())
-                        .apply { minimumFractionDigits = 1; maximumFractionDigits = 1 }.format(rate / 10.0)) else stringResource(R.string.net_rate_undefined))
-                    val active = months.filter { it.second.income.isPositive || it.second.expenses.isPositive }
-                    if (active.isNotEmpty()) {
-                        Muted(stringResource(R.string.avg_monthly_spending, money(Money(total.expenses.minor / active.size))))
-                    }
+                YearSummaryCard(total, months.map { it.second })
+            }
+            item { YearMonthsCard(months) { openMonth(it, HistoryFilter()) } }
+            item {
+                val rows = byCategory.entries.filter { it.value.isPositive }.sortedByDescending { it.value.minor }.map { (id, amount) ->
+                    val cat = id?.let { snapshot.categoriesById[it] }
+                    ReportBreakdown(cat?.displayName() ?: stringResource(R.string.uncategorized), amount, cat?.colorValue() ?: MaterialTheme.colorScheme.primary,
+                        CategoryIcons.of(cat?.icon ?: "other"), HistoryFilter.spendingIn(id)) { CashFlowCalculator.spendingByCategory(it)[id] ?: Money.ZERO }
                 }
+                BreakdownCard(stringResource(R.string.spending_by_category), Icons.Filled.DonutLarge, rows) { opened = it }
             }
             item {
-                SectionCard(title = stringResource(R.string.month_by_month)) {
-                    Row(Modifier.fillMaxWidth()) {
-                        Text("", Modifier.weight(0.8f))
-                        Text(stringResource(R.string.income), Modifier.weight(1.2f), style = MaterialTheme.typography.labelSmall)
-                        Text(stringResource(R.string.expenses), Modifier.weight(1.2f), style = MaterialTheme.typography.labelSmall)
-                        Text(stringResource(R.string.net), Modifier.weight(1.2f), style = MaterialTheme.typography.labelSmall)
-                    }
-                    months.forEach { (ym, s) ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-                            Text(ym.format(monthFmt), Modifier.weight(0.8f), style = MaterialTheme.typography.bodySmall)
-                            Text(money(s.income), Modifier.weight(1.2f), style = MaterialTheme.typography.bodySmall, color = finance.income)
-                            Text(money(s.expenses), Modifier.weight(1.2f), style = MaterialTheme.typography.bodySmall, color = finance.expense)
-                            Text(money(s.net, signed = true), Modifier.weight(1.2f), style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold)
-                        }
-                    }
+                val rows = byPayer.entries.map { (id, amount) ->
+                    ReportBreakdown(snapshot.membersById[id]?.displayName ?: "?", amount, MaterialTheme.colorScheme.primary, Icons.Filled.Person,
+                        HistoryFilter.spending(payerId = id)) { CashFlowCalculator.spendingByPayer(it)[id] ?: Money.ZERO }
                 }
+                BreakdownCard(stringResource(R.string.by_payer), Icons.Filled.Groups, rows) { opened = it }
             }
             item {
-                SectionCard(title = stringResource(R.string.spending_by_category)) {
-                    val rows = byCategory.entries.filter { it.value.isPositive }.sortedByDescending { it.value.minor }
-                    if (rows.isEmpty()) Text(stringResource(R.string.no_spending_yet))
-                    val sum = rows.sumOf { it.value.minor }.coerceAtLeast(1)
-                    rows.forEach { (catId, amount) ->
-                        val name = catId?.let { snapshot.categoriesById[it] }?.displayName() ?: stringResource(R.string.uncategorized)
-                        StatLine(name, "${money(amount)} · ${Fmt.percent((com.baytna.domain.finance.Percent.of(amount.minor, sum) ?: 0).toLong(), currentLocale())}", MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-            }
-            item {
-                SectionCard(title = stringResource(R.string.by_payer)) {
-                    if (byPayer.isEmpty()) Text(stringResource(R.string.no_spending_yet))
-                    byPayer.forEach { (memberId, amount) ->
-                        StatLine(snapshot.membersById[memberId]?.displayName ?: "?", money(amount), MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-            }
-            item {
-                SectionCard(title = stringResource(R.string.savings_goals)) {
+                SectionCard(title = stringResource(R.string.savings_goals), icon = Icons.Filled.Savings) {
                     val inYear = planning.goals.flatMap { planning.movements(it, state.snapshot.ledger) }
                         .filter { !it.date.isBefore(period.startDate) && !it.date.isAfter(period.endDateInclusive) }
                     val added = inYear.filter { it.type == ContributionType.CONTRIBUTION }.sumOf { it.amount.minor }
@@ -962,10 +964,146 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
                     val today = today()
                     planning.goals.forEach { g ->
                         val p = planning.progress(g, today, state.snapshot.ledger, gains, starts)
-                        StatLine(g.name, "${money(p.current)} · ${Fmt.percent(p.percent, currentLocale())}", MaterialTheme.colorScheme.onSurface)
+                        Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { nav.navigate("goal/${g.id}") }.padding(vertical = 8.dp)) {
+                            StatLine(g.name, "${money(p.current)} · ${Fmt.percent(p.percent, locale)}", MaterialTheme.colorScheme.onSurface)
+                            Bar((p.percent / 100f).coerceIn(0f, 1f), finance.transfer)
+                        }
                     }
                 }
             }
+        }
+    }
+    opened?.let { b ->
+        DetailsSheet(b.label + " · " + year, onDismiss = { opened = null }) {
+            BreakdownMonths(monthLedgers.map { (ym, l) -> ym to b.amountIn(l) }, b.color) { openMonth(it, b.filter) }
+        }
+    }
+}
+
+/** One bar on the yearly report: what it is, how to find its transactions, and its amount in any part of the year. */
+internal class ReportBreakdown(
+    val label: String,
+    val amount: Money,
+    val color: Color,
+    val icon: ImageVector,
+    val filter: HistoryFilter,
+    val amountIn: (List<LedgerEntry>) -> Money,
+)
+
+@Composable
+private fun YearSummaryCard(total: CashFlowSummary, months: List<CashFlowSummary>) {
+    val finance = LocalFinanceColors.current
+    val locale = currentLocale()
+    // Same one-decimal, half-up rate as Insights.
+    val rate = total.netCashFlowRateTenths
+    val active = months.count { it.income.isPositive || it.expenses.isPositive }
+    SectionCard(title = stringResource(R.string.net_cash_flow), icon = Icons.Filled.BarChart, info = {
+        Text(stringResource(R.string.net_cash_flow_def))
+        Muted(if (rate != null) stringResource(R.string.net_rate, java.text.NumberFormat.getNumberInstance(locale)
+            .apply { minimumFractionDigits = 1; maximumFractionDigits = 1 }.format(rate / 10.0)) else stringResource(R.string.net_rate_undefined))
+        if (active > 0) Muted(stringResource(R.string.avg_monthly_spending, money(Money(total.expenses.minor / active))))
+    }) {
+        HeroAmount(money(total.net, signed = true), color = netColor(total.net))
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MiniFigure(Icons.Filled.ArrowDownward, stringResource(R.string.income), shortAmount(total.income), finance.income, Modifier.weight(1f))
+            MiniFigure(Icons.Filled.ArrowUpward, stringResource(R.string.expenses), shortAmount(total.expenses), finance.expense, Modifier.weight(1f))
+        }
+    }
+}
+
+/** Income and expense bars for each month with activity, on one scale. A month opens its transactions. */
+@Composable
+private fun YearMonthsCard(months: List<Pair<YearMonth, CashFlowSummary>>, onMonth: (YearMonth) -> Unit) {
+    val finance = LocalFinanceColors.current
+    val locale = currentLocale()
+    val fmt = remember(locale) { Fmt.dateFormat("MMM", locale) }
+    val active = months.filter { (_, s) -> s.income.minor != 0L || s.expenses.minor != 0L }
+    val max = active.maxOfOrNull { maxOf(it.second.income.minor, it.second.expenses.minor) }?.coerceAtLeast(1) ?: 1
+    SectionCard(title = stringResource(R.string.month_by_month), icon = Icons.Filled.CalendarMonth) {
+        if (active.isEmpty()) Text(stringResource(R.string.period_no_data))
+        active.forEach { (ym, s) ->
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onMonth(ym) }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(ym.format(fmt), Modifier.width(56.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                Column(Modifier.weight(1f)) {
+                    LabelledBar(s.income, max, finance.income, stringResource(R.string.income))
+                    LabelledBar(s.expenses, max, finance.expense, stringResource(R.string.expenses))
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(money(s.net, signed = true, whole = true), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                    color = netColor(s.net))
+            }
+        }
+        if (active.isNotEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Legend(stringResource(R.string.income), finance.income)
+                Legend(stringResource(R.string.expenses), finance.expense)
+            }
+        }
+    }
+}
+
+/** A thin bar with its amount written at the end. The label is spoken, not drawn: the legend names the colour. */
+@Composable
+private fun LabelledBar(amount: Money, max: Long, color: Color, label: String) {
+    val fraction = (amount.minor.toFloat() / max).coerceIn(0f, 1f)
+    val spoken = label + " " + shortAmount(amount)
+    Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
+        // The bar may use up to 60% of the row, so the amount always has room beside it.
+        if (fraction > 0f) {
+            Box(Modifier.fillMaxWidth(0.6f * animatedFraction(fraction)).widthIn(min = 3.dp).height(8.dp).background(color, RoundedCornerShape(3.dp)))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(shortAmount(amount), Modifier.semantics { contentDescription = spoken }, style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+/** Ranked bars with amount and share. A row opens its months. */
+@Composable
+private fun BreakdownCard(title: String, icon: ImageVector, rows: List<ReportBreakdown>, onOpen: (ReportBreakdown) -> Unit) {
+    val locale = currentLocale()
+    val sum = rows.sumOf { it.amount.minor }.coerceAtLeast(1)
+    SectionCard(title = title, icon = icon) {
+        if (rows.isEmpty()) Text(stringResource(R.string.no_spending_yet))
+        rows.forEach { r ->
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(r) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconBadge(r.icon, r.color, size = 36.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(r.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.width(8.dp))
+                        Text(money(r.amount), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(Fmt.percent((com.baytna.domain.finance.Percent.of(r.amount.minor, sum) ?: 0).toLong(), locale), Modifier.width(48.dp),
+                            style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Bar((r.amount.minor.toFloat() / sum).coerceIn(0f, 1f), r.color)
+                }
+            }
+        }
+    }
+}
+
+/** One category or payer, month by month. A month opens the transactions behind it. */
+@Composable
+internal fun BreakdownMonths(months: List<Pair<YearMonth, Money>>, color: Color, onMonth: (YearMonth) -> Unit) {
+    val locale = currentLocale()
+    val fmt = remember(locale) { Fmt.dateFormat("MMMM", locale) }
+    val shown = months.filter { it.second.minor != 0L }
+    val max = shown.maxOfOrNull { it.second.minor }?.coerceAtLeast(1) ?: 1
+    shown.forEach { (ym, amount) ->
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onMonth(ym) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Row {
+                    Text(ym.format(fmt), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(money(amount), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                }
+                Bar((amount.minor.toFloat() / max).coerceIn(0f, 1f), color)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

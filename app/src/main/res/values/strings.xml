@@ -1406,4 +1406,14 @@
     <string name="account_month_activity">Activity in %1$s</string>
     <string name="forecast_account_room">%1$s · %2$s</string>
     <string name="delete_payment_body">The amount still owed will be recalculated.</string>
+
+    <!-- Insights and Reports at a glance -->
+    <string name="insights_tab_plans">Plans</string>
+    <string name="in_progress">In progress</string>
+    <string name="history_row">Averages and best months</string>
+    <string name="savings_untracked_short">Set an account\'s type to Savings to see it here.</string>
+    <string name="household_crossed">Who paid for what</string>
+    <string name="goal_behind">Behind</string>
+    <string name="goal_needs">Needs %1$s this month</string>
+    <string name="plan_over_income">Over income</string>
 </resources>

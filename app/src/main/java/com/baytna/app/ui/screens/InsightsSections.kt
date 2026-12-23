@@ -7,6 +7,13 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.TrackChanges
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.ui.graphics.Color
+import com.baytna.app.ui.HeroAmount
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
+import com.baytna.app.ui.toneColor
+import com.baytna.app.ui.warningLabel
 import com.baytna.app.ui.CategoryIcons
 import com.baytna.app.ui.IconBadge
 import androidx.compose.foundation.background
@@ -44,7 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.baytna.app.R
 import com.baytna.app.data.repo.HouseholdSnapshot
-import com.baytna.app.ui.BudgetProgress
 import com.baytna.app.ui.Fmt
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.colorValue
@@ -173,16 +179,46 @@ internal fun BudgetPerformanceCard(
 ) {
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
-    SectionCard(title = stringResource(R.string.budget_performance), icon = Icons.Filled.TrackChanges) {
+    val warning = BudgetMath.warningFor(report.totalActual, report.totalAvailable)
+    val ahead = pace?.status == PaceStatus.AHEAD
+    val tone = when {
+        warning == BudgetWarning.OVER_100 -> Tone.BAD
+        warning == BudgetWarning.AT_90 || ahead -> Tone.WARN
+        else -> Tone.GOOD
+    }
+    val left = report.lines.filter { it.remaining.isPositive }.sortedByDescending { it.remaining.minor }
+    SectionCard(title = stringResource(R.string.budget_performance), icon = Icons.Filled.TrackChanges, info = {
         StatLine(stringResource(R.string.budget_allocated), money(report.totalAvailable), MaterialTheme.colorScheme.onSurface)
         StatLine(stringResource(R.string.budget_spent), money(report.totalActual), finance.expense)
         StatLine(stringResource(R.string.budget_remaining), money(report.totalRemaining), netColor(report.totalRemaining), bold = true)
-        StatLine(stringResource(R.string.budget_utilization), Fmt.percent(report.percentUsed, locale), MaterialTheme.colorScheme.onSurface)
-        Spacer(Modifier.height(6.dp))
-        BudgetProgress(report.percentUsed, BudgetMath.warningFor(report.totalActual, report.totalAvailable))
         pace?.let { PaceLine(it) }
+        if (left.isNotEmpty()) {
+            SubHeading(stringResource(R.string.budget_with_remaining))
+            left.take(5).forEach { line ->
+                StatLine(categoryLabel(line.allocation.categoryId, snapshot), stringResource(R.string.budget_left, money(line.remaining)),
+                    MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }) {
+        HeroFigure(stringResource(R.string.budget_remaining), money(report.totalRemaining), netColor(report.totalRemaining)) {
+            StatusTag(
+                when {
+                    warning == BudgetWarning.OVER_100 || warning == BudgetWarning.AT_90 -> warningLabel(warning) ?: ""
+                    ahead -> stringResource(R.string.budget_ahead)
+                    else -> stringResource(R.string.budget_on_track)
+                },
+                tone,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        MarkerBar(
+            fraction = report.percentUsed / 100f, marker = pace?.let { it.elapsedPercent / 100f },
+            fill = toneColor(tone), track = MaterialTheme.colorScheme.surfaceContainerHigh,
+            markerColor = MaterialTheme.colorScheme.onSurface,
+        )
+        Caption(stringResource(R.string.budget_spent_of, money(report.totalActual), money(report.totalAvailable)) +
+            " · " + Fmt.percent(report.percentUsed, locale))
         val over = report.lines.filter { it.warning == BudgetWarning.OVER_100 }
-        val left = report.lines.filter { it.remaining.isPositive }.sortedByDescending { it.remaining.minor }
         if (over.isNotEmpty()) {
             SubHeading(stringResource(R.string.budget_over_limit))
             over.forEach { line ->
@@ -190,15 +226,18 @@ internal fun BudgetPerformanceCard(
                     finance.expense, onOpenBudget)
             }
         }
-        if (left.isNotEmpty()) {
-            SubHeading(stringResource(R.string.budget_with_remaining))
-            left.take(5).forEach { line ->
-                LinkRow(categoryLabel(line.allocation.categoryId, snapshot), stringResource(R.string.budget_left, money(line.remaining)),
-                    MaterialTheme.colorScheme.onSurface, onOpenBudget)
-            }
-        }
         TextButton(onClick = onOpenBudget) { Text(stringResource(R.string.view_budget)) }
     }
+}
+
+/** The one large number of a card when the title does not name it: a small label with an optional tag, then the amount. */
+@Composable
+internal fun HeroFigure(label: String, value: String, color: Color, tag: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        tag?.invoke()
+    }
+    HeroAmount(value, color = color)
 }
 
 /** Budget consumed against time elapsed; neutral wording, it states the pace and does not judge it. */
@@ -221,15 +260,20 @@ internal fun PaceLine(pace: SpendingPace) {
 internal fun AllocationCard(report: BudgetReport, onOpenBudget: () -> Unit) {
     val plan = report.plan
     val finance = LocalFinanceColors.current
-    SectionCard(title = stringResource(R.string.allocation_insights), icon = Icons.Filled.CalendarMonth) {
+    SectionCard(title = stringResource(R.string.allocation_insights), icon = Icons.Filled.CalendarMonth,
+        info = { Text(stringResource(R.string.allocation_caption)) }) {
+        HeroFigure(stringResource(R.string.unallocated), money(plan.unallocated), netColor(plan.unallocated)) {
+            if (plan.isOverAllocated) StatusTag(stringResource(R.string.plan_over_income), Tone.BAD)
+        }
+        if (plan.planningIncome.isPositive) {
+            Bar((plan.totalAllocated.minor.toFloat() / plan.planningIncome.minor).coerceIn(0f, 1f),
+                if (plan.isOverAllocated) toneColor(Tone.BAD) else MaterialTheme.colorScheme.primary, Modifier.padding(vertical = 4.dp))
+        }
         StatLine(stringResource(R.string.planning_income), money(plan.planningIncome), MaterialTheme.colorScheme.onSurface)
         StatLine(stringResource(R.string.allocated_total), money(plan.totalAllocated), MaterialTheme.colorScheme.onSurface)
         if (plan.savingsAllocations.isPositive) {
             StatLine(stringResource(R.string.savings_allocations), money(plan.savingsAllocations), finance.income)
         }
-        StatLine(stringResource(R.string.unallocated), money(plan.unallocated), netColor(plan.unallocated), bold = true)
-        if (plan.isOverAllocated) Caption(stringResource(R.string.over_allocated))
-        Caption(stringResource(R.string.allocation_caption))
         TextButton(onClick = onOpenBudget) { Text(stringResource(R.string.view_budget)) }
     }
 }
@@ -243,7 +287,8 @@ internal fun LargestExpensesCard(
     onOpen: (String) -> Unit,
 ) {
     val locale = currentLocale()
-    SectionCard(title = stringResource(R.string.largest_expenses), icon = Icons.AutoMirrored.Filled.ReceiptLong) {
+    SectionCard(title = stringResource(R.string.largest_expenses), icon = Icons.AutoMirrored.Filled.ReceiptLong,
+        info = { Text(stringResource(R.string.largest_caption)) }) {
         if (largest.isEmpty()) {
             Text(stringResource(R.string.largest_expenses_empty))
             return@SectionCard
@@ -293,26 +338,23 @@ internal fun LargestExpensesCard(
                 Text(if (showAll) stringResource(R.string.show_fewer) else stringResource(R.string.show_all_count, largest.size))
             }
         }
-        Caption(stringResource(R.string.largest_caption))
     }
 }
 
 private const val LARGEST_PREVIEW = 5
 
-/**
- * Payer by classification, shown as a tab of the household section. Each amount opens the matching transactions.
- * The caption says plainly that this is not a balance between members.
- */
+/** Who paid, crossed with shared or personal. Each amount opens the matching transactions. Never a balance between members. */
 @Composable
-internal fun PayerOwnershipTable(
+internal fun PayerOwnershipCard(
     breakdown: PayerOwnershipBreakdown,
     name: (String) -> String,
     onFilter: (payerId: String?, ownership: Ownership?) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth()) {
+    SectionCard(title = stringResource(R.string.household_crossed), icon = Icons.Filled.GridOn,
+        info = { Text(stringResource(R.string.payer_by_ownership_caption)) }) {
         if (breakdown.isEmpty) {
             Text(stringResource(R.string.no_spending_yet))
-            return@Column
+            return@SectionCard
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
             Text(stringResource(R.string.col_payer), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
@@ -336,7 +378,6 @@ internal fun PayerOwnershipTable(
             AmountCell(money(breakdown.sharedTotal), bold = true) { onFilter(null, Ownership.SHARED) }
             AmountCell(money(breakdown.personalTotal), bold = true) { onFilter(null, Ownership.PERSONAL) }
         }
-        Caption(stringResource(R.string.payer_by_ownership_caption))
     }
 }
 
@@ -384,33 +425,37 @@ internal fun SavingsGoalsCard(
 ) {
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
-    SectionCard(title = stringResource(R.string.savings_goals), icon = Icons.Filled.Savings) {
+    SectionCard(title = stringResource(R.string.savings_goals), icon = Icons.Filled.Savings, info = {
         if (insights.hasMonthActivity) {
             StatLine(stringResource(R.string.goals_month_contributions), money(insights.contributed), MaterialTheme.colorScheme.onSurface)
             StatLine(stringResource(R.string.goals_month_withdrawals), money(insights.withdrawn), MaterialTheme.colorScheme.onSurface)
             StatLine(stringResource(R.string.goals_month_net), money(insights.net, signed = true), MaterialTheme.colorScheme.onSurface, bold = true)
         } else {
-            Caption(stringResource(R.string.goals_no_month_activity))
+            Text(stringResource(R.string.goals_no_month_activity))
         }
         if (insights.goals.any { it.status != GoalMonthStatus.NO_DEADLINE && it.status != GoalMonthStatus.REACHED }) {
             Caption(stringResource(R.string.goals_on_track_count, insights.onTrack.size, insights.onTrack.size + insights.behind.size))
         }
-        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        Caption(stringResource(R.string.goals_not_expenses_note))
+    }) {
         insights.goals.forEach { g ->
-            val (statusText, color) = when (g.status) {
-                GoalMonthStatus.REACHED -> stringResource(R.string.goal_reached) to finance.income
-                GoalMonthStatus.ON_TRACK -> stringResource(R.string.goal_on_track) to finance.income
-                GoalMonthStatus.BEHIND -> (g.needed?.let { stringResource(R.string.goal_behind_needed, money(it)) }
-                    ?: stringResource(R.string.goal_past_date)) to finance.warning
-                GoalMonthStatus.NO_DEADLINE -> stringResource(R.string.goal_no_date) to MaterialTheme.colorScheme.onSurfaceVariant
-            }
             val progress = g.progressTenths
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) { onGoal(g.goalId) }.padding(vertical = 6.dp),
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { onGoal(g.goalId) }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(names[g.goalId] ?: "", style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(names[g.goalId] ?: "", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.width(8.dp))
+                        when (g.status) {
+                            GoalMonthStatus.REACHED -> StatusTag(stringResource(R.string.goal_reached), Tone.GOOD)
+                            GoalMonthStatus.ON_TRACK -> StatusTag(stringResource(R.string.budget_on_track), Tone.GOOD)
+                            GoalMonthStatus.BEHIND -> StatusTag(stringResource(R.string.goal_behind), Tone.WARN)
+                            GoalMonthStatus.NO_DEADLINE -> Unit
+                        }
+                    }
                     // Cumulative progress, not this month's activity.
                     Text(
                         if (g.target.isPositive) stringResource(R.string.saved_of_target, money(g.saved), money(g.target)) else money(g.saved),
@@ -421,16 +466,14 @@ internal fun SavingsGoalsCard(
                         Text(stringResource(R.string.goal_progress_line, tenthsPercentText(progress, locale), money(g.remaining)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (g.movementsInMonth > 0) {
-                        Text(stringResource(R.string.goal_month_activity, money(g.contributed), money(g.withdrawn)),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (g.status == GoalMonthStatus.BEHIND) {
+                        Text(g.needed?.let { stringResource(R.string.goal_needs, money(it)) } ?: stringResource(R.string.goal_past_date),
+                            style = MaterialTheme.typography.bodySmall, color = finance.warning)
                     }
-                    Text(statusText, style = MaterialTheme.typography.bodySmall, color = color)
                 }
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Caption(stringResource(R.string.goals_not_expenses_note))
     }
 }
 

@@ -107,6 +107,8 @@ fun SectionCard(
     action: String? = null,
     onAction: (() -> Unit)? = null,
     container: Color = MaterialTheme.colorScheme.surfaceContainer,
+    /** What the card means, behind an "i" beside the title. Warnings never go here. */
+    info: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val plain = container == MaterialTheme.colorScheme.surfaceContainer
@@ -118,8 +120,15 @@ fun SectionCard(
     ) {
         Column(Modifier.padding(16.dp)) {
             if (title != null) {
-                SectionTitle(title, icon, action, onAction)
-                Spacer(Modifier.height(8.dp))
+                if (info == null) {
+                    SectionTitle(title, icon, action, onAction)
+                    Spacer(Modifier.height(8.dp))
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionTitle(title, icon, action, onAction, Modifier.weight(1f))
+                        InfoButton(title, info)
+                    }
+                }
             }
             content()
         }

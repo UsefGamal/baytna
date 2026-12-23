@@ -1,5 +1,6 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -268,6 +269,7 @@ internal fun PortfolioTotalsCard(summary: PortfolioSummary, onOpen: (() -> Unit)
     val finance = LocalFinanceColors.current
     SectionCard(
         title = stringResource(R.string.portfolio_title),
+        icon = Icons.AutoMirrored.Filled.ShowChart,
         action = onOpen?.let { stringResource(R.string.see_all_investments) },
         onAction = onOpen,
     ) {

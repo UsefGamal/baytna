@@ -1,5 +1,11 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -144,7 +150,7 @@ private fun MonthsCard(review: PeriodReview) {
     val top = review.months.maxOf { maxOf(it.income.minor, it.expenses.minor, it.savedNet.minor) }.coerceAtLeast(1)
     val colors = listOf(finance.income, finance.warning, MaterialTheme.colorScheme.primary)
     val spoken = stringResource(R.string.period_months_description)
-    SectionCard(title = stringResource(R.string.period_months_title)) {
+    SectionCard(title = stringResource(R.string.period_months_title), icon = Icons.Filled.BarChart) {
         Row(
             Modifier.fillMaxWidth().height(150.dp).clearAndSetSemantics { contentDescription = spoken },
             horizontalArrangement = Arrangement.spacedBy(if (review.months.size > 3) 4.dp else 16.dp),
@@ -185,7 +191,7 @@ private fun SavingsMovedCard(review: PeriodReview) {
     val finance = LocalFinanceColors.current
     val s = review.savings
     val top = maxOf(s.movedIn.minor, s.takenOut.minor).coerceAtLeast(1)
-    SectionCard(title = stringResource(R.string.period_savings_title)) {
+    SectionCard(title = stringResource(R.string.period_savings_title), icon = Icons.Filled.Savings) {
         listOf(
             Triple(stringResource(R.string.period_moved_in), s.movedIn, finance.income),
             Triple(stringResource(R.string.period_taken_out), -s.takenOut, finance.expense),
@@ -233,7 +239,7 @@ private fun NetWorthWaterfallCard(w: PortfolioWaterfall) {
         Step(stringResource(R.string.period_worth_end), 0, w.end.minor, w.end, primary, false),
     )
     val fmt = Fmt.dateFormat("d MMM yyyy", locale)
-    SectionCard(title = stringResource(R.string.period_worth_title)) {
+    SectionCard(title = stringResource(R.string.period_worth_title), icon = Icons.AutoMirrored.Filled.ShowChart) {
         Text(stringResource(R.string.period_worth_dates, w.from.format(fmt), w.to.format(fmt)),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
@@ -263,7 +269,7 @@ private fun NetWorthWaterfallCard(w: PortfolioWaterfall) {
 private fun DriftCard(review: PeriodReview, state: AppState.Ready) {
     val finance = LocalFinanceColors.current
     val uncategorized = stringResource(R.string.uncategorized)
-    SectionCard(title = stringResource(R.string.period_drift_title)) {
+    SectionCard(title = stringResource(R.string.period_drift_title), icon = Icons.Filled.SwapVert) {
         Text(stringResource(R.string.period_drift_helper), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         review.drift.forEach { d ->
             val name = d.categoryId?.let { state.snapshot.categoriesById[it] }?.displayName() ?: uncategorized
@@ -296,7 +302,7 @@ private fun FixedCostsCard(items: List<Pair<String, Money>>, onOpen: () -> Unit)
     val total = Money(items.sumOf { it.second.minor })
     val top = items.first().second.minor.coerceAtLeast(1)
     val color = LocalFinanceColors.current.transfer
-    SectionCard(title = stringResource(R.string.period_fixed_title), action = stringResource(R.string.see_all), onAction = onOpen) {
+    SectionCard(title = stringResource(R.string.period_fixed_title), icon = Icons.Filled.Repeat, action = stringResource(R.string.see_all), onAction = onOpen) {
         StatLine(stringResource(R.string.period_fixed_total), money(total), MaterialTheme.colorScheme.onSurface, bold = true)
         items.take(8).forEach { (name, yearly) ->
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {

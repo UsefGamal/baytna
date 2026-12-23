@@ -64,7 +64,9 @@ import com.baytna.domain.planning.SalaryChecklist
 import com.baytna.domain.planning.SalaryDay
 import com.baytna.domain.planning.SalaryStep
 import com.baytna.domain.planning.SalaryStepState
+import com.baytna.app.data.repo.investedSince
 import com.baytna.app.data.repo.salaryChecklist
+import com.baytna.app.data.repo.savedSince
 import java.time.LocalDate
 
 /** The checklist for the newest salary, with each step read from the household's records; null when no recent salary is recorded. */
@@ -211,7 +213,7 @@ private fun MoveSavingsStep(
     val planning by vm.planning.collectAsStateWithLifecycle()
     var recording by rememberSaveable { mutableStateOf(false) }
     var confirming by remember { mutableStateOf<RecurringRuleEntity?>(null) }
-    val moved = remember(snapshot, arrival) { movedSince(state, arrival) }
+    val moved = remember(snapshot, arrival) { state.snapshot.savedSince(arrival, state.monthStarts) }
     val remaining = Money((plan.monthly.minor - moved.minor).coerceAtLeast(0))
     StepCard(stringResource(R.string.salary_step_savings), step, isNext, onMark) {
         if (!plan.isSet) {
@@ -305,7 +307,7 @@ private fun InvestStep(
     val plan = state.snapshot.household.savingsPlan
     val history by vm.portfolioHistory.collectAsStateWithLifecycle()
     val holdings by vm.holdings.collectAsStateWithLifecycle()
-    val invested = remember(history, state, arrival) { investedSince(history, state, arrival) } ?: Money.ZERO
+    val invested = remember(history, state, arrival) { investedSince(history, arrival, state.monthStarts) } ?: Money.ZERO
     val remaining = Money((plan.toInvest.minor - invested.minor).coerceAtLeast(0))
     val parts = rememberInvestParts(vm, state, remaining)
     StepCard(stringResource(R.string.salary_step_invest), step, isNext, onMark) {

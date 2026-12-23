@@ -196,10 +196,21 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     Text(stringResource(R.string.expenses_net_of_refunds, money(flow.refunds)), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                StatLine(stringResource(R.string.net_cash_flow), money(flow.net, signed = true), netColor(flow.net), bold = moved.minor == 0L)
-                if (moved.minor != 0L) {
-                    StatLine(stringResource(R.string.moved_to_savings), money(Money(-moved.minor), signed = true), finance.transfer)
-                    val available = flow.net - moved
+                // The savings plan holds back what is not moved yet, only in the budget month in progress.
+                val plan = snapshot.household.savingsPlan
+                val held = if (plan.isSet && !today.isBefore(period.startDate) && !today.isAfter(period.endDateInclusive)) {
+                    com.baytna.domain.planning.SavingsPlanMonth(plan, moved, flow.income).held(flow.net - moved)
+                } else Money.ZERO
+                val setAside = moved.minor != 0L || held.isPositive
+                StatLine(stringResource(R.string.net_cash_flow), money(flow.net, signed = true), netColor(flow.net), bold = !setAside)
+                if (setAside) {
+                    if (moved.minor != 0L) {
+                        StatLine(stringResource(R.string.moved_to_savings), money(Money(-moved.minor), signed = true), finance.transfer)
+                    }
+                    if (held.isPositive) {
+                        StatLine(stringResource(R.string.plan_held), money(Money(-held.minor), signed = true), finance.transfer)
+                    }
+                    val available = flow.net - moved - held
                     StatLine(stringResource(R.string.available_to_spend), money(available, signed = true), netColor(available), bold = true)
                 }
                 Text(stringResource(R.string.transfers_excluded), style = MaterialTheme.typography.bodySmall,

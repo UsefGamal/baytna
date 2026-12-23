@@ -67,6 +67,9 @@ internal object Records {
         // Older payloads have no start day: they keep calendar months.
         monthStartDay = com.baytna.domain.time.clampStartDay(j.optInt("monthStartDay", 1)),
         monthStartDates = j.str("monthStartDates"),
+        monthlySavingsMinor = j.long("monthlySavingsMinor", 0).coerceAtLeast(0),
+        investPercent = j.optInt("investPercent", 0).coerceIn(0, 100),
+        investMix = j.str("investMix"),
     )
 
     fun member(j: JSONObject) = MemberEntity(

@@ -94,7 +94,7 @@ import java.util.Locale
 
 // ------------------------------------------------------------------ labels and colours
 
-private fun bucketLabel(b: Bucket) = when (b) {
+internal fun bucketLabel(b: Bucket) = when (b) {
     Bucket.CERTIFICATES -> R.string.bucket_certificates
     Bucket.CASH_FUNDS -> R.string.bucket_cash_funds
     Bucket.GOLD -> R.string.bucket_gold
@@ -121,7 +121,7 @@ private fun payoutLabel(p: PayoutFrequency) = when (p) {
 
 /** Bucket colours come from the theme; every use also prints the bucket's name, so colour is never the only cue. */
 @Composable
-private fun bucketColor(b: Bucket): Color {
+internal fun bucketColor(b: Bucket): Color {
     val c = MaterialTheme.colorScheme
     val finance = LocalFinanceColors.current
     return when (b) {

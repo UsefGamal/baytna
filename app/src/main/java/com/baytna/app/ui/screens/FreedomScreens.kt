@@ -105,7 +105,7 @@ internal fun fiStatus(
     return FiCalculator.build(trend.months, invested, savings, emergency, Money(overdue), settings)
 }
 
-private fun emergencyGoal(planning: PlanningState) =
+internal fun emergencyGoal(planning: PlanningState) =
     planning.goals.firstOrNull { g -> EMERGENCY_WORDS.any { g.name.contains(it, ignoreCase = true) } }
 
 /** The status for this screen, recomputed when the ledger, holdings, goals or settings change. */
@@ -346,7 +346,7 @@ private fun FiSettingsCard(vm: MainViewModel, state: AppState.Ready) {
 }
 
 @Composable
-private fun Stepper(
+internal fun Stepper(
     label: String,
     lessLabel: String, canLess: Boolean, onLess: () -> Unit,
     moreLabel: String, canMore: Boolean, onMore: () -> Unit,

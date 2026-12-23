@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.baytna.app.R
-import com.baytna.app.data.repo.stockPrices
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.BudgetProgress
 import com.baytna.app.ui.MainViewModel
@@ -188,21 +187,16 @@ private fun GuideRow(step: GuideStep, now: GuideStep, title: String, hint: Strin
     }
 }
 
-/** This month's investment money split by type, leaning toward the types that are below their share today. */
+/** What is left of this month's investment money split by type, leaning toward the types that are below their share today. */
 @Composable
 private fun WhereToInvestCard(vm: MainViewModel, state: AppState.Ready, plan: SavingsPlan, onEditMix: () -> Unit) {
-    val snapshot = state.snapshot
-    val holdings by vm.holdings.collectAsStateWithLifecycle()
-    val planning by vm.planning.collectAsStateWithLifecycle()
-    // Money kept for emergencies is not part of the long-term mix, even when it sits in a money market fund.
-    val emergencyAccount = emergencyGoal(planning)?.linkedAccountId
-    val parts = remember(holdings, snapshot, plan, emergencyAccount) {
-        val summary = summarize(holdings.filter { it.accountId != emergencyAccount }, snapshot.rates, stockPrices(snapshot.autoPriceRows))
-        InvestGuide.allocate(plan.toInvest, plan.mix, summary.buckets.associate { it.bucket to it.value })
-    }
+    val buy = rememberTargetView(vm, state).check.buy ?: return
     SectionCard(title = stringResource(R.string.mix_title), action = stringResource(R.string.mix_edit), onAction = onEditMix) {
-        Muted(stringResource(R.string.mix_hint, money(plan.toInvest)))
-        parts.forEach { (bucket, amount) ->
+        Muted(
+            if (buy.nextMonth) stringResource(R.string.target_buy_next_month, money(buy.amount))
+            else stringResource(R.string.mix_hint, money(buy.amount)),
+        )
+        buy.parts.forEach { (bucket, amount) ->
             StatLine(
                 stringResource(R.string.mix_line, stringResource(bucketLabel(bucket)), percentText(plan.mix.percent(bucket))),
                 money(amount), MaterialTheme.colorScheme.onSurface,
@@ -256,7 +250,7 @@ private fun MixDialog(vm: MainViewModel, current: InvestMix, onDismiss: () -> Un
 }
 
 @Composable
-private fun percentText(value: Int): String = NumberFormat.getPercentInstance(currentLocale()).format(value / 100.0)
+internal fun percentText(value: Int): String = NumberFormat.getPercentInstance(currentLocale()).format(value / 100.0)
 
 /** One bar split between investing and plain savings. Both parts are also written out, so color is never the only cue. */
 @Composable

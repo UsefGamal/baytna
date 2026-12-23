@@ -779,7 +779,12 @@ class BaytnaRepository(
      * planning income and allocations; if rollover is enabled, each category limit carries last
      * month's remaining (or overspend) as rollover, measured over last month as set by [starts].
      */
-    suspend fun createMonthlyBudget(householdId: String, month: YearMonth, copyPrevious: Boolean, starts: MonthStarts = MonthStarts.CALENDAR): String = db.withTransaction {
+    suspend fun createMonthlyBudget(householdId: String, month: YearMonth, copyPrevious: Boolean, starts: MonthStarts = MonthStarts.CALENDAR): String =
+        createMonthlyBudget(householdId, month, copyPrevious, starts, planningIncomeMinor = null)
+
+    private suspend fun createMonthlyBudget(
+        householdId: String, month: YearMonth, copyPrevious: Boolean, starts: MonthStarts, planningIncomeMinor: Long?,
+    ): String = db.withTransaction {
         budgets.getMonthly(householdId, month.atDay(1).toString())?.let { return@withTransaction it.id }
         val t = now()
         val previous = if (copyPrevious) budgets.getMonthly(householdId, month.minusMonths(1).atDay(1).toString()) else null
@@ -793,7 +798,7 @@ class BaytnaRepository(
             endDate = month.atEndOfMonth().toString(),
             rolloverEnabled = previous?.rolloverEnabled ?: false,
             status = "ACTIVE",
-            planningIncomeMinor = previous?.planningIncomeMinor ?: 0L,
+            planningIncomeMinor = planningIncomeMinor ?: previous?.planningIncomeMinor ?: 0L,
             createdAt = t,
             updatedAt = t,
         )
@@ -832,6 +837,28 @@ class BaytnaRepository(
         b.id
     }
 
+    /**
+     * Creates the month's budget from amounts the user has reviewed (see [com.baytna.domain.finance.BudgetDraft]).
+     * Zero amounts are skipped. A budget that already exists, for example synced from the other phone, is left as it is.
+     */
+    suspend fun createBudgetWithLimits(
+        householdId: String,
+        month: YearMonth,
+        planningIncomeMinor: Long,
+        limits: Map<String, Long>,
+        savingsMinor: Long,
+    ): String = db.withTransaction {
+        budgets.getMonthly(householdId, month.atDay(1).toString())?.let { return@withTransaction it.id }
+        if (planningIncomeMinor < 0 || savingsMinor < 0) throw ValidationException(listOf(ValidationError.AMOUNT_NOT_POSITIVE))
+        val id = createMonthlyBudget(householdId, month, copyPrevious = false, MonthStarts.CALENDAR, planningIncomeMinor)
+        val t = now()
+        limits.filterValues { it != 0L }.entries.forEachIndexed { i, (categoryId, minor) ->
+            saveAllocation(id, null, null, AllocationType.CATEGORY_LIMIT, categoryId, minor, null, log = false, createdAt = t + i)
+        }
+        if (savingsMinor > 0) saveAllocation(id, null, null, AllocationType.SAVINGS, null, savingsMinor, null, log = false)
+        id
+    }
+
     suspend fun updateBudget(budgetId: String, expectedVersion: Int, planningIncomeMinor: Long, rolloverEnabled: Boolean) = db.withTransaction {
         val b = budgets.get(budgetId) ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
         checkVersion("budget", budgetId, b.version, expectedVersion)
@@ -849,6 +876,10 @@ class BaytnaRepository(
         categoryId: String?,
         allocatedMinor: Long,
         label: String?,
+        /** False when the line is part of creating a budget, which has its own activity entry. */
+        log: Boolean = true,
+        /** Lines are listed in this order. */
+        createdAt: Long = now(),
     ): String = db.withTransaction {
         val b = budgets.get(budgetId) ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
         if (allocatedMinor < 0) throw ValidationException(listOf(ValidationError.AMOUNT_NOT_POSITIVE))
@@ -863,9 +894,9 @@ class BaytnaRepository(
         }
         val t = now()
         if (id == null) {
-            val a = BudgetAllocationEntity(newId(), budgetId, catId, type, allocatedMinor, 0L, label?.trim()?.ifBlank { null }, t, t)
+            val a = BudgetAllocationEntity(newId(), budgetId, catId, type, allocatedMinor, 0L, label?.trim()?.ifBlank { null }, createdAt, t)
             budgets.insertAllocation(a)
-            enqueue(b.householdId, "budget_allocation", a.id, SyncOutboxEntity.OP_CREATE, Payloads.of(a), null)
+            enqueue(b.householdId, "budget_allocation", a.id, SyncOutboxEntity.OP_CREATE, Payloads.of(a), null, log = log)
             a.id
         } else {
             val a = budgets.getAllocation(id) ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))

@@ -457,7 +457,7 @@
     <string name="withdrawn_this_year">المسحوب هذه السنة</string>
     <string name="reminders">التذكيرات</string>
     <string name="budget_month">شهر الميزانية</string>
-    <string name="month_starts_calendar">يبدأ يوم 1</string>
+    <string name="month_starts_calendar">يبدأ يوم ١</string>
     <string name="month_starts_on_day">يبدأ يوم %1$d</string>
     <string name="month_start_earlier">ابدأ قبلها بيوم</string>
     <string name="month_start_later">ابدأ بعدها بيوم</string>
@@ -468,7 +468,7 @@
     <string name="month_own_start_button">يبدأ %1$s</string>
     <string name="month_own_start_reset">ارجع لليوم المعتاد</string>
     <string name="month_own_start_list">شهور ليها تاريخ خاص: %1$s</string>
-    <string name="reminders_hint">مراجعة يومية الساعة 9 صباحاً للفواتير والبطاقات والديون والجمعيات المستحقة، والميزانيات التي بلغت 90% أو أكثر، والشهادات التي اقترب استحقاقها، ومعها مراجعات الأسبوع والشهر والربع. يمكنك إيقاف أي نوع من إعدادات إشعارات الهاتف.</string>
+    <string name="reminders_hint">مراجعة واحدة يومياً الساعة ٩ صباحاً للفواتير والبطاقات والديون والميزانيات ويوم الراتب والمصاريف السنوية والشهادات والزكاة، ومعها مراجعات الأسبوع والشهر والربع. لا يصلك شيء إن لم يكن هناك ما يحتاجك.</string>
     <string name="reminders_denied">الإشعارات محظورة لتطبيق بيتنا. اسمح بها من إعدادات الهاتف.</string>
     <string name="reminder_due_today">%1$s مستحق اليوم</string>
     <string name="reminder_due_tomorrow">%1$s مستحق غداً</string>

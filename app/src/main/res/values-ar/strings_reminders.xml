@@ -33,7 +33,7 @@
     <string name="reminders_allow">السماح بالإشعارات</string>
     <string name="reminders_topics">اختيار الأنواع</string>
     <string name="reminder_offer_title">هل تريد تذكيراً قبل موعد الفواتير؟</string>
-    <string name="reminder_offer_text">مراجعة واحدة يومياً الساعة 9 صباحاً، ولا يصلك شيء إن لم يكن هناك ما يحتاجك.</string>
+    <string name="reminder_offer_text">مراجعة واحدة يومياً الساعة ٩ صباحاً، ولا يصلك شيء إن لم يكن هناك ما يحتاجك.</string>
     <string name="reminder_offer_on">تشغيل التذكيرات</string>
     <string name="reminder_offer_later">ليس الآن</string>
     <string name="settings_title">الإعدادات</string>

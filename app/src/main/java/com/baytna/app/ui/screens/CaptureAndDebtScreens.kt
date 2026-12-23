@@ -466,7 +466,7 @@ fun DebtDetailScreen(vm: MainViewModel, state: AppState.Ready, debtId: String, n
             onConfirm = { vm.launch(onSuccess = { nav.popBackStack() }) { vm.container.debts.deleteDebt(debt.id, debt.version) } },
             onDismiss = { deleting = false })
         removing?.let { p ->
-            ConfirmDelete(stringResource(R.string.delete_payment_q), stringResource(R.string.delete_movement_body),
+            ConfirmDelete(stringResource(R.string.delete_payment_q), stringResource(R.string.delete_payment_body),
                 onConfirm = { vm.launch { vm.container.debts.deletePayment(p.id, p.version) } },
                 onDismiss = { removing = null })
         }

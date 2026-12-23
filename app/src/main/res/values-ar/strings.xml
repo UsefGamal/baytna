@@ -519,8 +519,6 @@
     <string name="personal_of_member">شخصي: %1$s</string>
     <string name="ownership_total">الإجمالي %1$s</string>
     <string name="budget_not_set">غير مُعدّة</string>
-    <string name="budget_empty_title">خطط لمصروفاتك</string>
-    <string name="budget_empty_body">حدد لدخل البيت هدفاً بوضع حدود ومخصصات لفئات الإنفاق.</string>
     <string name="budget_allocated">المخصص</string>
     <string name="budget_spent">المنصرف</string>
     <string name="budget_remaining">المتبقي</string>
@@ -531,7 +529,6 @@
     <!-- Advanced Insights -->
     <string name="observations_title">يستحق الانتباه</string>
     <string name="observations_caption">بناءً على معاملات هذا الشهر المسجلة. اضغط على أي منها لعرض التفاصيل.</string>
-    <string name="highlights_title">أبرز الملاحظات</string>
     <string name="obs_expenses_up">المصروفات أعلى بنسبة %1$s من الشهر السابق (%2$s مقابل %3$s).</string>
     <string name="obs_expenses_down">المصروفات كانت أقل بنسبة %1$s من الشهر السابق (%2$s مقابل %3$s).</string>
     <string name="obs_income_up">الدخل أعلى بنسبة %1$s من الشهر السابق (%2$s مقابل %3$s).</string>
@@ -777,7 +774,7 @@
     <string name="cur_name_gold18">ذهب عيار ١٨ (جرام)</string>
     <string name="approx_value">≈ %1$s</string>
     <string name="approx_value_at_rate">≈ %1$s بسعر ١ %2$s = %3$s</string>
-    <string name="rate_missing_hint">حدد سعر %1$s من المزيد &gt; أسعار الصرف لتراه بالجنيه.</string>
+    <string name="rate_missing_hint">حدد سعر %1$s من المزيد &gt; الأسعار وأسعار الصرف لتراه بالجنيه.</string>
     <string name="account_currency">العملة</string>
     <string name="account_currency_fixed">بعملة %1$s. الحساب يحتفظ بعملته.</string>
     <string name="rate_for_one">بالجنيه مقابل ١ %1$s</string>
@@ -786,7 +783,7 @@
     <string name="worth_in_egp">القيمة بالجنيه</string>
     <string name="amount_received">المبلغ المستلم</string>
     <string name="converted_hint">محسوب من سعر الصرف. غيّره لو كان الرقم الفعلي مختلفًا.</string>
-    <string name="rate_needed_hint">لا يوجد سعر صرف بعد: اكتب المبلغ، أو حدد سعرًا من المزيد &gt; أسعار الصرف.</string>
+    <string name="rate_needed_hint">لا يوجد سعر صرف بعد: اكتب المبلغ، أو حدد سعرًا من المزيد &gt; الأسعار وأسعار الصرف.</string>
     <string name="rates_title">الأسعار وأسعار الصرف</string>
     <string name="rates_intro">الإجماليات والميزانيات والتحليلات بالجنيه. يجلب بيتنا أسعار الدولار واليورو والريال والذهب مرة يوميًا ويشاركها مع أسرتك. السعر الذي تكتبه يُستخدم دائمًا حتى تضغط «استخدام السعر التلقائي». كل معاملة تحتفظ بقيمتها بالجنيه وقت حفظها.</string>
     <string name="rate_not_set">غير محدد</string>
@@ -883,14 +880,14 @@
     <string name="where_money_went">أين ذهب المال</string>
     <string name="moved_into_savings">حُوِّل إلى الادخار</string>
     <string name="net_savings_movement">صافي حركة الادخار</string>
-    <string name="remaining_after_savings">المتبقي بعد المصروفات والادخار</string>
+    <string name="remaining_after_savings">المتبقي</string>
     <string name="remaining_explainer">ما تبقى من الدخل بعد المصروفات المسجلة وصافي التحويلات إلى الادخار. ليس رصيد حساب.</string>
     <string name="net_cash_flow_def">الدخل ناقص المصروفات. لا تدخل فيه التحويلات إلى الادخار.</string>
     <string name="expense_ratio">نسبة المصروفات</string>
-    <string name="savings_transfer_rate">نسبة التحويل للادخار</string>
+    <string name="savings_transfer_rate">نسبة الادخار</string>
     <string name="remaining_ratio">نسبة المتبقي</string>
     <string name="ratios_need_income">تظهر النسب عندما يكون للشهر دخل.</string>
-    <string name="ratio_defs">نسبة المصروفات = المصروفات ÷ الدخل. نسبة التحويل للادخار = صافي حركة الادخار ÷ الدخل.</string>
+    <string name="ratio_defs">نسبة المصروفات = المصروفات ÷ الدخل. نسبة الادخار = صافي حركة الادخار ÷ الدخل.</string>
     <string name="ratio_defs_expense">نسبة المصروفات = المصروفات ÷ الدخل.</string>
     <string name="income_vs_expenses_trend">الدخل مقابل المصروفات · 6 شهور</string>
     <string name="trend_subtitle_ie">الدخل والمصروفات لكل شهر ميزانية على مقياس واحد. اضغط على شهر لتعرف أرقامه.</string>
@@ -1116,7 +1113,7 @@
     <string name="fi_amount_of">%1$s من %2$s</string>
     <string name="fi_reached">تم</string>
     <string name="fi_not_yet">ليس بعد</string>
-    <string name="fi_savings_rate">معدل الادخار</string>
+    <string name="fi_savings_rate">نسبة الادخار</string>
     <string name="fi_savings_rate_helper">صافي المحول للادخار كنسبة من الدخل، آخر 12 شهرًا</string>
     <string name="fi_avg_rate">متوسط الشهور الكاملة: %1$s</string>
     <string name="fi_target_rate">هدفكم: %1$s</string>
@@ -1213,7 +1210,7 @@
     <string name="week_logged_days">تسجيلات في %1$d من 7 أيام</string>
     <string name="week_no_entries">لا توجد تسجيلات الأسبوع الماضي. اضغط + لإضافة ما أنفقتموه.</string>
     <string name="week_bars_description">الإنفاق لكل يوم من السبت إلى الجمعة. الأعلى يوم %1$s.</string>
-    <string name="safe_to_spend">حد الإنفاق الآمن</string>
+    <string name="safe_to_spend">في اليوم، من الميزانية</string>
     <string name="safe_to_spend_value">%1$s في اليوم</string>
     <string name="safe_to_spend_days">باقي %1$d يوم في شهر الميزانية</string>
     <string name="forecast_title">الرصيد حتى الراتب</string>
@@ -1221,7 +1218,7 @@
     <string name="forecast_now">الرصيد الآن</string>
     <string name="forecast_before_salary">المتبقي قبل الراتب مباشرة</string>
     <string name="forecast_lowest">أقل رصيد، يوم %1$s</string>
-    <string name="forecast_room">المتاح للمصروف اليومي</string>
+    <string name="forecast_room">في اليوم، حتى الراتب</string>
     <string name="forecast_room_hint">ما يمكنك صرفه كل يوم من هذا الحساب دون أن ينزل تحت الصفر قبل الراتب.</string>
     <string name="forecast_short">ينزل تحت الصفر يوم %1$s، والعجز يصل إلى %2$s قبل الراتب.</string>
     <string name="forecast_chart_description">الرصيد كل يوم: %1$s في نهاية اليوم، و%2$s قبل الراتب مباشرة. أقل رصيد %3$s يوم %4$s.</string>
@@ -1394,4 +1391,19 @@
     <string name="forecast_yearly">المصاريف السنوية، نصيب هذا الشهر</string>
     <string name="tour_plan_title">خطط لشهرك</string>
     <string name="tour_plan_body">حدد كم تدخر وتستثمر كل شهر. وعند وصول الراتب تعرض الرئيسية قائمة خطوات قصيرة والرصيد المتوقع حتى الراتب التالي. وفي المزيد أيضًا المصاريف السنوية، مثل المدارس والعيد، وحاسبة الزكاة.</string>
+
+    <!-- Home at a glance -->
+    <string name="home_get_ready">جهّز %1$s</string>
+    <string name="count_of_total">%1$d من %2$d</string>
+    <string name="how_worked_out">كيف حُسب المبلغ</string>
+    <string name="see_transactions">عرض المعاملات</string>
+    <string name="about_title">عن: %1$s</string>
+    <string name="budget_empty_short">ضع حدودًا لفئاتك واعرف المتبقي منها.</string>
+    <string name="budget_on_track">ضمن المعدل</string>
+    <string name="budget_ahead">أسرع من المعدل</string>
+    <string name="budget_spent_of">صُرف %1$s من %2$s</string>
+    <string name="account_change_month">%1$s هذا الشهر</string>
+    <string name="account_month_activity">حركة الحساب في %1$s</string>
+    <string name="forecast_account_room">%1$s · %2$s</string>
+    <string name="delete_payment_body">سيُعاد حساب المبلغ المتبقي من الدين.</string>
 </resources>

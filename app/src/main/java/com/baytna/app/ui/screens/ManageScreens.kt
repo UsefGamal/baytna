@@ -59,6 +59,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.baytna.app.ui.Fmt
+import com.baytna.app.ui.currentLocale
 import com.baytna.app.R
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.CategoryEntity
@@ -162,6 +164,7 @@ fun AccountDetailScreen(vm: MainViewModel, state: AppState.Ready, accountId: Str
     val account = snapshot.accountsById[accountId] ?: return
     var editing by remember { mutableStateOf(false) }
     val planning by vm.planning.collectAsStateWithLifecycle()
+    val month by vm.month.collectAsStateWithLifecycle()
     val ledger = snapshot.transactions.filter { it.deletedAt == null && (it.accountId == accountId || it.destinationAccountId == accountId) }
     SubScreen(account.name, nav, actions = {
         IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit)) }
@@ -186,6 +189,12 @@ fun AccountDetailScreen(vm: MainViewModel, state: AppState.Ready, accountId: Str
                             vm.launch { setAccountActive(account.id, !account.isActive, account.version) }
                         }) { Text(stringResource(if (account.isActive) R.string.archive else R.string.unarchive)) }
                     }
+                }
+            }
+            item {
+                SectionCard(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    title = stringResource(R.string.account_month_activity, Fmt.monthTitle(month, currentLocale()))) {
+                    AccountActivityLines(account, snapshot.nativeLedgerIn(com.baytna.domain.time.Period.month(month, state.monthStarts)))
                 }
             }
             if (ledger.isEmpty()) item { EmptyState(stringResource(R.string.no_transactions_account)) }

@@ -15,7 +15,7 @@
     <string name="tour_tabs_title">The five tabs</string>
     <string name="tour_tabs_body">The bar at the bottom has Home, Transactions, Budgets, Insights and More. Only the selected tab shows its name. Everything else, like accounts, goals and settings, lives under More.</string>
     <string name="tour_home_title">Home and account cards</string>
-    <string name="tour_home_body">Swipe the cards at the top to see each account on its own. Baytna never adds accounts together. Below them you see this month\'s income, spending, money moved to savings and what is still available to spend. Tap any figure to see the transactions behind it.</string>
+    <string name="tour_home_body">What is available to spend this month comes first. Tap it to see how it is worked out. Swipe the account cards to see each account on its own: Baytna never adds accounts together. Tap an account for what came in and went out.</string>
     <string name="tour_hide_title">Hide amounts</string>
     <string name="tour_hide_body">Tap the eye button on Home to show every amount as •••• across the app, handy in public. Tap it again to show them.</string>
     <string name="tour_add_title">Add a transaction</string>
@@ -35,7 +35,7 @@
     <string name="tour_accounts_title">Accounts and credit cards</string>
     <string name="tour_accounts_body">More &gt; Accounts holds cash, bank, wallet, savings and credit card accounts. Savings accounts stay out of spending figures. A credit card shows its limit and available credit; enter what you owe as a negative opening balance.</string>
     <string name="tour_fx_title">Other currencies and gold</string>
-    <string name="tour_fx_body">An account can be in EGP, USD, EUR, SAR or gold grams. Set exchange rates for the household in More &gt; Exchange rates; each foreign transaction keeps its EGP value from the day you saved it, so past months never shift.</string>
+    <string name="tour_fx_body">An account can be in EGP, USD, EUR, SAR or gold grams. Set exchange rates for the household in More &gt; Prices and rates; each foreign transaction keeps its EGP value from the day you saved it, so past months never shift.</string>
     <string name="tour_recurring_title">Recurring bills and installments</string>
     <string name="tour_recurring_body">More &gt; Recurring adds rent, salary, bills or a monthly transfer to savings. Set a number of payments for installment plans and Baytna counts them down.</string>
     <string name="tour_goals_title">Savings goals</string>

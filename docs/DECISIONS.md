@@ -148,3 +148,4 @@
 | Home | One "To do" card holds the salary's open steps, captured transactions, bills due within three days and a one-time offer to turn reminders on. Skipping a bill stays on Recurring. | Each had its own card, so the balances started far down the page. |
 | Settings | Settings have their own page, More > Settings. More lists places to go. | More mixed pages with switches that are set once. |
 | Digits | Dates use the same digits as amounts (`Fmt.dateFormat`), and percentages go through `Fmt.percent`. | Arabic screens mixed Arabic and Western digits. |
+| Home answers first | "Available to spend" is the one large number; its calculation, account activity and budget pace are one tap away. A finished month shows "Left over", because nothing is held back any more. Summaries round to whole pounds, details stay exact. | Seven equal rows put the answer last, and every card explained itself in full. |

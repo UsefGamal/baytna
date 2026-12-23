@@ -80,29 +80,12 @@ internal fun rememberSalaryChecklist(vm: MainViewModel, state: AppState.Ready): 
     return remember(snapshot, starts, today, history, marked) { snapshot.salaryChecklist(starts, today, history, marked) }
 }
 
-/** Home card while a salary's checklist is open. */
-@Composable
-internal fun SalaryDayCard(checklist: SalaryChecklist, onOpen: () -> Unit) {
-    val onCard = MaterialTheme.colorScheme.onPrimaryContainer
-    val next = when (checklist.next) {
-        SalaryStep.START_MONTH -> R.string.salary_next_start
-        SalaryStep.MOVE_SAVINGS -> R.string.salary_next_savings
-        SalaryStep.INVEST -> R.string.salary_next_invest
-        null -> return
-    }
-    SectionCard(Modifier.clickable(onClick = onOpen), container = MaterialTheme.colorScheme.primaryContainer) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Payments, null, tint = onCard)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.salary_home_title, Fmt.monthTitle(checklist.arrival.month, currentLocale())),
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = onCard)
-                Text(stringResource(R.string.salary_progress, checklist.doneCount, checklist.steps.size) + " · " + stringResource(next),
-                    style = MaterialTheme.typography.bodySmall, color = onCard)
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = onCard)
-        }
-    }
+/** What to do next for the salary, such as "Next: move your savings"; null once every step is done. */
+internal fun nextStepText(checklist: SalaryChecklist): Int? = when (checklist.next) {
+    SalaryStep.START_MONTH -> R.string.salary_next_start
+    SalaryStep.MOVE_SAVINGS -> R.string.salary_next_savings
+    SalaryStep.INVEST -> R.string.salary_next_invest
+    null -> null
 }
 
 /** More > Salary day: start the month, move the savings and record the investments, one step after the other. */

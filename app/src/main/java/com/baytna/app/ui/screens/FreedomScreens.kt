@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.baytna.app.R
+import com.baytna.app.ui.Fmt
 import com.baytna.app.data.db.HoldingEntity
 import com.baytna.app.data.repo.HouseholdSnapshot
 import com.baytna.app.data.repo.cardStatus
@@ -68,7 +69,6 @@ import com.baytna.domain.time.budgetMonthOf
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** A goal with one of these words in its name is the emergency fund milestone. */
@@ -264,8 +264,8 @@ private fun milestoneTitle(kind: MilestoneKind): String = stringResource(
 @Composable
 internal fun SavingsRateCard(status: FiStatus, settings: FiSettings) {
     val locale = currentLocale()
-    val fmt = remember(locale) { DateTimeFormatter.ofPattern("MMMMM", locale) }
-    val spokenFmt = remember(locale) { DateTimeFormatter.ofPattern("MMMM yyyy", locale) }
+    val fmt = remember(locale) { Fmt.dateFormat("MMMMM", locale) }
+    val spokenFmt = remember(locale) { Fmt.dateFormat("MMMM yyyy", locale) }
     val color = LocalFinanceColors.current.transfer
     val grid = MaterialTheme.colorScheme.outlineVariant
     val target = settings.savingsRateTarget

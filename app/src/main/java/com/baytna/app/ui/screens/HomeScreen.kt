@@ -7,10 +7,8 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.TrackChanges
@@ -31,7 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -133,49 +130,35 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
 
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Home, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(6.dp))
-                        Text(snapshot.household.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary, maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Home, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(6.dp))
+                    Text(snapshot.household.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    val hidden = state.settings.hideAmounts
+                    FilledTonalIconButton(onClick = { vm.setHideAmounts(!hidden) }) {
+                        Icon(
+                            if (hidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            contentDescription = stringResource(if (hidden) R.string.show_amounts else R.string.hide_amounts),
+                        )
                     }
-                    Text(stringResource(R.string.hello_member, state.me.displayName), style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold)
                 }
-                SyncChip(state.pendingSync, linked = state.settings.linkedHouseholdId == state.snapshot.household.id) { nav.navigate("cloud") }
-                val hidden = state.settings.hideAmounts
-                FilledTonalIconButton(onClick = { vm.setHideAmounts(!hidden) }) {
-                    Icon(
-                        if (hidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                        contentDescription = stringResource(if (hidden) R.string.show_amounts else R.string.hide_amounts),
-                    )
+                // The sync status can be long, so it sits under the household's name instead of squeezing it.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.hello_member, state.me.displayName), Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    SyncChip(state.pendingSync, linked = state.settings.linkedHouseholdId == state.snapshot.household.id) { nav.navigate("cloud") }
                 }
             }
         }
-        if (extras.drafts.isNotEmpty()) {
-            item(key = "captured") {
-                SectionCard(Modifier.clickable { nav.navigate("captured") }, container = MaterialTheme.colorScheme.tertiaryContainer) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.NotificationsActive, null, tint = finance.warning)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.capture_home_banner, extras.drafts.size), style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onTertiaryContainer)
-                            Text(stringResource(R.string.capture_home_hint), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer)
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
-                    }
-                }
+        val offer = !state.settings.remindersEnabled && !state.settings.reminderOfferDismissed
+        if (salary != null || extras.drafts.isNotEmpty() || due.isNotEmpty() || offer) {
+            item(key = "todo") {
+                TodoCard(vm, state, nav, salary, extras.drafts.size, due, today, offer) { confirming = it }
             }
         }
-        if (!state.settings.remindersEnabled && !state.settings.reminderOfferDismissed) {
-            item(key = "reminder-offer") { SectionCard { ReminderOffer(vm) } }
-        }
-        if (salary != null) item(key = "salary") { SalaryDayCard(salary) { nav.navigate("salary-day") } }
         if (com.baytna.domain.finance.Weeks.isCheckInDay(today)) {
             item(key = "week") {
                 val week = remember(snapshot, today) {
@@ -183,13 +166,6 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 }
                 WeekCheckInCard(week)
             }
-        }
-        if (due.isNotEmpty()) {
-            item {
-                SectionTitle(stringResource(R.string.due_soon), Icons.Filled.EventAvailable, stringResource(R.string.see_all),
-                    onAction = { nav.navigate("recurring") })
-            }
-            items(due.take(3), key = { "due_" + it.id }) { r -> DueRow(vm, state, r, today) { confirming = r } }
         }
         item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
         // Account cards show each account in its own currency.

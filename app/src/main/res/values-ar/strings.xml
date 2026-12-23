@@ -1204,7 +1204,7 @@
     <string name="week_logged_days">تسجيلات في %1$d من 7 أيام</string>
     <string name="week_no_entries">لا توجد تسجيلات الأسبوع الماضي. اضغط + لإضافة ما أنفقتموه.</string>
     <string name="week_bars_description">الإنفاق لكل يوم من السبت إلى الجمعة. الأعلى يوم %1$s.</string>
-    <string name="safe_to_spend">المتاح للإنفاق</string>
+    <string name="safe_to_spend">حد الإنفاق الآمن</string>
     <string name="safe_to_spend_value">%1$s في اليوم</string>
     <string name="safe_to_spend_days">باقي %1$d يوم في شهر الميزانية</string>
     <string name="forecast_title">الرصيد حتى الراتب</string>

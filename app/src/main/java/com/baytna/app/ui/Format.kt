@@ -17,6 +17,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.time.format.FormatStyle
 import java.util.Locale
 
@@ -70,21 +71,28 @@ object Fmt {
         CurrencyCode.EGP, null -> R.string.cur_name_egp
     }
 
+    /** Dates use the same digits as amounts. A plain formatter always writes Western digits, also in Arabic. */
+    fun dateFormat(pattern: String, locale: Locale): DateTimeFormatter =
+        DateTimeFormatter.ofPattern(pattern, locale).withDecimalStyle(DecimalStyle.of(locale))
+
+    fun dateFormat(style: FormatStyle, locale: Locale): DateTimeFormatter =
+        DateTimeFormatter.ofLocalizedDate(style).withLocale(locale).withDecimalStyle(DecimalStyle.of(locale))
+
     fun monthTitle(month: YearMonth, locale: Locale): String =
-        month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale))
+        month.format(dateFormat("LLLL yyyy", locale))
 
     /** "25 Nov – 24 Dec" for a budget month that does not start on the 1st. */
     fun periodRange(period: Period, locale: Locale): String {
-        val f = DateTimeFormatter.ofPattern("d MMM", locale)
+        val f = dateFormat("d MMM", locale)
         return "${period.startDate.format(f)} – ${period.endDateInclusive.format(f)}"
     }
 
     fun date(epochMs: Long, locale: Locale): String =
         Instant.ofEpochMilli(epochMs).atZone(CAIRO).toLocalDate()
-            .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+            .format(dateFormat(FormatStyle.MEDIUM, locale))
 
     fun dayHeader(date: LocalDate, locale: Locale): String =
-        date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
+        date.format(dateFormat("EEEE, d MMMM", locale))
 
     fun localDate(epochMs: Long): LocalDate = Instant.ofEpochMilli(epochMs).atZone(CAIRO).toLocalDate()
 

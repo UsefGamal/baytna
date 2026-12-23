@@ -116,7 +116,7 @@ class DebtsAndCaptureTest {
         assertTrue(keys.toString(), keys.any { it.startsWith("debt:") && it.contains(":late:") })
         assertEquals(1, keys.count { it.startsWith("debt:") })
         // Round 3 (Dec 2) is today and unpaid, and it is our turn.
-        assertTrue(keys.toString(), keys.any { it.endsWith(":round:3") })
+        assertTrue(keys.toString(), keys.any { it.contains(":round:3:today") })
         assertTrue(keys.toString(), keys.any { it.endsWith(":turn") })
     }
 

@@ -182,7 +182,7 @@ private fun MainScaffold(
     LaunchedEffect(openRoute) {
         val route = openRoute ?: return@LaunchedEffect
         nav.currentBackStackEntryFlow.first()
-        nav.navigate(route) { launchSingleTop = true }
+        if (tabs.any { it.route == route }) nav.navigateTab(route) else nav.navigate(route) { launchSingleTop = true }
         OpenRoute.pending.value = null
     }
     // A shared alert or the "to review" notification opens the captured inbox.
@@ -203,8 +203,9 @@ private fun MainScaffold(
     }
     // The app tour opens by itself once, right after setup (or the first launch after it was added),
     // unless the phone was opened from the widget or a notification for something else.
+    val openedForRoute = remember { OpenRoute.pending.value != null }
     LaunchedEffect(Unit) {
-        if (!state.settings.tourSeen && quickAdd == null && !reviewCaptured && com.baytna.app.capture.ScreenshotImport.pending.value == null) {
+        if (!state.settings.tourSeen && quickAdd == null && !reviewCaptured && !openedForRoute && com.baytna.app.capture.ScreenshotImport.pending.value == null) {
             nav.currentBackStackEntryFlow.first()
             nav.navigate("tour") { launchSingleTop = true }
         }

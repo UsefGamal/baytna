@@ -91,6 +91,7 @@ class SettingsStore(private val context: Context) {
     private val zakatInterestKey = booleanPreferencesKey("zakat_certificate_interest")
     private val zakatDayKey = stringPreferencesKey("zakat_day")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
+    private val reminderRunKey = stringPreferencesKey("last_reminder_run")
     private val doneStepsKey = stringSetPreferencesKey("done_one_time_steps")
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
@@ -216,6 +217,15 @@ class SettingsStore(private val context: Context) {
 
     /** Reminder keys already shown, so each reminder appears once. */
     val sentReminders: Flow<Set<String>> = context.dataStore.data.map { it[sentRemindersKey] ?: emptySet() }
+
+    /** The last day the reminder check ran, so a morning the phone was off is caught up later that day. */
+    val lastReminderRun: Flow<java.time.LocalDate?> = context.dataStore.data.map { p ->
+        p[reminderRunKey]?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+    }
+
+    suspend fun setLastReminderRun(day: java.time.LocalDate) {
+        context.dataStore.edit { it[reminderRunKey] = day.toString() }
+    }
 
     suspend fun setSentReminders(keys: Set<String>) {
         context.dataStore.edit { it[sentRemindersKey] = keys }

@@ -468,9 +468,8 @@
     <string name="month_own_start_button">يبدأ %1$s</string>
     <string name="month_own_start_reset">ارجع لليوم المعتاد</string>
     <string name="month_own_start_list">شهور ليها تاريخ خاص: %1$s</string>
-    <string name="reminders_hint">تذكير يومي الساعة 9 صباحاً بالفواتير والدخل المستحق، وبالميزانيات التي بلغت 90% أو تجاوزتها. وفي أول أيام كل شهر ميزانية، ملخص قصير للشهر السابق.</string>
+    <string name="reminders_hint">مراجعة يومية الساعة 9 صباحاً للفواتير والبطاقات والديون والجمعيات المستحقة، والميزانيات التي بلغت 90% أو أكثر، والشهادات التي اقترب استحقاقها، ومعها مراجعات الأسبوع والشهر والربع. يمكنك إيقاف أي نوع من إعدادات إشعارات الهاتف.</string>
     <string name="reminders_denied">الإشعارات محظورة لتطبيق بيتنا. اسمح بها من إعدادات الهاتف.</string>
-    <string name="reminders_channel">التذكيرات</string>
     <string name="reminder_due_today">%1$s مستحق اليوم</string>
     <string name="reminder_due_tomorrow">%1$s مستحق غداً</string>
     <string name="reminder_overdue">%1$s متأخر</string>
@@ -750,7 +749,6 @@
     <string name="reminder_debt_due_in">السداد بعد %1$d أيام</string>
     <string name="reminder_debt_late">متأخر %1$d أيام</string>
     <string name="reminder_gameya_round">%1$s: الدور %2$d</string>
-    <string name="reminder_gameya_pay">ادفع %1$s</string>
     <string name="reminder_gameya_turn">%1$s: جاء دورك</string>
     <string name="reminder_gameya_collect">استلم قبضك %1$s</string>
     <!-- Phase 4: multi-currency and receipts -->

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_bills">الفواتير والمدفوعات</string>
+    <string name="channel_budgets">تنبيهات الميزانية</string>
+    <string name="channel_reviews">مراجعات الأسبوع والشهر والربع</string>
+    <string name="channel_planning">الاستثمار والتخطيط</string>
+    <string name="reminder_private">افتح بيتنا لعرضه</string>
+    <plurals name="reminder_group_title">
+        <item quantity="zero">لا تذكيرات</item>
+        <item quantity="one">تذكير واحد</item>
+        <item quantity="two">تذكيران</item>
+        <item quantity="few">%1$d تذكيرات</item>
+        <item quantity="many">%1$d تذكيراً</item>
+        <item quantity="other">%1$d تذكير</item>
+    </plurals>
+    <string name="reminder_budget_over_by">تجاوز بمقدار %1$s هذا الشهر</string>
+    <string name="reminder_gameya_pay_today">ادفع %1$s اليوم</string>
+    <string name="reminder_gameya_pay_tomorrow">ادفع %1$s غداً</string>
+    <string name="reminder_gameya_pay_late">%1$s لم تُدفع بعد. ضع علامة عليها بعد الدفع.</string>
+    <string name="reminder_certificate_soon">تستحق %1$s في %2$s</string>
+    <string name="reminder_certificate_now">استحقت %1$s</string>
+    <string name="reminder_certificate_text">قرر أين يذهب مبلغ %1$s: تجديد أو نقل أو صرف.</string>
+    <string name="week_spent_last">صرفت %1$s الأسبوع الماضي.</string>
+</resources>

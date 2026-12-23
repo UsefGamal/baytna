@@ -129,3 +129,15 @@
 | Whose money | Together pools the household; picking a member counts their own items and an equal share of shared ones. | Each spouse owes zakat separately (15285), but shared accounts have no recorded split. |
 | Zakat date | A Hijri day and month (Umm al-Qura), so it moves with the lunar year. | Zakat follows the Hijri year; 2.5% is wrong for a Gregorian one (19862). |
 | Settings | Switches, certificate rule and date are per phone (DataStore), not synced. | No schema or rules change. |
+
+# Decisions for reminders (review of December 2026)
+
+| Topic | Decision | Why |
+|---|---|---|
+| Hour | 9 AM Cairo, worked out from the clock at every app start and after every run (`ReminderSchedule`). A morning the phone was off is caught up later that day. | A plain 24-hour repeat starts later each day the phone delays it. |
+| Sync first | The daily check syncs for up to 20 seconds before it works out what is due. Offline it uses the phone's own data. | A bill the other phone already paid should not be announced. |
+| Repeats | Bills and gam'eya rounds speak up the day before, on the day, and while late (bills once a week, for about a month). Each step has its own key. | One message the day before was the only one, so a missed bill was never mentioned again. |
+| Privacy | Hidden amounts are masked in notifications as well, and a locked screen shows only "Open Baytna to see it". | Hiding amounts in the app but showing them on the lock screen defeats the point. |
+| Topics | Four notification channels: bills, budgets, reviews, planning. More than one reminder at a time arrives as one group with one sound. | One topic can be silenced without losing the rest. |
+| Budget alerts | Use the same spendable ledger as Home and Budgets. | Spending from a savings account raised alerts the screens did not agree with. |
+| Certificates | 30 days before, 7 days before, and when it matures. | There is time to choose between renewing and moving the money. |

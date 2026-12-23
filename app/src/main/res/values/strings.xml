@@ -468,9 +468,8 @@
     <string name="month_own_start_button">Starts %1$s</string>
     <string name="month_own_start_reset">Use the usual day</string>
     <string name="month_own_start_list">Months with their own date: %1$s</string>
-    <string name="reminders_hint">A daily reminder at 9 AM for bills and income that are due, and for budgets at 90% or over. On the first days of each budget month, a short recap of the month before.</string>
+    <string name="reminders_hint">A daily check at 9 AM for bills, cards, debts and gam\'eya that are due, budgets at 90% or over, and certificates about to mature, plus week, month and quarter reviews. Turn single topics off in the phone\'s notification settings.</string>
     <string name="reminders_denied">Notifications are blocked for Baytna. Allow them in the phone\'s settings.</string>
-    <string name="reminders_channel">Reminders</string>
     <string name="reminder_due_today">%1$s is due today</string>
     <string name="reminder_due_tomorrow">%1$s is due tomorrow</string>
     <string name="reminder_overdue">%1$s is overdue</string>
@@ -750,7 +749,6 @@
     <string name="reminder_debt_due_in">Due in %1$d days</string>
     <string name="reminder_debt_late">%1$d days late</string>
     <string name="reminder_gameya_round">%1$s: round %2$d</string>
-    <string name="reminder_gameya_pay">Pay %1$s</string>
     <string name="reminder_gameya_turn">%1$s: it\'s your turn</string>
     <string name="reminder_gameya_collect">Collect your payout of %1$s</string>
     <!-- Phase 4: multi-currency and receipts -->

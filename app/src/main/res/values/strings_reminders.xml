@@ -18,4 +18,19 @@
     <string name="reminder_certificate_now">%1$s has matured</string>
     <string name="reminder_certificate_text">Decide where %1$s goes next: renew, move or spend.</string>
     <string name="week_spent_last">You spent %1$s last week.</string>
+    <string name="reminder_yearly_due">%1$s is due</string>
+    <string name="reminder_yearly_soon">%1$s is coming up on %2$s</string>
+    <string name="reminder_yearly_left">%1$s of %2$s is still to set aside.</string>
+    <string name="reminder_yearly_ready">%1$s is set aside and ready.</string>
+    <string name="reminder_short_title">%1$s may run short before salary</string>
+    <string name="reminder_zakat_today">Your zakat is due today</string>
+    <string name="reminder_zakat_soon">Your zakat is due on %1$s</string>
+    <string name="reminder_zakat_text">Open the calculator to see this year\'s estimate.</string>
+    <string name="reminders_blocked">Your phone is blocking Baytna\'s notifications, so no reminder can show.</string>
+    <string name="reminders_allow">Allow notifications</string>
+    <string name="reminders_topics">Choose topics</string>
+    <string name="reminder_offer_title">Get a reminder before a bill is due?</string>
+    <string name="reminder_offer_text">One check a day at 9 AM. It stays quiet when nothing needs you.</string>
+    <string name="reminder_offer_on">Turn on reminders</string>
+    <string name="reminder_offer_later">Not now</string>
 </resources>

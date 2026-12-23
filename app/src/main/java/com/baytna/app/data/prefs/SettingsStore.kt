@@ -29,6 +29,8 @@ data class Settings(
     val lastSyncAt: Long? = null,
     /** Daily reminders for due recurring items and budgets close to their limit. */
     val remindersEnabled: Boolean = false,
+    /** "Not now" was tapped on Home's offer to turn reminders on. */
+    val reminderOfferDismissed: Boolean = false,
     /**
      * Day of the month a budget month starts (1 = calendar months). 25 makes "December" run 25 Nov to 24 Dec.
      * The household row is the source of truth; screens read it through [com.baytna.app.ui.AppState.Ready.settings].
@@ -91,6 +93,7 @@ class SettingsStore(private val context: Context) {
     private val zakatInterestKey = booleanPreferencesKey("zakat_certificate_interest")
     private val zakatDayKey = stringPreferencesKey("zakat_day")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
+    private val reminderOfferKey = booleanPreferencesKey("reminder_offer_dismissed")
     private val reminderRunKey = stringPreferencesKey("last_reminder_run")
     private val doneStepsKey = stringSetPreferencesKey("done_one_time_steps")
 
@@ -102,6 +105,7 @@ class SettingsStore(private val context: Context) {
             linkedHouseholdId = p[linkedKey],
             lastSyncAt = p[lastSyncKey],
             remindersEnabled = p[remindersKey] ?: false,
+            reminderOfferDismissed = p[reminderOfferKey] ?: false,
             monthStartDay = clampStartDay(p[monthStartKey] ?: 1),
             hideAmounts = p[hideAmountsKey] ?: false,
             appLock = p[appLockKey] ?: false,
@@ -189,6 +193,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setLastSyncAt(at: Long) {
         context.dataStore.edit { it[lastSyncKey] = at }
+    }
+
+    suspend fun dismissReminderOffer() {
+        context.dataStore.edit { it[reminderOfferKey] = true }
     }
 
     suspend fun setRemindersEnabled(enabled: Boolean) {

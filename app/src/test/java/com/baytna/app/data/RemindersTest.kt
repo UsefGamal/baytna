@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.baytna.app.data.db.BaytnaDatabase
+import com.baytna.app.data.prefs.Settings
 import com.baytna.app.data.prefs.SettingsStore
 import com.baytna.app.data.repo.AccountSetup
 import com.baytna.app.data.repo.BaytnaRepository
@@ -27,6 +28,8 @@ import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
 import com.baytna.domain.planning.DebtDirection
+import com.baytna.domain.planning.YearlyCostKind
+import com.baytna.domain.zakat.ZakatDay
 import com.baytna.domain.time.CAIRO
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -84,7 +87,7 @@ class RemindersTest {
         assertTrue(before.key != onDay.key)
         assertTrue(onDay.route!!.startsWith("debt/"))
         assertTrue(before.title, before.title.contains("500"))
-        val hidden = reminders.compute(due, hide = true).single { it.key.startsWith("debt:") }
+        val hidden = reminders.compute(due, Settings(hideAmounts = true)).single { it.key.startsWith("debt:") }
         assertTrue(hidden.title, HIDDEN_AMOUNT in hidden.title && "500" !in hidden.title)
     }
 
@@ -112,6 +115,32 @@ class RemindersTest {
         // The week of 12-18 December: Saturday the 19th to Monday the 21st share one key.
         val keys = (19..22).map { d -> reminders.compute(LocalDate.of(2026, 12, d)).firstOrNull { it.key.startsWith("week:") }?.key }
         assertEquals(listOf("week:2026-12-12", "week:2026-12-12", "week:2026-12-12", null), keys)
+    }
+
+    @Test fun planningFeaturesRemind() = runTest {
+        val h = household()
+        val bank = repo.observeSnapshot().first()!!.accounts.single().id
+        val today = LocalDate.of(2026, 12, 10)
+        repo.saveGoal(h, null, null, "School fees", 5_000_00, null, today.plusDays(20), icon = YearlyCostKind.SCHOOL.key)
+        repo.saveGoal(h, null, null, "Car", 5_000_00, null, today.plusDays(90), icon = YearlyCostKind.CAR_INSURANCE.key)
+        spend(bank, today, 100_00)
+        val s = repo.observeSnapshot().first()!!
+        repo.saveTransaction(
+            TransactionInput(type = TransactionType.INCOME, amount = Money(50_00), accountId = bank, destinationAccountId = null,
+                categoryId = s.categories.first { it.systemKey == "salary" }.id, paidByUserId = s.members.first().id, ownership = Ownership.SHARED,
+                personalOwnerUserId = null, occurredAt = today.atTime(9, 0).atZone(CAIRO).toInstant().toEpochMilli(), note = "",
+                originalTransactionId = null, actorUserId = s.members.first().id),
+        )
+        val prefs = Settings(zakatDay = ZakatDay.of(today.plusDays(7)))
+        val planning = reminders.compute(today, prefs).filter { it.topic == ReminderTopic.PLANNING }
+        assertEquals(1, planning.count { it.key.startsWith("yearly:") })
+        assertTrue(planning.single { it.key.startsWith("yearly:") }.title.contains("School fees"))
+        assertEquals("salary-day", planning.single { it.key.startsWith("salary:") }.route)
+        assertEquals("forecast", planning.single { it.key.startsWith("short:") }.route)
+        assertTrue(planning.single { it.key.startsWith("zakat:") }.key.endsWith(":7"))
+        // The account stays short, but that is said once per salary.
+        val short = planning.single { it.key.startsWith("short:") }.key
+        assertEquals(short, reminders.compute(today.plusDays(1), prefs).single { it.key.startsWith("short:") }.key)
     }
 
     @Test fun budgetAlertsIgnoreSpendingFromSavings() = runTest {

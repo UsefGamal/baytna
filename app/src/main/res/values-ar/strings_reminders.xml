@@ -21,4 +21,19 @@
     <string name="reminder_certificate_now">استحقت %1$s</string>
     <string name="reminder_certificate_text">قرر أين يذهب مبلغ %1$s: تجديد أو نقل أو صرف.</string>
     <string name="week_spent_last">صرفت %1$s الأسبوع الماضي.</string>
+    <string name="reminder_yearly_due">حان موعد %1$s</string>
+    <string name="reminder_yearly_soon">يقترب موعد %1$s في %2$s</string>
+    <string name="reminder_yearly_left">بقي تجنيب %1$s من أصل %2$s.</string>
+    <string name="reminder_yearly_ready">تم تجنيب %1$s والمبلغ جاهز.</string>
+    <string name="reminder_short_title">قد لا يكفي رصيد %1$s حتى الراتب</string>
+    <string name="reminder_zakat_today">موعد زكاتك اليوم</string>
+    <string name="reminder_zakat_soon">موعد زكاتك في %1$s</string>
+    <string name="reminder_zakat_text">افتح الحاسبة لترى تقدير هذا العام.</string>
+    <string name="reminders_blocked">هاتفك يمنع إشعارات بيتنا، فلن يظهر أي تذكير.</string>
+    <string name="reminders_allow">السماح بالإشعارات</string>
+    <string name="reminders_topics">اختيار الأنواع</string>
+    <string name="reminder_offer_title">هل تريد تذكيراً قبل موعد الفواتير؟</string>
+    <string name="reminder_offer_text">مراجعة واحدة يومياً الساعة 9 صباحاً، ولا يصلك شيء إن لم يكن هناك ما يحتاجك.</string>
+    <string name="reminder_offer_on">تشغيل التذكيرات</string>
+    <string name="reminder_offer_later">ليس الآن</string>
 </resources>

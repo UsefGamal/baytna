@@ -147,9 +147,9 @@ class ScreensTemp {
             "6all" to { s, n -> RecurringScreen(vm, s, n) },
             "7rule" to { s, n -> RecurringScreen(vm, s, n) },
             "8card" to { s, n -> AccountDetailScreen(vm, s, s.snapshot.accounts.first { it.name == "Visa" }.id, n) },
-            "9filter" to { s, n -> TransactionsScreen(vm, s, n) },
+            "9filter" to { s, _ -> androidx.compose.foundation.layout.Column { com.baytna.app.ui.DetailsSheetBody("Filters", {}) { FilterLines(com.baytna.domain.finance.HistoryFilter(accountId = s.snapshot.accounts.first().id), s.snapshot) {} } } },
         )
-        val tabs = mapOf("3edit" to R.string.more_details, "6all" to R.string.filter_all, "9filter" to R.string.filters)
+        val tabs = mapOf("3edit" to R.string.more_details, "6all" to R.string.filter_all)
         var index by mutableStateOf(0)
         val ready = vm.state.value as AppState.Ready
         rule.setContent {

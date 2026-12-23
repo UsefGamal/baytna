@@ -450,9 +450,9 @@ fun RecurringScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController
     var confirming by remember { mutableStateOf<RecurringRuleEntity?>(null) }
     val today = today()
     val due = planning.dueBy(today.plusDays(3))
-    val startDay = state.settings.monthStartDay
-    val bills = remember(planning, state.snapshot, today, startDay) {
-        planning.bills(state.snapshot, Period.month(budgetMonthOf(today, startDay), startDay), today)
+    val starts = state.monthStarts
+    val bills = remember(planning, state.snapshot, today, starts) {
+        planning.bills(state.snapshot, Period.month(budgetMonthOf(today, starts), starts), today)
     }
     val finance = LocalFinanceColors.current
     SubScreen(stringResource(R.string.recurring), nav, actions = {
@@ -854,16 +854,16 @@ fun ActivityScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
 @Composable
 fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val planning by vm.planning.collectAsStateWithLifecycle()
-    var year by remember { mutableStateOf(budgetMonthOf(today(), state.settings.monthStartDay).year) }
+    var year by remember { mutableStateOf(budgetMonthOf(today(), state.monthStarts).year) }
     val snapshot = state.snapshot
     val locale = currentLocale()
     val finance = LocalFinanceColors.current
-    val startDay = state.settings.monthStartDay
-    val period = remember(year, startDay) { Period.year(year, startDay) }
+    val starts = state.monthStarts
+    val period = remember(year, starts) { Period.year(year, starts) }
     val ledger = remember(snapshot, period) { snapshot.spendableLedgerIn(period) }
     val total = remember(ledger) { CashFlowCalculator.summarize(ledger) }
-    val months = remember(snapshot, year, startDay) {
-        (1..12).map { m -> YearMonth.of(year, m) }.map { ym -> ym to CashFlowCalculator.summarize(snapshot.spendableLedgerIn(Period.month(ym, startDay))) }
+    val months = remember(snapshot, year, starts) {
+        (1..12).map { m -> YearMonth.of(year, m) }.map { ym -> ym to CashFlowCalculator.summarize(snapshot.spendableLedgerIn(Period.month(ym, starts))) }
     }
     val byCategory = remember(ledger) { CashFlowCalculator.spendingByCategory(ledger) }
     val byPayer = remember(ledger) { CashFlowCalculator.spendingByPayer(ledger) }

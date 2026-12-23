@@ -91,12 +91,12 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
     var editAllocation by remember { mutableStateOf<AllocationEdit?>(null) }
     val locale = currentLocale()
 
-    val spending = remember(snapshot, month, state.settings.monthStartDay) {
-        CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(Period.month(month, state.settings.monthStartDay)))
+    val spending = remember(snapshot, month, state.monthStarts) {
+        CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(Period.month(month, state.monthStarts)))
     }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { MonthSelector(month, vm::setMonth, startDay = state.settings.monthStartDay) }
+        item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
         val bs = budgetState
         if (bs == null) {
             item {
@@ -113,10 +113,10 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                         }
                     }
                     Spacer(Modifier.height(16.dp))
-                    Button(onClick = { vm.launch { createMonthlyBudget(snapshot.household.id, month, copyPrevious = true, startDay = state.settings.monthStartDay) } },
+                    Button(onClick = { vm.launch { createMonthlyBudget(snapshot.household.id, month, copyPrevious = true, starts = state.monthStarts) } },
                         modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_from_last_month)) }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { vm.launch { createMonthlyBudget(snapshot.household.id, month, copyPrevious = false, startDay = state.settings.monthStartDay) } },
+                    OutlinedButton(onClick = { vm.launch { createMonthlyBudget(snapshot.household.id, month, copyPrevious = false, starts = state.monthStarts) } },
                         modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_empty_budget)) }
                 }
             }

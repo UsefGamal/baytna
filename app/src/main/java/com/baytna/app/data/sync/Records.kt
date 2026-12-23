@@ -66,6 +66,7 @@ internal object Records {
         updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),
         // Older payloads have no start day: they keep calendar months.
         monthStartDay = com.baytna.domain.time.clampStartDay(j.optInt("monthStartDay", 1)),
+        monthStartDates = j.str("monthStartDates"),
     )
 
     fun member(j: JSONObject) = MemberEntity(

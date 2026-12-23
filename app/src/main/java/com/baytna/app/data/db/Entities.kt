@@ -1,5 +1,6 @@
 package com.baytna.app.data.db
 
+import com.baytna.domain.time.MonthStarts
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -33,7 +34,11 @@ data class HouseholdEntity(
     val version: Int = 1,
     /** Day a budget month starts (1 = calendar months). Shared by the household so both phones split months alike. */
     @ColumnInfo(defaultValue = "1") val monthStartDay: Int = 1,
+    /** Months with a start date of their own, as [MonthStarts.encodeDates]. Read it through [monthStarts]. */
+    val monthStartDates: String? = null,
 )
+
+fun HouseholdEntity.monthStarts() = MonthStarts.of(monthStartDay, monthStartDates)
 
 /** Users and household membership, merged locally (auth credentials stay with the provider). */
 @Entity(

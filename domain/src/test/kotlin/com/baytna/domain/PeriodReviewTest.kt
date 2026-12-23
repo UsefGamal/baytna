@@ -1,5 +1,6 @@
 package com.baytna.domain
 
+import com.baytna.domain.time.MonthStarts
 import com.baytna.domain.finance.PeriodReviewCalculator
 import com.baytna.domain.finance.ReviewSpan
 import com.baytna.domain.model.LedgerEntry
@@ -25,7 +26,7 @@ class PeriodReviewTest {
     @Test fun quartersFollowBudgetMonths() {
         val q4 = ReviewSpan.quarter(2026, 4)
         assertEquals(listOf(YearMonth.of(2026, 10), YearMonth.of(2026, 11), YearMonth.of(2026, 12)), q4.months)
-        val p = q4.period(25)
+        val p = q4.period(MonthStarts(25))
         assertEquals(LocalDate.of(2026, 9, 25), p.startDate)
         assertEquals(LocalDate.of(2026, 12, 24), p.endDateInclusive)
         assertEquals(ReviewSpan.quarter(2026, 3), q4.previous())
@@ -33,8 +34,8 @@ class PeriodReviewTest {
     }
 
     @Test fun lastCompleteQuarterUsesStartDay() {
-        assertEquals(ReviewSpan.quarter(2026, 3), ReviewSpan.lastCompleteQuarter(LocalDate.of(2026, 12, 20), 25))
-        assertEquals(ReviewSpan.quarter(2026, 4), ReviewSpan.lastCompleteQuarter(LocalDate.of(2026, 12, 26), 25))
+        assertEquals(ReviewSpan.quarter(2026, 3), ReviewSpan.lastCompleteQuarter(LocalDate.of(2026, 12, 20), MonthStarts(25)))
+        assertEquals(ReviewSpan.quarter(2026, 4), ReviewSpan.lastCompleteQuarter(LocalDate.of(2026, 12, 26), MonthStarts(25)))
     }
 
     @Test fun parseIds() {
@@ -55,7 +56,7 @@ class PeriodReviewTest {
             e(LocalDate.of(2026, 11, 5), 400_00),
             e(LocalDate.of(2026, 10, 6), 2_000_00, TransactionType.TRANSFER, to = "save"),
         )
-        val r = PeriodReviewCalculator.build(entries, ReviewSpan.quarter(2026, 4), 1, setOf("save"))
+        val r = PeriodReviewCalculator.build(entries, ReviewSpan.quarter(2026, 4), MonthStarts.CALENDAR, setOf("save"))
         assertEquals(Money(20_000_00), r.income)
         assertEquals(Money(600_00), r.expenses)
         assertEquals(Money(2_000_00), r.savedNet)

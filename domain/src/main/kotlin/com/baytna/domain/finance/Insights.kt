@@ -1,5 +1,6 @@
 package com.baytna.domain.finance
 
+import com.baytna.domain.time.MonthStarts
 import com.baytna.domain.model.LedgerEntry
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType
@@ -259,7 +260,7 @@ object InsightsCalculator {
     fun trend(
         ledger: List<LedgerEntry>,
         endMonth: YearMonth,
-        startDay: Int,
+        starts: MonthStarts,
         nowEpochMs: Long,
         count: Int = 6,
         zone: ZoneId = CAIRO,
@@ -269,7 +270,7 @@ object InsightsCalculator {
         val first = live.minOfOrNull { it.occurredAtEpochMs }
         val months = (count - 1 downTo 0).map { back ->
             val m = endMonth.minusMonths(back.toLong())
-            val p = Period.month(m, startDay, zone)
+            val p = Period.month(m, starts, zone)
             val hasData = first != null && p.endEpochMsExclusive > first && p.startEpochMs <= nowEpochMs
             val inMonth = live.filter { p.contains(it.occurredAtEpochMs) }
             TrendMonth(

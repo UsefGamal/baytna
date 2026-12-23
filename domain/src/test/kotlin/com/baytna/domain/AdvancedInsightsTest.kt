@@ -1,5 +1,6 @@
 package com.baytna.domain
 
+import com.baytna.domain.time.MonthStarts
 import com.baytna.domain.finance.AdvancedInsightsCalculator
 import com.baytna.domain.finance.Allocation
 import com.baytna.domain.finance.BudgetInsights
@@ -128,13 +129,13 @@ class AdvancedInsightsTest {
     }
 
     @Test fun historyAveragesUseCompleteMonthsOnly() {
-        val t = InsightsCalculator.trend(november + december, dec, 1, nowEpochMs = midDec)
+        val t = InsightsCalculator.trend(november + december, dec, MonthStarts.CALENDAR, nowEpochMs = midDec)
         assertEquals(1, t.completeMonths)
         assertEquals(Money(40_000_00), t.averageIncome)
         assertEquals(Money(3_000_00), t.averageExpenses)
         assertNull("one complete month cannot be ranked", t.bestNetMonth)
 
-        val later = InsightsCalculator.trend(november + december, dec, 1, nowEpochMs = jan)
+        val later = InsightsCalculator.trend(november + december, dec, MonthStarts.CALENDAR, nowEpochMs = jan)
         assertEquals(2, later.completeMonths)
         assertEquals(dec, later.highestExpenseMonth?.month)
         assertEquals(nov, later.bestNetMonth?.month)
@@ -142,13 +143,13 @@ class AdvancedInsightsTest {
     }
 
     @Test fun comparisonCarriesAbsoluteDifferences() {
-        val a = AdvancedInsightsCalculator.build(november + december, dec, 1, midDec, members)
+        val a = AdvancedInsightsCalculator.build(november + december, dec, MonthStarts.CALENDAR, midDec, members)
         assertEquals(Money(300_00), a.comparison!!.expensesDifference)
         assertEquals(10, a.comparison!!.expensesChangePercent)
     }
 
     @Test fun observationsAreGroundedAndSkipDecreasesWhileMonthIsInProgress() {
-        val a = AdvancedInsightsCalculator.build(november + december, dec, 1, midDec, members)
+        val a = AdvancedInsightsCalculator.build(november + december, dec, MonthStarts.CALENDAR, midDec, members)
         val inc = a.observations.filterIsInstance<Observation.CategoryIncrease>().single()
         assertEquals("transport", inc.categoryId)
         assertEquals(50, inc.percent)
@@ -156,14 +157,14 @@ class AdvancedInsightsTest {
         assertTrue(a.observations.filterIsInstance<Observation.ExpensesChanged>().all { it.percent > 0 })
         assertNotNull(a.observations.filterIsInstance<Observation.TopCategory>().singleOrNull())
 
-        val ended = AdvancedInsightsCalculator.build(november + december, dec, 1, jan, members)
+        val ended = AdvancedInsightsCalculator.build(november + december, dec, MonthStarts.CALENDAR, jan, members)
         val dropped = ended.observations.filterIsInstance<Observation.CategoryDecrease>().single()
         assertEquals("fun", dropped.categoryId)
         assertEquals(ended.observations, ended.observations.distinct())
     }
 
     @Test fun noObservationsWithTooLittleData() {
-        val a = AdvancedInsightsCalculator.build(november.take(2), nov, 1, day(nov, 20), members)
+        val a = AdvancedInsightsCalculator.build(november.take(2), nov, MonthStarts.CALENDAR, day(nov, 20), members)
         assertTrue(a.observations.isEmpty())
         assertNull(a.previous)
         assertNull(a.comparison)

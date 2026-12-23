@@ -48,7 +48,7 @@
     <string name="set_up_budget">Set up budget</string>
     <string name="spent_of_limit">%1$s of %2$s</string>
     <string name="remaining_amount">%1$s left</string>
-    <string name="categories_over_limit">%1$d categories over their limit</string>
+    <string name="categories_over_limit">Categories over limit: %1$d</string>
     <string name="spending_by_category">Spending by category</string>
     <string name="no_spending_yet">No spending yet.</string>
     <string name="uncategorized">Uncategorized</string>

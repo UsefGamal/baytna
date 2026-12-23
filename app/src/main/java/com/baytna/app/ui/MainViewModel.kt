@@ -278,6 +278,8 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
 
     fun setAppLock(on: Boolean) = viewModelScope.launch { container.settings.setAppLock(on) }
 
+    fun setForecastAccount(id: String) = viewModelScope.launch { container.settings.setForecastAccount(id) }
+
     fun setTourSeen() = viewModelScope.launch { container.settings.setTourSeen() }
 
     fun setMonthStartDay(day: Int) = launch { this.setMonthStartDay(day) }

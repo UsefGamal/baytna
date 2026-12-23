@@ -50,6 +50,8 @@ data class Settings(
     val fiRealReturnBps: Int = com.baytna.domain.invest.FiSettings.DEFAULT_REAL_RETURN_BPS,
     /** Financial freedom: savings-rate target in whole percent; 0 = none. */
     val savingsRateTarget: Int = 0,
+    /** Balance forecast: the account that pays gam'eyas, debts and savings; null = the one the salary goes into. */
+    val forecastAccountId: String? = null,
 ) {
     val fiSettings: com.baytna.domain.invest.FiSettings get() = com.baytna.domain.invest.FiSettings(
         fiMultiplier, fiRealReturnBps, savingsRateTarget.takeIf { it > 0 },
@@ -74,6 +76,7 @@ class SettingsStore(private val context: Context) {
     private val fiMultiplierKey = intPreferencesKey("fi_multiplier")
     private val fiReturnKey = intPreferencesKey("fi_real_return_bps")
     private val savingsTargetKey = intPreferencesKey("savings_rate_target")
+    private val forecastAccountKey = stringPreferencesKey("forecast_account_id")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
     private val doneStepsKey = stringSetPreferencesKey("done_one_time_steps")
 
@@ -96,6 +99,7 @@ class SettingsStore(private val context: Context) {
             fiRealReturnBps = (p[fiReturnKey] ?: com.baytna.domain.invest.FiSettings.DEFAULT_REAL_RETURN_BPS)
                 .coerceIn(com.baytna.domain.invest.FiSettings.REAL_RETURNS_BPS),
             savingsRateTarget = (p[savingsTargetKey] ?: 0).coerceIn(0, 90),
+            forecastAccountId = p[forecastAccountKey],
         )
     }
 
@@ -162,6 +166,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setAppLock(on: Boolean) {
         context.dataStore.edit { it[appLockKey] = on }
+    }
+
+    suspend fun setForecastAccount(id: String) {
+        context.dataStore.edit { it[forecastAccountKey] = id }
     }
 
     suspend fun setTourSeen() {

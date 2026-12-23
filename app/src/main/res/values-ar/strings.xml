@@ -1388,6 +1388,7 @@
 
     <!-- Home at a glance -->
     <string name="home_get_ready">جهّز %1$s</string>
+    <string name="count_of_total">%1$d من %2$d</string>
     <string name="how_worked_out">كيف حُسب المبلغ</string>
     <string name="see_transactions">عرض المعاملات</string>
     <string name="about_title">عن: %1$s</string>

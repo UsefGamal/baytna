@@ -242,7 +242,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                             name = cat?.displayName() ?: stringResource(R.string.uncategorized),
                             icon = com.baytna.app.ui.CategoryIcons.of(cat?.icon ?: "other"),
                             color = cat?.colorValue() ?: MaterialTheme.colorScheme.primary,
-                            amount = money(row.amount, whole = true),
+                            amount = shortAmount(row.amount),
                             fraction = row.amount.minor.toFloat() / max,
                             modifier = Modifier.weight(1f),
                         ) { nav.navigate(Routes.history(com.baytna.domain.finance.HistoryFilter.spendingIn(row.categoryId))) }

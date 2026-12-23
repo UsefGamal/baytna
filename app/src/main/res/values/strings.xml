@@ -1388,6 +1388,7 @@
 
     <!-- Home at a glance -->
     <string name="home_get_ready">Get %1$s ready</string>
+    <string name="count_of_total">%1$d of %2$d</string>
     <string name="how_worked_out">How it is worked out</string>
     <string name="see_transactions">See transactions</string>
     <string name="about_title">About: %1$s</string>

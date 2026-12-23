@@ -59,7 +59,7 @@ internal fun TodoCard(
             TodoRow(
                 Icons.Filled.Payments, stringResource(R.string.home_get_ready, Fmt.monthTitle(salary.arrival.month, currentLocale())),
                 nextStepText(salary)?.let { stringResource(it) } ?: steps, onClick = { nav.navigate("salary-day") },
-            ) { StatusTag(steps, Tone.NEUTRAL) }
+            ) { StatusTag(stringResource(R.string.count_of_total, salary.doneCount, salary.steps.size), Tone.NEUTRAL) }
         }
         if (drafts > 0) add {
             TodoRow(Icons.Filled.NotificationsActive, stringResource(R.string.capture_home_banner, drafts), stringResource(R.string.capture_home_hint),

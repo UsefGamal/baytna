@@ -110,7 +110,7 @@ fun MiniFigure(icon: ImageVector, label: String, value: String, color: Color, mo
             Icon(icon, null, Modifier.size(14.dp), tint = color)
             Spacer(Modifier.width(4.dp))
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp))
         }
         Text(value, color = color, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
             maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 16.sp))

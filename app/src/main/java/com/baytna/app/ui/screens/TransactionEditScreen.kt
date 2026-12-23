@@ -1,5 +1,6 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.filled.MoreHoriz
 import com.baytna.app.ui.InfoButton
 import androidx.compose.foundation.horizontalScroll
@@ -328,7 +329,12 @@ fun TransactionEditScreen(
                             if (switchesCategoryType) categoryId = null
                         },
                         shape = SegmentedButtonDefaults.itemShape(i, TransactionType.entries.size),
-                        label = { Text(typeLabel(t), maxLines = 1) },
+                        // Fill and weight mark the choice; a tick would leave no room for the word.
+                        icon = {},
+                        label = {
+                            Text(typeLabel(t), maxLines = 1, fontWeight = if (type == t) FontWeight.Bold else null,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp))
+                        },
                     )
                 }
             }

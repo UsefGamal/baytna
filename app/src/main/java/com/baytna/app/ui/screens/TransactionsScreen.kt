@@ -291,7 +291,7 @@ private fun ownershipText(o: Ownership) = stringResource(if (o == Ownership.SHAR
 
 /** Category, payer, classification and account, one line each. */
 @Composable
-private fun FilterLines(filter: HistoryFilter, snapshot: HouseholdSnapshot, onChange: (HistoryFilter) -> Unit) {
+internal fun FilterLines(filter: HistoryFilter, snapshot: HouseholdSnapshot, onChange: (HistoryFilter) -> Unit) {
     FilterLine(
         stringResource(R.string.category), categoryFilterText(filter, snapshot),
         { onChange(filter.copy(categoryId = null, uncategorized = false)) },

@@ -1,5 +1,7 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Autorenew
@@ -229,6 +231,7 @@ private fun SubscriptionRow(r: RecurringRuleEntity, today: LocalDate, currency: 
             Text(whenText, color = if (days <= 3) LocalFinanceColors.current.warning else MaterialTheme.colorScheme.onSurfaceVariant)
         },
         trailingContent = { Text(money(Money(r.amountMinor), currency = currency)) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
     )
 }

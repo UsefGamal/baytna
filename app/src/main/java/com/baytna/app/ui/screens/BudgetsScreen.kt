@@ -1,5 +1,6 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
@@ -246,10 +247,10 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                             Spacer(Modifier.height(6.dp))
                             BudgetProgress(line.percentUsed, line.warning)
                             Spacer(Modifier.height(4.dp))
-                            Row {
-                                Text(stringResource(R.string.spent_of_limit, money(line.actual), money(line.available)), Modifier.weight(1f),
+                            // Two lines when they do not fit side by side, never a narrow column of broken amounts.
+                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(stringResource(R.string.spent_of_limit, money(line.actual), money(line.available)), Modifier.padding(end = 8.dp),
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(Modifier.width(8.dp))
                                 Text(
                                     if (line.remaining.isNegative) stringResource(R.string.review_budget_over, money(-line.remaining))
                                     else stringResource(R.string.remaining_amount, money(line.remaining)),

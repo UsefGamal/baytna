@@ -103,7 +103,7 @@ class ScreensTemp {
         if (budget) runBlocking {
             val s = c.repository.observeSnapshot().first()!!
             val b = c.repository.createMonthlyBudget(s.household.id, vm.month.value, false)
-            c.repository.saveAllocation(b, null, null, com.baytna.domain.model.AllocationType.CATEGORY_LIMIT, s.categories.first { it.systemKey == "groceries" }.id, 5_000_00, null)
+            c.repository.saveAllocation(b, null, null, com.baytna.domain.model.AllocationType.CATEGORY_LIMIT, s.categories.first { it.systemKey == "groceries" }.id, if (tag == "big") 2_000_00 else 5_000_00, null)
         }
         pump { vm.state.value is AppState.Ready && vm.planning.value.yearlyCosts.size == 2 && vm.holdings.value.size == 2 }
         pump { (vm.state.value as AppState.Ready).snapshot.accounts.size == 3 }

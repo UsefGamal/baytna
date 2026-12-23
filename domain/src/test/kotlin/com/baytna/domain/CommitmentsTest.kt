@@ -1,5 +1,6 @@
 package com.baytna.domain
 
+import com.baytna.domain.time.MonthStarts
 import com.baytna.domain.planning.CommitmentRule
 import com.baytna.domain.planning.CommitmentStatus.DUE_TODAY
 import com.baytna.domain.planning.CommitmentStatus.OVERDUE
@@ -21,7 +22,7 @@ class CommitmentsTest {
         CommitmentRule(id, amount, freq, 1, d(start), d(next), active)
 
     // Budget month "December" with start day 25 runs 25 Nov to 24 Dec.
-    private val december = Period.month(YearMonth.of(2026, 12), 25)
+    private val december = Period.month(YearMonth.of(2026, 12), MonthStarts(25))
 
     @Test fun statusesFollowPostingsAndNextDue() {
         val rules = listOf(
@@ -44,7 +45,7 @@ class CommitmentsTest {
         assertEquals(listOf(d("2026-11-05") to OVERDUE, d("2026-12-05") to UPCOMING), s.occurrences.map { it.date to it.status })
         assertEquals(1, s.overdueCount)
         // A past month does not carry anything in.
-        val past = Commitments.forPeriod(rules, Period.month(YearMonth.of(2027, 2), 25), d("2026-12-02")) { _, _ -> null }
+        val past = Commitments.forPeriod(rules, Period.month(YearMonth.of(2027, 2), MonthStarts(25)), d("2026-12-02")) { _, _ -> null }
         assertEquals(1, past.occurrences.size)
     }
 

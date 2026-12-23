@@ -1,5 +1,7 @@
 package com.baytna.app.data.repo
 
+import com.baytna.app.data.db.monthStarts
+import com.baytna.domain.time.MonthStarts
 import androidx.room.withTransaction
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.ActivityEntity
@@ -536,6 +538,18 @@ class BaytnaRepository(
         enqueue(h.id, "household", h.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), h.version)
     }
 
+    /** Gives one budget [month] its own start [date], or returns it to the usual day when null. Syncs like the usual day. */
+    suspend fun setMonthStart(month: YearMonth, date: LocalDate?) = db.withTransaction {
+        val h = households.getHousehold() ?: return@withTransaction
+        val starts = h.monthStarts()
+        require(date == null || date in starts.allowedStarts(month))
+        val dates = starts.with(month, date).encodeDates()
+        if (h.monthStartDates == dates) return@withTransaction
+        val u = h.copy(monthStartDates = dates, updatedAt = now(), version = h.version + 1)
+        households.update(u)
+        enqueue(h.id, "household", h.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), h.version)
+    }
+
     /** Archives a seeded category if it is still active. Its past transactions keep it; it can be restored in Categories. */
     suspend fun archiveSystemCategory(key: String) = db.withTransaction {
         val h = households.getHousehold() ?: return@withTransaction
@@ -739,9 +753,9 @@ class BaytnaRepository(
     /**
      * Creates the monthly hybrid budget. When [copyPrevious] and last month has a budget, copies its
      * planning income and allocations; if rollover is enabled, each category limit carries last
-     * month's remaining (or overspend) as rollover, measured over last month as set by [startDay].
+     * month's remaining (or overspend) as rollover, measured over last month as set by [starts].
      */
-    suspend fun createMonthlyBudget(householdId: String, month: YearMonth, copyPrevious: Boolean, startDay: Int = 1): String = db.withTransaction {
+    suspend fun createMonthlyBudget(householdId: String, month: YearMonth, copyPrevious: Boolean, starts: MonthStarts = MonthStarts.CALENDAR): String = db.withTransaction {
         budgets.getMonthly(householdId, month.atDay(1).toString())?.let { return@withTransaction it.id }
         val t = now()
         val previous = if (copyPrevious) budgets.getMonthly(householdId, month.minusMonths(1).atDay(1).toString()) else null
@@ -765,7 +779,7 @@ class BaytnaRepository(
         if (previous != null) {
             val prevAllocations = budgets.getAllocations(previous.id)
             val rollovers: Map<String, Money> = if (previous.rolloverEnabled) {
-                val prevPeriod = Period.month(month.minusMonths(1), startDay)
+                val prevPeriod = Period.month(month.minusMonths(1), starts)
                 // Same figures as the Budgets screen: EGP values, with Savings accounts left out.
                 val savingsIds = accounts.getAll(householdId).filter { it.type == AccountType.SAVINGS }.map { it.id }.toSet()
                 val spending = CashFlowCalculator.spendingByCategory(

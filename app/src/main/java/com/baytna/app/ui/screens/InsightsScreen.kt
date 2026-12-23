@@ -1,5 +1,6 @@
 package com.baytna.app.ui.screens
 
+import com.baytna.domain.time.MonthStarts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.Icons
@@ -124,7 +125,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     val month by vm.month.collectAsStateWithLifecycle()
     val budgetState by vm.budget.collectAsStateWithLifecycle()
     val snapshot = state.snapshot
-    val startDay = state.settings.monthStartDay
+    val starts = state.monthStarts
     // Week, Month, Quarter, Year: the month view is the full Insights page; the others are shorter summaries.
     var mode by rememberSaveable { mutableStateOf(InsightsMode.MONTH) }
     if (mode != InsightsMode.MONTH) {
@@ -132,16 +133,16 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         return
     }
     val memberIds = remember(snapshot) { snapshot.members.map { it.id } }
-    val all = remember(snapshot, month, startDay, memberIds) {
+    val all = remember(snapshot, month, starts, memberIds) {
         AdvancedInsightsCalculator.build(
-            snapshot.spendableLedger, month, startDay, System.currentTimeMillis(), memberIds,
+            snapshot.spendableLedger, month, starts, System.currentTimeMillis(), memberIds,
             savingsAccountIds = snapshot.savingsAccountIds,
         )
     }
     // One selected month shared by the income-vs-expenses chart, the net cash-flow bars and the savings chart.
     var trendSelected by rememberSaveable(month.toString()) { mutableStateOf(all.trend.months.lastIndex) }
     // Budget insights only exist once the month has a budget with limits; until then they stay hidden.
-    val period = remember(month, startDay) { Period.month(month, startDay) }
+    val period = remember(month, starts) { Period.month(month, starts) }
     val report = remember(budgetState, snapshot, period) {
         budgetState?.let { b ->
             BudgetMath.report(
@@ -201,7 +202,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         section {
             PeriodSwitcher(mode) { mode = it }
             Spacer(Modifier.height(8.dp))
-            InsightsHeader(month, vm::setMonth, startDay, all.previous != null, jumps, currentJump,
+            InsightsHeader(month, vm::setMonth, starts, all.previous != null, jumps, currentJump,
                 onReview = if (all.summary.expenses.isPositive || all.summary.income.isPositive) {
                     { nav.navigate(Routes.review(month)) }
                 } else null,
@@ -273,7 +274,7 @@ private fun OtherPeriodInsights(vm: MainViewModel, state: AppState.Ready, nav: N
                 PeriodSwitcher(mode, onMode)
                 if (span != null) {
                     Spacer(Modifier.height(8.dp))
-                    MonthSelector(month, vm::setMonth, startDay = state.settings.monthStartDay)
+                    MonthSelector(month, vm::setMonth, starts = state.monthStarts)
                     Text(spanTitle(span), Modifier.fillMaxWidth().padding(top = 4.dp), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 }
@@ -292,7 +293,7 @@ private fun OtherPeriodInsights(vm: MainViewModel, state: AppState.Ready, nav: N
 private fun InsightsHeader(
     month: YearMonth,
     onMonth: (YearMonth) -> Unit,
-    startDay: Int,
+    starts: MonthStarts,
     hasPrevious: Boolean,
     jumps: List<JumpTarget>,
     current: JumpTarget,
@@ -304,7 +305,7 @@ private fun InsightsHeader(
         Text(stringResource(R.string.tab_insights), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
             modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(8.dp))
-        MonthSelector(month, onMonth, startDay = startDay)
+        MonthSelector(month, onMonth, starts = starts)
         if (onReview != null) {
             androidx.compose.material3.FilledTonalButton(onClick = onReview, Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 Text(stringResource(R.string.review_open))

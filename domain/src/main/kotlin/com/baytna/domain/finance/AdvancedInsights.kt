@@ -1,5 +1,6 @@
 package com.baytna.domain.finance
 
+import com.baytna.domain.time.MonthStarts
 import com.baytna.domain.model.LedgerEntry
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType
@@ -250,7 +251,7 @@ object AdvancedInsightsCalculator {
     fun build(
         spendableLedger: List<LedgerEntry>,
         month: YearMonth,
-        startDay: Int,
+        starts: MonthStarts,
         nowEpochMs: Long,
         memberIds: List<String>,
         largestLimit: Int = 10,
@@ -258,13 +259,13 @@ object AdvancedInsightsCalculator {
         savingsAccountIds: Set<String> = emptySet(),
     ): AdvancedInsights {
         val live = spendableLedger.filter { !it.deleted }
-        val period = Period.month(month, startDay, zone)
+        val period = Period.month(month, starts, zone)
         val current = live.filter { period.contains(it.occurredAtEpochMs) }
-        val previousPeriod = Period.month(month.minusMonths(1), startDay, zone)
+        val previousPeriod = Period.month(month.minusMonths(1), starts, zone)
         val previousEntries = live.filter { previousPeriod.contains(it.occurredAtEpochMs) }
 
         val insights = InsightsCalculator.forPeriod(current, memberIds)
-        val trend = InsightsCalculator.trend(live, month, startDay, nowEpochMs, zone = zone, savingsAccountIds = savingsAccountIds)
+        val trend = InsightsCalculator.trend(live, month, starts, nowEpochMs, zone = zone, savingsAccountIds = savingsAccountIds)
         val previous = trend.months.getOrNull(trend.months.size - 2)?.takeIf { it.hasData }
         val comparison = previous?.let { InsightsCalculator.compare(insights.flow, it.flow) }
         val categoryTrends = categoryTrends(current, previousEntries, hasPreviousData = previous != null)

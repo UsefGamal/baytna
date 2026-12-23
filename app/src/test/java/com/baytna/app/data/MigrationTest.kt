@@ -35,7 +35,7 @@ class MigrationTest {
         v2.openHelper.writableDatabase.apply {
             execSQL("DELETE FROM sync_outbox WHERE entityType = 'activity'")
             listOf("portfolio_history", "price_history", "asset_prices", "holdings", "receipts", "exchange_rates", "capture_drafts", "gameyas", "debt_payments", "debts", "activity_logs", "recurring_rules", "goal_contributions", "savings_goals").forEach { execSQL("DROP TABLE `$it`") }
-            // Schema 5 added households.monthStartDay: rebuild the table without it.
+            // Schemas 5 and 14 added households.monthStartDay and monthStartDates: rebuild the table without them.
             execSQL("PRAGMA foreign_keys=OFF")
             execSQL("CREATE TABLE `households_old` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `currency` TEXT NOT NULL, " +
                 "`locale` TEXT NOT NULL, `timezone` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
@@ -53,10 +53,11 @@ class MigrationTest {
         val snapshot = repo.observeSnapshot().first()!!
         assertEquals("Home", snapshot.household.name)
         assertEquals(1, snapshot.household.monthStartDay)
+        assertEquals(null, snapshot.household.monthStartDates)
         assertEquals(2, snapshot.members.size)
         repo.saveGoal(snapshot.household.id, null, null, "Trip", 1_000_00, null, null)
         assertEquals(1, repo.observeGoals(snapshot.household.id).first().size)
-        assertEquals(13, upgraded.openHelper.readableDatabase.version)
+        assertEquals(14, upgraded.openHelper.readableDatabase.version)
         upgraded.close()
         context.deleteDatabase(name)
     }

@@ -20,7 +20,7 @@ import com.baytna.domain.money.Money
 import com.baytna.domain.time.CAIRO
 import com.baytna.domain.time.Period
 import com.baytna.domain.time.budgetMonthOf
-import com.baytna.domain.time.clampStartDay
+import com.baytna.app.data.db.monthStarts
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -57,9 +57,9 @@ class SafeToSpendWidget : AppWidgetProvider() {
             val safe = runCatching {
                 val repo = container.repository
                 val h = repo.currentHousehold() ?: return@runCatching null
-                val startDay = clampStartDay(h.monthStartDay)
-                val month = budgetMonthOf(today, startDay)
-                val period = Period.month(month, startDay)
+                val starts = h.monthStarts()
+                val month = budgetMonthOf(today, starts)
+                val period = Period.month(month, starts)
                 val (budget, allocations) = repo.budgetWithAllocations(h.id, month) ?: return@runCatching null
                 val snapshot = repo.observeSnapshot().first() ?: return@runCatching null
                 val spending = CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(period))

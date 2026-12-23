@@ -1,5 +1,6 @@
 package com.baytna.app.ui
 
+import com.baytna.domain.time.MonthStarts
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -65,7 +66,7 @@ import java.time.YearMonth
  * reporting period (month start day), never a calendar month, and changing it on one page changes all four.
  */
 @Composable
-fun MonthSelector(month: YearMonth, onChange: (YearMonth) -> Unit, modifier: Modifier = Modifier, startDay: Int = 1) {
+fun MonthSelector(month: YearMonth, onChange: (YearMonth) -> Unit, modifier: Modifier = Modifier, starts: MonthStarts = MonthStarts.CALENDAR) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -78,9 +79,10 @@ fun MonthSelector(month: YearMonth, onChange: (YearMonth) -> Unit, modifier: Mod
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(Fmt.monthTitle(month, currentLocale()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                if (startDay > 1) {
-                    // Named the same way as the More > Budget month start day setting, so the odd range explains itself.
-                    Text(stringResource(R.string.budget_month_label, Fmt.periodRange(Period.month(month, startDay), currentLocale())),
+                val period = Period.month(month, starts)
+                if (period != Period.month(month)) {
+                    // Named the same way as the More > Budget month setting, so the odd range explains itself.
+                    Text(stringResource(R.string.budget_month_label, Fmt.periodRange(period, currentLocale())),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center)
                 }

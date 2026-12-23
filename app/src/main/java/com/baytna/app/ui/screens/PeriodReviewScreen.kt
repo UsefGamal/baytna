@@ -56,7 +56,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun PeriodReviewScreen(vm: MainViewModel, state: AppState.Ready, spanId: String, nav: NavController) {
     val span = remember(spanId) { ReviewSpan.parse(spanId) } ?: ReviewSpan.lastCompleteQuarter(
-        java.time.LocalDate.now(com.baytna.domain.time.CAIRO), state.settings.monthStartDay)
+        java.time.LocalDate.now(com.baytna.domain.time.CAIRO), state.monthStarts)
     SubScreen(spanTitle(span), nav) {
         val cards = rememberPeriodReviewCards(vm, state, span, nav)
         LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -77,9 +77,9 @@ internal fun spanTitle(span: ReviewSpan): String =
 @Composable
 internal fun rememberPeriodReviewCards(vm: MainViewModel, state: AppState.Ready, span: ReviewSpan, nav: NavController): List<@Composable () -> Unit> {
     val snapshot = state.snapshot
-    val startDay = state.settings.monthStartDay
-    val review = remember(snapshot, span, startDay) {
-        PeriodReviewCalculator.build(snapshot.spendableLedger, span, startDay, snapshot.savingsAccountIds)
+    val starts = state.monthStarts
+    val review = remember(snapshot, span, starts) {
+        PeriodReviewCalculator.build(snapshot.spendableLedger, span, starts, snapshot.savingsAccountIds)
     }
     val planning by vm.planning.collectAsStateWithLifecycle()
     val fi = rememberFiStatus(vm, state)
@@ -89,7 +89,7 @@ internal fun rememberPeriodReviewCards(vm: MainViewModel, state: AppState.Ready,
             .map { it.name to Money(it.monthlyMinor() * 12) }.sortedByDescending { it.second.minor }
     }
     val history by vm.portfolioHistory.collectAsStateWithLifecycle()
-    val waterfall = remember(history, span, startDay) { PortfolioHistory.waterfall(history, span.period(startDay)) }
+    val waterfall = remember(history, span, starts) { PortfolioHistory.waterfall(history, span.period(starts)) }
     if (!review.hasData) {
         val empty: @Composable () -> Unit = { SectionCard { Text(stringResource(R.string.period_no_data)) } }
         return listOf(empty)

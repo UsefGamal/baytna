@@ -1,5 +1,6 @@
 package com.baytna.domain
 
+import com.baytna.domain.time.MonthStarts
 import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.InsightsCalculator
 import com.baytna.domain.finance.Percent
@@ -112,7 +113,7 @@ class InsightsTest {
         val oct = Period.month(YearMonth.of(2026, 10)).startEpochMs + 1
         val dec = Period.month(YearMonth.of(2026, 12)).startEpochMs + 1
         val ledger = listOf(entry(TRANSFER, 5_00, destination = "bank", at = oct), entry(INCOME, 300_00, category = null, at = dec))
-        val t = InsightsCalculator.trend(ledger, YearMonth.of(2026, 12), 1, nowEpochMs = dec)
+        val t = InsightsCalculator.trend(ledger, YearMonth.of(2026, 12), MonthStarts.CALENDAR, nowEpochMs = dec)
         assertEquals(listOf(false, false, false, true, true, true), t.months.map { it.hasData })
         assertTrue(t.months[3].isZeroActivity)
         assertFalse(t.months[5].isZeroActivity)
@@ -121,7 +122,7 @@ class InsightsTest {
         assertTrue(t.months[5].inProgress)
         assertEquals(2, t.completeMonths)
         assertEquals(Money.ZERO, t.averageIncome)
-        assertFalse(InsightsCalculator.trend(emptyList(), YearMonth.of(2026, 12), 1, dec).hasHistory)
+        assertFalse(InsightsCalculator.trend(emptyList(), YearMonth.of(2026, 12), MonthStarts.CALENDAR, dec).hasHistory)
     }
 
     @Test fun trendSplitsIncomeBySavingsTransfers() {
@@ -136,7 +137,7 @@ class InsightsTest {
             entry(TRANSFER, 1_000_00, account = "bank", destination = "savings", at = dec),
             entry(EXPENSE, 16_000_00, account = "bank", category = "fun", at = dec),
         )
-        val t = InsightsCalculator.trend(ledger, YearMonth.of(2026, 12), 1, nowEpochMs = dec, savingsAccountIds = setOf("savings"))
+        val t = InsightsCalculator.trend(ledger, YearMonth.of(2026, 12), MonthStarts.CALENDAR, nowEpochMs = dec, savingsAccountIds = setOf("savings"))
         val n = t.months[4]
         assertEquals(Money(20_000_00), n.savings.movedIn)
         assertEquals(Money.ZERO, n.savings.takenOut)
@@ -150,7 +151,7 @@ class InsightsTest {
         assertTrue(t.savingsTracked)
         assertTrue(t.hasSavingsMovements)
         // Without savings accounts nothing is identified as a savings movement.
-        val plain = InsightsCalculator.trend(ledger, YearMonth.of(2026, 12), 1, nowEpochMs = dec)
+        val plain = InsightsCalculator.trend(ledger, YearMonth.of(2026, 12), MonthStarts.CALENDAR, nowEpochMs = dec)
         assertTrue(plain.months[4].savings.isEmpty)
         assertFalse(plain.savingsTracked)
         assertFalse(plain.hasSavingsMovements)

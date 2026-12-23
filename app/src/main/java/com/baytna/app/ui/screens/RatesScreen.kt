@@ -1,5 +1,16 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
+import androidx.compose.material.icons.filled.CurrencyExchange
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -97,10 +108,37 @@ fun RatesScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val lastFetched = snapshot.autoPriceRows.maxOfOrNull { it.fetchedAt }
     val uri = LocalUriHandler.current
     SubScreen(stringResource(R.string.rates_title), nav) {
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val held = codes.mapNotNull { c -> autoByCode[c]?.takeIf { it.heldRateMinor != null } }
+            items(held, key = { "held_" + it.currency }) { p ->
+                val newRate = p.heldRateMinor!!
+                SectionCard(title = stringResource(R.string.price_held_title), container = MaterialTheme.colorScheme.errorContainer) {
+                    val pct = PriceMath.changePermille(p.rateMinor, newRate)?.let { changePercent(it, locale) } ?: ""
+                    Text(
+                        stringResource(R.string.price_held_body, currencyName(p.currency), money(Money(p.rateMinor)), money(Money(newRate)), pct),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { vm.acceptHeldPrice(p.currency) }) { Text(stringResource(R.string.price_held_accept)) }
+                        TextButton(onClick = { vm.dismissHeldPrice(p.currency) }) { Text(stringResource(R.string.price_held_dismiss)) }
+                    }
+                }
+            }
             item {
-                SectionCard {
-                    Text(stringResource(R.string.rates_intro), style = MaterialTheme.typography.bodyMedium)
+                SectionCard(
+                    title = stringResource(R.string.prices_list), icon = Icons.Filled.CurrencyExchange,
+                    info = { Text(stringResource(R.string.rates_intro)) },
+                ) {
+                    codes.forEach { code ->
+                        val week = history.filter { it.currency == code }
+                        val change = if (week.size >= 2) PriceMath.changePermille(week.first().rateMinor, week.last().rateMinor) else null
+                        PriceRow(code, prices[code], change, locale) { editing = code }
+                    }
+                }
+            }
+            item {
+                SectionCard(title = stringResource(R.string.prices_updates), icon = Icons.Filled.Sync) {
                     SwitchRow(stringResource(R.string.prices_auto), state.settings.autoPrices, { vm.setAutoPrices(it) })
                     if (state.settings.autoPrices) {
                         SwitchRow(stringResource(R.string.prices_wifi_only), state.settings.pricesWifiOnly, { vm.setPricesWifiOnly(it) })
@@ -123,38 +161,6 @@ fun RatesScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     }
                 }
             }
-            val held = codes.mapNotNull { c -> autoByCode[c]?.takeIf { it.heldRateMinor != null } }
-            items(held, key = { "held_" + it.currency }) { p ->
-                val newRate = p.heldRateMinor!!
-                SectionCard(title = stringResource(R.string.price_held_title), container = MaterialTheme.colorScheme.errorContainer) {
-                    val pct = PriceMath.changePermille(p.rateMinor, newRate)?.let { changePercent(it, locale) } ?: ""
-                    Text(
-                        stringResource(R.string.price_held_body, currencyName(p.currency), money(Money(p.rateMinor)), money(Money(newRate)), pct),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { vm.acceptHeldPrice(p.currency) }) { Text(stringResource(R.string.price_held_accept)) }
-                        TextButton(onClick = { vm.dismissHeldPrice(p.currency) }) { Text(stringResource(R.string.price_held_dismiss)) }
-                    }
-                }
-            }
-            items(codes, key = { it }) { code ->
-                val price = prices[code]
-                val week = history.filter { it.currency == code }
-                val weekChange = if (week.size >= 2) PriceMath.changePermille(week.first().rateMinor, week.last().rateMinor) else null
-                ListItem(
-                    headlineContent = { Text(currencyName(code)) },
-                    supportingContent = { PriceDetails(price, byCode[code]?.updatedBy?.let { snapshot.membersById[it]?.displayName }, weekChange, now, locale) },
-                    trailingContent = {
-                        Text(
-                            price?.rateMinor?.let { stringResource(R.string.rate_line, currencySymbol(code), money(Money(it))) } ?: "—",
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    },
-                    modifier = Modifier.clickable { editing = code },
-                )
-            }
             item {
                 Column(Modifier.padding(top = 8.dp)) {
                     Muted(stringResource(R.string.prices_credits))
@@ -176,6 +182,7 @@ fun RatesScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             title = { Text(currencyName(code)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PriceSourceLines(prices[code], typed?.updatedBy?.let { snapshot.membersById[it]?.displayName }, now, locale)
                     OutlinedTextField(text, { text = it }, singleLine = true, isError = text.isNotBlank() && parsed == null,
                         label = { Text(stringResource(R.string.rate_for_one, currencySymbol(code))) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -202,27 +209,50 @@ fun RatesScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     }
 }
 
-/** Where the price in use came from, how old it is, the automatic price when a typed one wins, and the week's change. */
+/** One currency: its price in EGP, a tag for where the price came from, and the week's change. Tap to see more or type a price. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PriceDetails(price: ResolvedPrice?, typedBy: String?, weekChange: Long?, now: Long, locale: Locale) {
-    Column {
-        when {
-            price == null || price.source == PriceSource.NONE -> Text(stringResource(R.string.rate_not_set))
-            price.source == PriceSource.MANUAL -> {
-                Text(stringResource(R.string.price_typed, Fmt.date(price.updatedAt ?: now, locale)) + (typedBy?.let { " · $it" } ?: ""))
-                price.auto?.let { Text(stringResource(R.string.price_auto_available, money(Money(it.rateMinor)), sourceLabel(it.source))) }
+private fun PriceRow(code: String, price: ResolvedPrice?, weekChange: Long?, locale: Locale, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(currencyName(code)) },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically) {
+                    when {
+                        price == null || price.source == PriceSource.NONE -> StatusTag(stringResource(R.string.rate_not_set), Tone.WARN)
+                        price.source == PriceSource.MANUAL -> StatusTag(stringResource(R.string.price_tag_typed), Tone.NEUTRAL, icon = Icons.Filled.Edit)
+                        price.stale -> StatusTag(stringResource(R.string.price_tag_old), Tone.WARN)
+                        else -> StatusTag(stringResource(R.string.price_tag_auto), Tone.GOOD)
+                    }
+                    if (price?.source == PriceSource.AUTO && weekChange != null && weekChange != 0L) {
+                        Text(stringResource(R.string.price_week_change, changePercent(weekChange, locale)))
+                    }
+                }
+                if (price?.estimate == true) Text(stringResource(R.string.price_world_gold))
             }
-            else -> {
-                val auto = price.auto!!
-                Text(stringResource(R.string.price_auto, sourceLabel(auto.source), priceAge(auto.fetchedAt, now)))
-                if (price.stale) Text(stringResource(R.string.price_stale), color = MaterialTheme.colorScheme.error)
-            }
+        },
+        trailingContent = {
+            Text(price?.rateMinor?.let { money(Money(it)) } ?: "—", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
+/** Where the price in use came from, how old it is, and the automatic price when a typed one wins. */
+@Composable
+private fun PriceSourceLines(price: ResolvedPrice?, typedBy: String?, now: Long, locale: Locale) {
+    if (price == null) return
+    when (price.source) {
+        PriceSource.MANUAL -> {
+            Muted(stringResource(R.string.price_typed, Fmt.date(price.updatedAt ?: now, locale)) + (typedBy?.let { " · $it" } ?: ""))
+            price.auto?.let { Muted(stringResource(R.string.price_auto_available, money(Money(it.rateMinor)), sourceLabel(it.source))) }
         }
-        if (price?.estimate == true) {
-            Text(stringResource(R.string.price_world_gold))
+        PriceSource.AUTO -> {
+            price.auto?.let { Muted(stringResource(R.string.price_auto, sourceLabel(it.source), priceAge(it.fetchedAt, now))) }
+            if (price.stale) Text(stringResource(R.string.price_stale), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
-        if (price?.source == PriceSource.AUTO && weekChange != null && weekChange != 0L) {
-            Text(stringResource(R.string.price_week_change, changePercent(weekChange, locale)))
-        }
+        else -> Unit
     }
 }

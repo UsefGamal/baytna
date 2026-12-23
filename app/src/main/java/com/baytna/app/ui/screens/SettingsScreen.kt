@@ -1,5 +1,19 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.core.os.LocaleListCompat
+import com.baytna.app.ui.DetailsSheet
+import com.baytna.app.ui.InfoButton
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Person
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
@@ -56,53 +70,31 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
 
-/** More > Settings: everything that is set once and rarely touched, so More stays a list of places to go. */
+private enum class Setting { OWNER, MONTH, THEME, COLORS, LANGUAGE }
+
+/**
+ * More > Settings: everything that is set once and rarely touched. Each row shows the current choice; tapping it opens
+ * the choices with what they mean.
+ */
 @Composable
 fun SettingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val context = LocalContext.current
-    val language = currentLocale().language
+    val arabic = currentLocale().language == "ar"
+    var open by remember { mutableStateOf<Setting?>(null) }
+    val day = state.monthStarts.usualDay
     SubScreen(stringResource(R.string.settings_title), nav) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                SectionCard(title = stringResource(R.string.this_phone_belongs_to)) {
-                    ChipRow {
-                        state.snapshot.members.forEach { m ->
-                            FilterChip(m.id == state.me.id, { vm.setCurrentMember(m.id) }, label = { Text(m.displayName) })
-                        }
-                    }
-                    Text(stringResource(R.string.this_phone_hint), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SectionCard(title = stringResource(R.string.household)) {
+                    NavRow(Icons.Filled.CalendarMonth, stringResource(R.string.budget_month),
+                        fact = if (day == 1) stringResource(R.string.month_starts_calendar) else stringResource(R.string.month_starts_on_day, day),
+                    ) { open = Setting.MONTH }
                 }
             }
             item {
-                SectionCard(title = stringResource(R.string.budget_month)) {
-                    val day = state.monthStarts.usualDay
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            if (day == 1) stringResource(R.string.month_starts_calendar) else stringResource(R.string.month_starts_on_day, day),
-                            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f),
-                        )
-                        IconButton(onClick = { vm.setMonthStartDay(day - 1) }, enabled = day > 1) {
-                            Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.month_start_earlier))
-                        }
-                        IconButton(onClick = { vm.setMonthStartDay(day + 1) }, enabled = day < MAX_MONTH_START_DAY) {
-                            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.month_start_later))
-                        }
-                    }
-                    // The month in progress with its real dates, so the example never differs from the month selectors.
-                    val example = budgetMonthOf(LocalDate.now(CAIRO), state.monthStarts)
-                    Text(
-                        if (day == 1) stringResource(R.string.month_start_hint_calendar)
-                        else stringResource(R.string.month_start_hint, Fmt.monthTitle(example, currentLocale()),
-                            Fmt.periodRange(Period.month(example, state.monthStarts), currentLocale())),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    SingleMonthStart(state.monthStarts, vm::setMonthStart)
-                }
-            }
-            item {
-                SectionCard(title = stringResource(R.string.app_lock)) {
-                    SwitchRow(stringResource(R.string.app_lock_hint), state.settings.appLock, { on ->
+                SectionCard(title = stringResource(R.string.this_phone)) {
+                    NavRow(Icons.Filled.Person, stringResource(R.string.this_phone_belongs_to), fact = state.me.displayName) { open = Setting.OWNER }
+                    SwitchSetting(Icons.Filled.Fingerprint, stringResource(R.string.app_lock), stringResource(R.string.app_lock_hint), state.settings.appLock) { on ->
                         val activity = context.findFragmentActivity()
                         when {
                             activity == null -> Unit
@@ -111,41 +103,104 @@ fun SettingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                             // Ask once before changing it, so someone holding an unlocked phone cannot just switch it off.
                             else -> AppLock.prompt(activity) { vm.setAppLock(on) }
                         }
-                    }, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    RemindersSetting(vm, state)
                 }
-            }
-            item {
-                RemindersCard(vm, state)
             }
             item {
                 SectionCard(title = stringResource(R.string.appearance)) {
-                    val mode = state.settings.themeMode
-                    ChipRow {
-                        FilterChip(mode == ThemeMode.SYSTEM, { vm.setTheme(ThemeMode.SYSTEM) }, label = { Text(stringResource(R.string.theme_system)) })
-                        FilterChip(mode == ThemeMode.LIGHT, { vm.setTheme(ThemeMode.LIGHT) }, label = { Text(stringResource(R.string.theme_light)) })
-                        FilterChip(mode == ThemeMode.DARK, { vm.setTheme(ThemeMode.DARK) }, label = { Text(stringResource(R.string.theme_dark)) })
-                    }
-                    Text(stringResource(R.string.color_theme), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val palette = state.settings.palette
-                    ChipRow {
-                        FilterChip(palette == AppPalette.EVERGREEN, { vm.setPalette(AppPalette.EVERGREEN) }, label = { Text(stringResource(R.string.palette_evergreen)) })
-                        FilterChip(palette == AppPalette.NILE, { vm.setPalette(AppPalette.NILE) }, label = { Text(stringResource(R.string.palette_nile)) })
-                        FilterChip(palette == AppPalette.FRESH, { vm.setPalette(AppPalette.FRESH) }, label = { Text(stringResource(R.string.palette_fresh)) })
-                    }
-                }
-            }
-            item {
-                SectionCard(title = stringResource(R.string.language)) {
-                    ChipRow {
-                        FilterChip(language != "ar", { AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("en")) },
-                            label = { Text("English") })
-                        FilterChip(language == "ar", { AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("ar")) },
-                            label = { Text("العربية") })
-                    }
+                    NavRow(Icons.Filled.DarkMode, stringResource(R.string.settings_mode), fact = stringResource(themeLabel(state.settings.themeMode))) { open = Setting.THEME }
+                    NavRow(Icons.Filled.Palette, stringResource(R.string.color_theme), fact = stringResource(paletteLabel(state.settings.palette))) { open = Setting.COLORS }
+                    NavRow(Icons.Filled.Language, stringResource(R.string.language), fact = if (arabic) "العربية" else "English") { open = Setting.LANGUAGE }
                 }
             }
         }
     }
+    val close = { open = null }
+    when (open) {
+        null -> Unit
+        Setting.OWNER -> DetailsSheet(stringResource(R.string.this_phone_belongs_to), close) {
+            FlowChips {
+                state.snapshot.members.forEach { m ->
+                    FilterChip(m.id == state.me.id, { vm.setCurrentMember(m.id) }, label = { Text(m.displayName) })
+                }
+            }
+            Muted(stringResource(R.string.this_phone_hint))
+        }
+        Setting.MONTH -> DetailsSheet(stringResource(R.string.budget_month), close) { BudgetMonthSetting(vm, state) }
+        Setting.THEME -> DetailsSheet(stringResource(R.string.settings_mode), close) {
+            FlowChips {
+                ThemeMode.entries.forEach { m ->
+                    FilterChip(state.settings.themeMode == m, { vm.setTheme(m) }, label = { Text(stringResource(themeLabel(m))) })
+                }
+            }
+        }
+        Setting.COLORS -> DetailsSheet(stringResource(R.string.color_theme), close) {
+            FlowChips {
+                AppPalette.entries.forEach { p ->
+                    FilterChip(state.settings.palette == p, { vm.setPalette(p) }, label = { Text(stringResource(paletteLabel(p))) })
+                }
+            }
+        }
+        Setting.LANGUAGE -> DetailsSheet(stringResource(R.string.language), close) {
+            FlowChips {
+                listOf("en" to "English", "ar" to "العربية").forEach { (tag, name) ->
+                    FilterChip(arabic == (tag == "ar"), { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag)) },
+                        label = { Text(name) })
+                }
+            }
+        }
+    }
+}
+
+private fun themeLabel(m: ThemeMode) = when (m) {
+    ThemeMode.SYSTEM -> R.string.theme_system
+    ThemeMode.LIGHT -> R.string.theme_light
+    ThemeMode.DARK -> R.string.theme_dark
+}
+
+private fun paletteLabel(p: AppPalette) = when (p) {
+    AppPalette.EVERGREEN -> R.string.palette_evergreen
+    AppPalette.NILE -> R.string.palette_nile
+    AppPalette.FRESH -> R.string.palette_fresh
+}
+
+/** An on/off setting: the switch covers the whole row, and [hint] sits behind the "i". */
+@Composable
+internal fun SwitchSetting(icon: ImageVector, label: String, hint: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(16.dp))
+        SwitchRow(label, on, onChange, Modifier.weight(1f))
+        InfoButton(label) { Text(hint) }
+    }
+}
+
+/** The usual start day of a budget month, and a different date for one month. Shared by both phones. */
+@Composable
+internal fun BudgetMonthSetting(vm: MainViewModel, state: AppState.Ready) {
+    val day = state.monthStarts.usualDay
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (day == 1) stringResource(R.string.month_starts_calendar) else stringResource(R.string.month_starts_on_day, day),
+            style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = { vm.setMonthStartDay(day - 1) }, enabled = day > 1) {
+            Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.month_start_earlier))
+        }
+        IconButton(onClick = { vm.setMonthStartDay(day + 1) }, enabled = day < MAX_MONTH_START_DAY) {
+            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.month_start_later))
+        }
+    }
+    // The month in progress with its real dates, so the example never differs from the month selectors.
+    val example = budgetMonthOf(LocalDate.now(CAIRO), state.monthStarts)
+    Muted(
+        if (day == 1) stringResource(R.string.month_start_hint_calendar)
+        else stringResource(R.string.month_start_hint, Fmt.monthTitle(example, currentLocale()),
+            Fmt.periodRange(Period.month(example, state.monthStarts), currentLocale())),
+    )
+    Spacer(Modifier.height(16.dp))
+    SingleMonthStart(state.monthStarts, vm::setMonthStart)
 }
 
 /** Picks a budget month and gives it its own start date, for a salary that comes on a different day each month. */

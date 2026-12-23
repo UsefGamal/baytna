@@ -1,5 +1,12 @@
 package com.baytna.app.ui.screens
 
+import com.baytna.app.ui.DetailsSheet
+import com.baytna.app.ui.InfoButton
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material.icons.filled.Sensors
 import android.Manifest
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -107,6 +114,7 @@ fun CapturedScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     val listenerOn = remember(tick) { Capture.hasNotificationAccess(context) }
     var pasted by remember { mutableStateOf("") }
     var dismissing by remember { mutableStateOf<CaptureDraftEntity?>(null) }
+    var showSources by remember { mutableStateOf(false) }
 
     fun scan() = scope.launch {
         val made = withContext(Dispatchers.IO) { runCatching { Capture.scanInbox(context, vm.container.capture) }.getOrDefault(0) }
@@ -121,18 +129,21 @@ fun CapturedScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     SubScreen(stringResource(R.string.captured_title), nav) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                SectionCard(title = stringResource(R.string.capture_sources)) {
-                    if (smsSupported) SourceRow(stringResource(R.string.capture_sms), stringResource(R.string.capture_sms_hint), smsOn) {
-                        if (smsOn) scan() else smsLauncher.launch(arrayOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS))
-                    }
-                    if (listenerSupported) SourceRow(stringResource(R.string.capture_notifications), stringResource(R.string.capture_notifications_hint), listenerOn) {
-                        runCatching { context.startActivity(Capture.notificationAccessIntent()) }
-                    }
-                    Muted(stringResource(R.string.capture_privacy))
+                Text(stringResource(R.string.capture_to_review, extras.drafts.size), style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary)
+            }
+            if (extras.drafts.isEmpty()) item { EmptyState(stringResource(R.string.capture_empty)) }
+            items(extras.drafts, key = { it.id }) { d ->
+                val review = { nav.navigate(Routes.editTransaction(draft = d.id)) }
+                when (DraftKind.of(d.kind)) {
+                    DraftKind.CERTIFICATE_PAYOUT -> PayoutDraftCard(vm, d, state, holdings, planning.rules, onReview = review, onDismiss = { dismissing = d })
+                    DraftKind.BROKER_FILL -> FillDraftCard(vm, d, state, holdings, onDismiss = { dismissing = d })
+                    DraftKind.TRANSACTION -> DraftCard(d, state, onReview = review, onDismiss = { dismissing = d })
                 }
             }
             item {
-                SectionCard(title = stringResource(R.string.capture_paste)) {
+                SectionCard(title = stringResource(R.string.capture_paste), icon = Icons.Filled.ContentPaste,
+                    info = { Text(stringResource(R.string.capture_privacy)) }) {
                     OutlinedTextField(
                         pasted, { pasted = it }, minLines = 2, maxLines = 6,
                         label = { Text(stringResource(R.string.capture_paste_hint)) }, modifier = Modifier.fillMaxWidth(),
@@ -147,20 +158,24 @@ fun CapturedScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                     Muted(stringResource(R.string.capture_share_hint))
                 }
             }
-            item {
-                Text(stringResource(R.string.capture_to_review, extras.drafts.size), style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary)
-            }
-            if (extras.drafts.isEmpty()) item { EmptyState(stringResource(R.string.capture_empty)) }
-            items(extras.drafts, key = { it.id }) { d ->
-                val review = { nav.navigate(Routes.editTransaction(draft = d.id)) }
-                when (DraftKind.of(d.kind)) {
-                    DraftKind.CERTIFICATE_PAYOUT -> PayoutDraftCard(vm, d, state, holdings, planning.rules, onReview = review, onDismiss = { dismissing = d })
-                    DraftKind.BROKER_FILL -> FillDraftCard(vm, d, state, holdings, onDismiss = { dismissing = d })
-                    DraftKind.TRANSACTION -> DraftCard(d, state, onReview = review, onDismiss = { dismissing = d })
+            if (smsSupported || listenerSupported) item {
+                val on = (smsSupported && smsOn) || (listenerSupported && listenerOn)
+                SectionCard {
+                    NavRow(Icons.Filled.Sensors, stringResource(R.string.capture_sources),
+                        tag = stringResource(if (on) R.string.capture_on else R.string.state_off),
+                        tone = if (on) Tone.GOOD else Tone.NEUTRAL) { showSources = true }
                 }
             }
         }
+    }
+    if (showSources) DetailsSheet(stringResource(R.string.capture_sources), onDismiss = { showSources = false }) {
+        if (smsSupported) SourceRow(stringResource(R.string.capture_sms), stringResource(R.string.capture_sms_hint), smsOn) {
+            if (smsOn) scan() else smsLauncher.launch(arrayOf(Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS))
+        }
+        if (listenerSupported) SourceRow(stringResource(R.string.capture_notifications), stringResource(R.string.capture_notifications_hint), listenerOn) {
+            runCatching { context.startActivity(Capture.notificationAccessIntent()) }
+        }
+        Muted(stringResource(R.string.capture_privacy))
     }
     dismissing?.let { d ->
         AlertDialog(
@@ -216,7 +231,10 @@ private fun DraftCard(d: CaptureDraftEntity, state: AppState.Ready, onReview: ()
                 color = if (credit) finance.income else finance.expense, fontWeight = FontWeight.SemiBold)
         }
         if (d.currency != "EGP") Muted(stringResource(R.string.capture_foreign, d.currency))
-        if (maybeDuplicate) Muted(stringResource(R.string.capture_maybe_duplicate))
+        if (maybeDuplicate) {
+            StatusTag(stringResource(R.string.capture_tag_repeat), Tone.WARN)
+            Muted(stringResource(R.string.capture_maybe_duplicate))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onReview, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.capture_review)) }
             OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.capture_dismiss)) }
@@ -351,7 +369,8 @@ fun DebtsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     }) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                SectionCard {
+                SectionCard(title = stringResource(R.string.debt_left), icon = Icons.Filled.Handshake,
+                    info = { Text(stringResource(R.string.debts_note)) }) {
                     Row {
                         Column(Modifier.weight(1f)) {
                             Muted(stringResource(R.string.debts_owed_to_us))
@@ -362,7 +381,6 @@ fun DebtsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                             Text(money(totals.weOwe), style = MaterialTheme.typography.titleLarge, color = finance.expense, fontWeight = FontWeight.Bold)
                         }
                     }
-                    Muted(stringResource(R.string.debts_note))
                 }
             }
             if (extras.debts.isEmpty()) item { EmptyState(stringResource(R.string.no_debts)) }
@@ -403,9 +421,8 @@ private fun DebtHints(d: DebtEntity, s: com.baytna.domain.planning.DebtStatus, s
         due?.let { stringResource(R.string.debt_due_on, dateText(it)) },
     ).joinToString(" · "))
     when {
-        s.settled -> Text(stringResource(R.string.debt_settled), color = LocalFinanceColors.current.income, fontWeight = FontWeight.SemiBold)
-        s.overdue -> Text(stringResource(R.string.reminder_debt_late, (-(s.daysToDue ?: 0L)).toInt()),
-            color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+        s.settled -> StatusTag(stringResource(R.string.debt_settled), Tone.GOOD)
+        s.overdue -> StatusTag(stringResource(R.string.reminder_debt_late, (-(s.daysToDue ?: 0L)).toInt()), Tone.BAD)
     }
 }
 
@@ -557,10 +574,10 @@ fun GameyasScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
         return
     }
     SubScreen(stringResource(R.string.gameya_title), nav, actions = {
+        InfoButton(stringResource(R.string.gameya_title)) { Text(stringResource(R.string.gameya_note)) }
         IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_gameya)) }
     }) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Muted(stringResource(R.string.gameya_note)) }
             if (extras.gameyas.isEmpty()) item { EmptyState(stringResource(R.string.no_gameyas)) }
             items(extras.gameyas, key = { it.id }) { g -> GameyaCard(g) { nav.navigate("gameya/${g.id}") } }
         }
@@ -588,9 +605,8 @@ private fun GameyaHints(g: GameyaEntity, s: com.baytna.domain.planning.GameyaSta
         stringResource(R.string.gameya_my_turn, g.myTurn, s.totalRounds, dateText(s.myTurnDate)),
     ).joinToString(" · "))
     when {
-        s.finished -> Text(stringResource(R.string.gameya_finished), color = LocalFinanceColors.current.income, fontWeight = FontWeight.SemiBold)
-        s.unpaidDue.isNotEmpty() -> Text(stringResource(R.string.gameya_unpaid, s.unpaidDue.size), color = MaterialTheme.colorScheme.error,
-            fontWeight = FontWeight.SemiBold)
+        s.finished -> StatusTag(stringResource(R.string.gameya_finished), Tone.GOOD)
+        s.unpaidDue.isNotEmpty() -> StatusTag(stringResource(R.string.gameya_unpaid, s.unpaidDue.size), Tone.BAD)
         s.nextRound != null && s.nextRoundDate != null -> Muted(stringResource(R.string.gameya_next_round, s.nextRound!!, dateText(s.nextRoundDate!!)))
     }
 }

@@ -188,18 +188,24 @@ private fun GuideRow(step: GuideStep, now: GuideStep, title: String, hint: Strin
     }
 }
 
-/** This month's investment money split by type, leaning toward the types that are below their share today. */
+/** [amount] split by type so the investments move toward the plan's mix. */
 @Composable
-private fun WhereToInvestCard(vm: MainViewModel, state: AppState.Ready, plan: SavingsPlan, onEditMix: () -> Unit) {
+internal fun rememberInvestParts(vm: MainViewModel, state: AppState.Ready, plan: SavingsPlan, amount: Money): Map<Bucket, Money> {
     val snapshot = state.snapshot
     val holdings by vm.holdings.collectAsStateWithLifecycle()
     val planning by vm.planning.collectAsStateWithLifecycle()
     // Money kept for emergencies is not part of the long-term mix, even when it sits in a money market fund.
     val emergencyAccount = emergencyGoal(planning)?.linkedAccountId
-    val parts = remember(holdings, snapshot, plan, emergencyAccount) {
+    return remember(holdings, snapshot, plan, amount, emergencyAccount) {
         val summary = summarize(holdings.filter { it.accountId != emergencyAccount }, snapshot.rates, stockPrices(snapshot.autoPriceRows))
-        InvestGuide.allocate(plan.toInvest, plan.mix, summary.buckets.associate { it.bucket to it.value })
+        InvestGuide.allocate(amount, plan.mix, summary.buckets.associate { it.bucket to it.value })
     }
+}
+
+/** This month's investment money split by type, leaning toward the types that are below their share today. */
+@Composable
+private fun WhereToInvestCard(vm: MainViewModel, state: AppState.Ready, plan: SavingsPlan, onEditMix: () -> Unit) {
+    val parts = rememberInvestParts(vm, state, plan, plan.toInvest)
     SectionCard(title = stringResource(R.string.mix_title), action = stringResource(R.string.mix_edit), onAction = onEditMix) {
         Muted(stringResource(R.string.mix_hint, money(plan.toInvest)))
         parts.forEach { (bucket, amount) ->

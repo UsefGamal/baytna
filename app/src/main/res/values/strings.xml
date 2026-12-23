@@ -97,12 +97,12 @@
     <string name="cancel">Cancel</string>
     <string name="delete_transaction_body">It stops counting in balances and reports. You can restore it from Transactions › Show deleted.</string>
     <string name="no_budget_for">No budget for %1$s</string>
-    <string name="budget_explainer">A budget combines category limits with a zero-based plan: give every pound of planned income a job, including savings and a reserve.</string>
+    <string name="budget_explainer">Set category limits and give every pound of income a job.</string>
     <string name="create_from_spending">Create from last month\'s spending</string>
     <string name="create_from_last_month">Copy last month\'s budget</string>
     <string name="create_budget">Create budget</string>
     <string name="draft_title">Budget for %1$s</string>
-    <string name="draft_explainer">These are your real figures from %1$s. Change any amount before you create the budget, or clear one to leave it out.</string>
+    <string name="draft_explainer">Your real figures from %1$s. Change or clear any amount.</string>
     <string name="draft_unfinished">%1$s isn\'t over yet, so these amounts only cover it so far.</string>
     <string name="draft_left_out">%1$s has no category you can set a limit for, so it isn\'t included.</string>
     <string name="create_empty_budget">Start empty</string>
@@ -117,7 +117,6 @@
     <string name="other_planned">Other planned</string>
     <string name="unallocated">Unallocated</string>
     <string name="over_allocated">You\'ve planned more than your planned income.</string>
-    <string name="every_pound_assigned">Every pound has a job.</string>
     <string name="allocations_not_transactions">Allocations are plans, not transactions. They don\'t change account balances.</string>
     <string name="rollover_next_month">Carry leftovers into next month</string>
     <string name="category_limits">Category limits</string>
@@ -495,8 +494,6 @@
     <string name="bills_paid_count">%1$d of %2$d bills paid</string>
     <string name="bills_overdue_count">%1$d overdue</string>
     <string name="all_bills_paid">Every bill for this month is paid or skipped.</string>
-    <string name="paid_on">Paid · %1$s</string>
-    <string name="skipped_on">Skipped · %1$s</string>
     <!-- UI/UX pass -->
     <string name="set_date">Set date</string>
     <string name="previous_year">Previous year</string>
@@ -627,7 +624,6 @@
     <string name="recap_same">About the same as the month before.</string>
     <string name="recap_top">Most went to %1$s.</string>
     <string name="err_invalid_split">Split lines need two or more different categories, each above zero, adding up to the total.</string>
-    <string name="split_title">%1$s + %2$d more</string>
     <string name="split_on">Split</string>
     <string name="split_off">Don\'t split</string>
     <string name="split_categories">Split between categories</string>
@@ -811,15 +807,14 @@
     <string name="card_due_in_days">Due in %1$d days</string>
     <string name="card_next_payment">Next payment</string>
     <string name="card_needs_due_day">Add the payment due day and statement day (tap Edit) to see the countdown.</string>
-    <string name="card_days">days</string>
     <string name="card_statement_due">Statement payment</string>
-    <string name="card_pay_by">pay by %1$s</string>
+    <string name="card_pay_by">Pay by %1$s</string>
     <string name="card_pay_amount_by">%1$s by %2$s</string>
     <string name="card_minimum">Minimum %1$s</string>
     <string name="card_statement_closed">Statement closed %1$s</string>
     <string name="card_statement_closes">Next statement closes %1$s</string>
     <string name="card_overdue_amount">%1$s from the last statement is still unpaid after its due date.</string>
-    <string name="card_minimum_warning">Paying only the minimum leaves the rest to carry the bank\'s monthly profit charge.</string>
+    <string name="card_minimum_warning">Paying only the minimum adds the bank\'s monthly profit charge.</string>
     <string name="pay_card">Pay card</string>
     <string name="card_debt">Card debt</string>
     <string name="card_owed_now">Owed now</string>
@@ -839,7 +834,7 @@
     <string name="sub_renews_today">Renews today</string>
     <string name="sub_renews_in">Renews in %1$d days · %2$s</string>
     <string name="pay_card_title">Pay %1$s</string>
-    <string name="pay_card_hint">Saved as a transfer from your account to the card, so it never counts as spending.</string>
+    <string name="pay_card_hint">Saved as a transfer, so it never counts as spending.</string>
     <string name="pay_statement">Statement balance</string>
     <string name="pay_everything">Everything owed</string>
     <string name="pay_minimum">Minimum</string>
@@ -1443,4 +1438,25 @@
     <string name="zakat_kind_stock_short">Switch off shares you keep only for dividends.</string>
     <string name="zakat_day_short">Set the date your money first reached the nisab.</string>
     <string name="zakat_rules_short">An estimate only. Ask Dar al-Ifta about your own case.</string>
+
+    <!-- Daily pages at a glance -->
+    <string name="more_details">More details</string>
+    <string name="details_show">Show more fields</string>
+    <string name="details_hide">Show fewer fields</string>
+    <string name="all_categories">All categories</string>
+    <string name="refund_show_all">Show all %1$d expenses</string>
+    <string name="receipts_count">Receipts: %1$d</string>
+    <string name="installment_payments">Payments: %1$d</string>
+    <string name="filters">Filters</string>
+    <string name="filters_on">Filters · %1$d</string>
+    <string name="filters_show">Show transactions (%1$d)</string>
+    <string name="filter_type">Type</string>
+    <string name="split_tag">Split</string>
+    <string name="budget_all_assigned">All assigned</string>
+    <string name="budget_tag_over">Over</string>
+    <string name="budget_tag_close">Close</string>
+    <string name="budget_tag_ok">On track</string>
+    <string name="bill_paid">Paid</string>
+    <string name="bill_skipped">Skipped</string>
+    <string name="recurring_month_empty">No bills this month.</string>
 </resources>

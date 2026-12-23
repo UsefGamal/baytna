@@ -1,5 +1,7 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.filled.MoreHoriz
+import com.baytna.app.ui.InfoButton
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -194,6 +196,18 @@ fun TransactionEditScreen(
     val categoryType = if (type == TransactionType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
     val categories = snapshot.categories.filter { it.type == categoryType && (it.isActive || it.id == categoryId) }
 
+    var allRefunds by rememberSaveable { mutableStateOf(false) }
+    // The categories used most show at once; the rest open with one tap.
+    var allCategories by rememberSaveable { mutableStateOf(false) }
+    val often = remember(snapshot, categoryType) {
+        snapshot.active.asSequence().mapNotNull { it.categoryId }.filter { snapshot.categoriesById[it]?.type == categoryType }
+            .take(100).groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+    }
+    val shownCategories = if (allCategories || categories.size <= SHORT_CATEGORIES + 1) categories else {
+        val top = (often + categories.map { it.id }).distinct().filter { id -> categories.any { it.id == id } }.take(SHORT_CATEGORIES)
+        categories.filter { it.id in top || it.id == categoryId }
+    }
+
     // Candidate originals for a refund: non-deleted expenses with refundable remainder, newest first.
     val refundCandidates = remember(snapshot, type) {
         if (type != TransactionType.REFUND) emptyList() else {
@@ -254,6 +268,20 @@ fun TransactionEditScreen(
             if (draft != null) {
                 vm.container.capture.confirm(draft.id, savedId)
                 accountId?.let { hints.remember(draft.source, draft.last4, it, draft.counterparty, input.categoryId) }
+            }
+        }
+    }
+
+    val accountPicker: @Composable () -> Unit = {
+        Label(stringResource(if (type == TransactionType.TRANSFER) R.string.from_account else R.string.account))
+        ChipRow {
+            activeAccounts.forEach { a ->
+                // The destination list hides the source account, so a destination equal to the new source would
+                // stay selected out of sight and fail on save.
+                FilterChip(accountId == a.id, {
+                    accountId = a.id; resetConversion()
+                    if (destinationId == a.id) destinationId = null
+                }, label = { Text(accountChipLabel(a, baseCurrency)) })
             }
         }
     }
@@ -322,7 +350,9 @@ fun TransactionEditScreen(
                 if (refundCandidates.isEmpty()) {
                     Text(stringResource(R.string.no_refundable_expenses), style = MaterialTheme.typography.bodyMedium)
                 }
-                refundCandidates.forEach { (tx, remaining) ->
+                val shownRefunds = if (allRefunds) refundCandidates
+                    else refundCandidates.filterIndexed { i, c -> i < SHORT_REFUNDS || c.first.id == originalId }
+                shownRefunds.forEach { (tx, remaining) ->
                     val cat = tx.categoryId?.let { snapshot.categoriesById[it] }
                     FilterChip(
                         selected = originalId == tx.id,
@@ -340,20 +370,13 @@ fun TransactionEditScreen(
                         },
                     )
                 }
-            }
-
-            Label(stringResource(if (type == TransactionType.TRANSFER) R.string.from_account else R.string.account))
-            ChipRow {
-                activeAccounts.forEach { a ->
-                    // The destination list hides the source account, so a destination equal to the new source would
-                    // stay selected out of sight and fail on save.
-                    FilterChip(accountId == a.id, {
-                        accountId = a.id; resetConversion()
-                        if (destinationId == a.id) destinationId = null
-                    }, label = { Text(accountChipLabel(a, baseCurrency)) })
+                if (shownRefunds.size < refundCandidates.size) {
+                    TextButton(onClick = { allRefunds = true }) { Text(stringResource(R.string.refund_show_all, refundCandidates.size)) }
                 }
             }
+
             if (type == TransactionType.TRANSFER) {
+                accountPicker()
                 Label(stringResource(R.string.to_account))
                 ChipRow {
                     activeAccounts.filter { it.id != accountId }.forEach { a ->
@@ -436,12 +459,16 @@ fun TransactionEditScreen(
                     }
                 }
                 FlowChips {
-                    categories.forEach { c ->
+                    shownCategories.forEach { c ->
                         FilterChip(
                             categoryId == c.id, { categoryId = c.id },
                             label = { Text(c.displayName()) },
                             leadingIcon = { Icon(CategoryIcons.of(c.icon), null, Modifier.size(18.dp)) },
                         )
+                    }
+                    if (shownCategories.size < categories.size) {
+                        AssistChip(onClick = { allCategories = true }, label = { Text(stringResource(R.string.all_categories)) },
+                            leadingIcon = { Icon(Icons.Filled.MoreHoriz, null, Modifier.size(18.dp)) })
                     }
                 }
             }
@@ -456,6 +483,8 @@ fun TransactionEditScreen(
                     TextButton(onClick = { type = TransactionType.TRANSFER }) { Text(stringResource(R.string.use_transfer)) }
                 }
             }
+
+            if (type != TransactionType.TRANSFER) accountPicker()
 
             if (foreign) {
                 OutlinedTextField(
@@ -478,7 +507,10 @@ fun TransactionEditScreen(
 
             if (type != TransactionType.TRANSFER) {
                 // One row answers "who is this for": the household (shared) or one member (personal).
-                Label(stringResource(R.string.spending_for))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Label(stringResource(R.string.spending_for))
+                    InfoButton(stringResource(R.string.spending_for)) { Text(stringResource(R.string.personal_visible_note)) }
+                }
                 ChipRow {
                     FilterChip(ownership == Ownership.SHARED, { ownership = Ownership.SHARED },
                         label = { Text(stringResource(R.string.for_household)) })
@@ -487,37 +519,44 @@ fun TransactionEditScreen(
                             { ownership = Ownership.PERSONAL; ownerId = m.id }, label = { Text(m.displayName) })
                     }
                 }
-                Text(stringResource(R.string.personal_visible_note), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.DateRange, null, Modifier.size(18.dp))
-                Spacer(Modifier.size(8.dp))
-                Text(if (date == today) stringResource(R.string.today) else Fmt.date(date.atTime(LocalTime.NOON).atZone(CAIRO).toInstant().toEpochMilli(), locale))
-            }
+            val dayText = if (date == today) stringResource(R.string.today)
+                else Fmt.date(date.atTime(LocalTime.NOON).atZone(CAIRO).toInstant().toEpochMilli(), locale)
+            val receiptCount = savedReceipts.size + stagedReceipts.size
+            MoreDetails(
+                (listOf(dayText, note.trim()).filter { it.isNotEmpty() } +
+                    (if (type == TransactionType.TRANSFER) emptyList() else Tags.parse(tagsText).map { "#$it" }) +
+                    listOfNotNull(if (receiptCount > 0) stringResource(R.string.receipts_count, receiptCount) else null)).joinToString(" · "),
+            ) {
+                OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.DateRange, null, Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text(dayText)
+                }
 
-            OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.note)) })
-            if (type != TransactionType.TRANSFER) {
-                OutlinedTextField(tagsText, { tagsText = it }, Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text(stringResource(R.string.tags)) },
-                    supportingText = { Text(stringResource(R.string.tags_hint)) })
-                val current = Tags.parse(tagsText).map { it.lowercase() }.toSet()
-                val suggestions = knownTags.filter { it.lowercase() !in current }
-                if (suggestions.isNotEmpty()) {
-                    ChipRow {
-                        suggestions.forEach { tag ->
-                            AssistChip(onClick = { tagsText = (Tags.parse(tagsText) + tag).joinToString(", ") }, label = { Text("#$tag") })
+                OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.note)) })
+                if (type != TransactionType.TRANSFER) {
+                    OutlinedTextField(tagsText, { tagsText = it }, Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text(stringResource(R.string.tags)) },
+                        supportingText = { Text(stringResource(R.string.tags_hint)) })
+                    val current = Tags.parse(tagsText).map { it.lowercase() }.toSet()
+                    val suggestions = knownTags.filter { it.lowercase() !in current }
+                    if (suggestions.isNotEmpty()) {
+                        ChipRow {
+                            suggestions.forEach { tag ->
+                                AssistChip(onClick = { tagsText = (Tags.parse(tagsText) + tag).joinToString(", ") }, label = { Text("#$tag") })
+                            }
                         }
                     }
                 }
+                ReceiptsSection(
+                    store = receiptStore,
+                    saved = savedReceipts,
+                    staged = stagedReceipts,
+                    onRemoveSaved = { r -> vm.launch { receiptStore.remove(r.id) } },
+                )
             }
-            ReceiptsSection(
-                store = receiptStore,
-                saved = savedReceipts,
-                staged = stagedReceipts,
-                onRemoveSaved = { r -> vm.launch { receiptStore.remove(r.id) } },
-            )
             Spacer(Modifier.height(8.dp))
         }
 
@@ -567,6 +606,9 @@ fun TransactionEditScreen(
         )
     }
 }
+
+private const val SHORT_CATEGORIES = 8
+private const val SHORT_REFUNDS = 5
 
 @Composable
 private fun Label(text: String) {

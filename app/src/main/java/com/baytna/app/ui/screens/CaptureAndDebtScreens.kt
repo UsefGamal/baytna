@@ -12,9 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -344,6 +342,10 @@ fun DebtsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val settled = statuses.filter { it.second.settled }
     val totals = Debts.totals(open.map { it.first.direction to it.second.remaining })
     val finance = LocalFinanceColors.current
+    if (creating) {
+        DebtForm(vm, state, null) { creating = false }
+        return
+    }
     SubScreen(stringResource(R.string.debts_title), nav, actions = {
         IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_debt)) }
     }) {
@@ -371,7 +373,6 @@ fun DebtsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             items(settled, key = { it.first.id }) { (d, s) -> DebtCard(d, s, state) { nav.navigate("debt/${d.id}") } }
         }
     }
-    if (creating) DebtDialog(vm, state, null) { creating = false }
 }
 
 @Composable
@@ -416,6 +417,10 @@ fun DebtDetailScreen(vm: MainViewModel, state: AppState.Ready, debtId: String, n
     var deleting by remember { mutableStateOf(false) }
     var paying by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<DebtPaymentEntity?>(null) }
+    if (debt != null && editing) {
+        DebtForm(vm, state, debt) { editing = false }
+        return
+    }
     SubScreen(debt?.personName ?: stringResource(R.string.debts_title), nav, actions = {
         if (debt != null) {
             IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_debt)) }
@@ -460,7 +465,6 @@ fun DebtDetailScreen(vm: MainViewModel, state: AppState.Ready, debtId: String, n
         }
     }
     if (debt != null) {
-        if (editing) DebtDialog(vm, state, debt) { editing = false }
         if (paying) PaymentDialog(vm, state, debt, extras.debtStatus(debt, today()).remaining) { paying = false }
         if (deleting) ConfirmDelete(stringResource(R.string.delete_debt_q), stringResource(R.string.delete_debt_body),
             onConfirm = { vm.launch(onSuccess = { nav.popBackStack() }) { vm.container.debts.deleteDebt(debt.id, debt.version) } },
@@ -474,7 +478,7 @@ fun DebtDetailScreen(vm: MainViewModel, state: AppState.Ready, debtId: String, n
 }
 
 @Composable
-private fun DebtDialog(vm: MainViewModel, state: AppState.Ready, existing: DebtEntity?, onDismiss: () -> Unit) {
+private fun DebtForm(vm: MainViewModel, state: AppState.Ready, existing: DebtEntity?, onDismiss: () -> Unit) {
     var person by remember { mutableStateOf(existing?.personName ?: "") }
     var direction by remember { mutableStateOf(existing?.direction ?: DebtDirection.LENT) }
     var amount by remember { mutableStateOf(existing?.let { MoneyParser.toEditable(Money(it.amountMinor)) } ?: "") }
@@ -483,40 +487,35 @@ private fun DebtDialog(vm: MainViewModel, state: AppState.Ready, existing: DebtE
     var start by remember { mutableStateOf(existing?.startDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: today()) }
     var due by remember { mutableStateOf(existing?.dueDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }) }
     val parsed = MoneyParser.parse(amount)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (existing == null) R.string.add_debt else R.string.edit_debt)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FlowChips {
-                    FilterChip(direction == DebtDirection.LENT, { direction = DebtDirection.LENT }, label = { Text(stringResource(R.string.debt_lent)) })
-                    FilterChip(direction == DebtDirection.BORROWED, { direction = DebtDirection.BORROWED },
-                        label = { Text(stringResource(R.string.debt_borrowed)) })
-                }
-                OutlinedTextField(person, { person = it }, singleLine = true, label = { Text(stringResource(R.string.debt_person)) },
-                    modifier = Modifier.fillMaxWidth())
-                AmountField(amount, { amount = it }, stringResource(R.string.amount))
-                FlowChips {
-                    FilterChip(ownerId == null, { ownerId = null }, label = { Text(stringResource(R.string.shared)) })
-                    state.snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
-                }
-                DateField(stringResource(R.string.debt_start), start, { start = it })
-                DateField(stringResource(R.string.debt_due), due, { due = it }, onClear = { due = null })
-                Muted(stringResource(R.string.debt_due_hint))
-                OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note)) }, modifier = Modifier.fillMaxWidth())
+    FormPage(
+        title = stringResource(if (existing == null) R.string.add_debt else R.string.edit_debt),
+        canSave = person.isNotBlank() && parsed?.isPositive == true,
+        onClose = onDismiss,
+        onSave = {
+            onDismiss()
+            vm.launch {
+                vm.container.debts.saveDebt(state.snapshot.household.id, existing?.id, existing?.version, person, direction,
+                    parsed ?: Money.ZERO, ownerId, note, start, due)
             }
         },
-        confirmButton = {
-            TextButton(enabled = person.isNotBlank() && parsed?.isPositive == true, onClick = {
-                onDismiss()
-                vm.launch {
-                    vm.container.debts.saveDebt(state.snapshot.household.id, existing?.id, existing?.version, person, direction,
-                        parsed ?: Money.ZERO, ownerId, note, start, due)
-                }
-            }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+    ) {
+        FlowChips {
+            FilterChip(direction == DebtDirection.LENT, { direction = DebtDirection.LENT }, label = { Text(stringResource(R.string.debt_lent)) })
+            FilterChip(direction == DebtDirection.BORROWED, { direction = DebtDirection.BORROWED },
+                label = { Text(stringResource(R.string.debt_borrowed)) })
+        }
+        OutlinedTextField(person, { person = it }, singleLine = true, label = { Text(stringResource(R.string.debt_person)) },
+            modifier = Modifier.fillMaxWidth())
+        AmountField(amount, { amount = it }, stringResource(R.string.amount))
+        FlowChips {
+            FilterChip(ownerId == null, { ownerId = null }, label = { Text(stringResource(R.string.shared)) })
+            state.snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
+        }
+        DateField(stringResource(R.string.debt_start), start, { start = it })
+        DateField(stringResource(R.string.debt_due), due, { due = it }, onClear = { due = null })
+        Muted(stringResource(R.string.debt_due_hint))
+        OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note)) }, modifier = Modifier.fillMaxWidth())
+    }
 }
 
 @Composable
@@ -553,6 +552,10 @@ private fun PaymentDialog(vm: MainViewModel, state: AppState.Ready, debt: DebtEn
 fun GameyasScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val extras by vm.extras.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
+    if (creating) {
+        GameyaForm(vm, state, null) { creating = false }
+        return
+    }
     SubScreen(stringResource(R.string.gameya_title), nav, actions = {
         IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_gameya)) }
     }) {
@@ -562,7 +565,6 @@ fun GameyasScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
             items(extras.gameyas, key = { it.id }) { g -> GameyaCard(g) { nav.navigate("gameya/${g.id}") } }
         }
     }
-    if (creating) GameyaDialog(vm, state, null) { creating = false }
 }
 
 @Composable
@@ -599,6 +601,10 @@ fun GameyaDetailScreen(vm: MainViewModel, state: AppState.Ready, gameyaId: Strin
     val g = extras.gameyas.firstOrNull { it.id == gameyaId }
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    if (g != null && editing) {
+        GameyaForm(vm, state, g) { editing = false }
+        return
+    }
     SubScreen(g?.name ?: stringResource(R.string.gameya_title), nav, actions = {
         if (g != null) {
             IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_gameya)) }
@@ -652,7 +658,6 @@ fun GameyaDetailScreen(vm: MainViewModel, state: AppState.Ready, gameyaId: Strin
         }
     }
     if (g != null) {
-        if (editing) GameyaDialog(vm, state, g) { editing = false }
         if (deleting) ConfirmDelete(stringResource(R.string.delete_gameya_q), stringResource(R.string.delete_gameya_body),
             onConfirm = { vm.launch(onSuccess = { nav.popBackStack() }) { vm.container.debts.deleteGameya(g.id, g.version) } },
             onDismiss = { deleting = false })
@@ -660,7 +665,7 @@ fun GameyaDetailScreen(vm: MainViewModel, state: AppState.Ready, gameyaId: Strin
 }
 
 @Composable
-private fun GameyaDialog(vm: MainViewModel, state: AppState.Ready, existing: GameyaEntity?, onDismiss: () -> Unit) {
+private fun GameyaForm(vm: MainViewModel, state: AppState.Ready, existing: GameyaEntity?, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var amount by remember { mutableStateOf(existing?.let { MoneyParser.toEditable(Money(it.contributionMinor)) } ?: "") }
     var membersText by remember { mutableStateOf(existing?.members?.toString() ?: "10") }
@@ -674,46 +679,41 @@ private fun GameyaDialog(vm: MainViewModel, state: AppState.Ready, existing: Gam
     val turn = turnText.trim().toIntOrNull()
     val valid = name.isNotBlank() && parsed?.isPositive == true && memberCount != null && memberCount in 2..Gameyas.MAX_MEMBERS &&
         turn != null && turn in 1..memberCount
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (existing == null) R.string.add_gameya else R.string.edit_gameya)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.gameya_name)) },
-                    modifier = Modifier.fillMaxWidth())
-                AmountField(amount, { amount = it }, stringResource(R.string.gameya_contribution))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(membersText, { membersText = it.filter(Char::isDigit).take(2) }, singleLine = true,
-                        label = { Text(stringResource(R.string.gameya_members)) }, isError = memberCount == null || memberCount !in 2..Gameyas.MAX_MEMBERS,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                    OutlinedTextField(turnText, { turnText = it.filter(Char::isDigit).take(2) }, singleLine = true,
-                        label = { Text(stringResource(R.string.gameya_turn)) }, isError = turn == null || memberCount == null || turn !in 1..memberCount,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
-                }
-                FlowChips {
-                    FilterChip(frequency == Frequency.MONTHLY, { frequency = Frequency.MONTHLY }, label = { Text(stringResource(R.string.freq_monthly)) })
-                    FilterChip(frequency == Frequency.WEEKLY, { frequency = Frequency.WEEKLY }, label = { Text(stringResource(R.string.freq_weekly)) })
-                }
-                DateField(stringResource(R.string.gameya_start), start, { start = it })
-                FlowChips {
-                    FilterChip(ownerId == null, { ownerId = null }, label = { Text(stringResource(R.string.shared)) })
-                    state.snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
-                }
-                if (parsed?.isPositive == true && memberCount != null && memberCount >= 2) {
-                    Muted(stringResource(R.string.gameya_payout_preview, money(Money(parsed.minor * memberCount))))
-                }
-                OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note)) }, modifier = Modifier.fillMaxWidth())
+    FormPage(
+        title = stringResource(if (existing == null) R.string.add_gameya else R.string.edit_gameya),
+        canSave = valid,
+        onClose = onDismiss,
+        onSave = {
+            onDismiss()
+            vm.launch {
+                vm.container.debts.saveGameya(state.snapshot.household.id, existing?.id, existing?.version, name, parsed ?: Money.ZERO,
+                    memberCount ?: 0, turn ?: 0, frequency, start, ownerId, note)
             }
         },
-        confirmButton = {
-            TextButton(enabled = valid, onClick = {
-                onDismiss()
-                vm.launch {
-                    vm.container.debts.saveGameya(state.snapshot.household.id, existing?.id, existing?.version, name, parsed ?: Money.ZERO,
-                        memberCount ?: 0, turn ?: 0, frequency, start, ownerId, note)
-                }
-            }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+    ) {
+        OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.gameya_name)) },
+            modifier = Modifier.fillMaxWidth())
+        AmountField(amount, { amount = it }, stringResource(R.string.gameya_contribution))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(membersText, { membersText = it.filter(Char::isDigit).take(2) }, singleLine = true,
+                label = { Text(stringResource(R.string.gameya_members)) }, isError = memberCount == null || memberCount !in 2..Gameyas.MAX_MEMBERS,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+            OutlinedTextField(turnText, { turnText = it.filter(Char::isDigit).take(2) }, singleLine = true,
+                label = { Text(stringResource(R.string.gameya_turn)) }, isError = turn == null || memberCount == null || turn !in 1..memberCount,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+        }
+        FlowChips {
+            FilterChip(frequency == Frequency.MONTHLY, { frequency = Frequency.MONTHLY }, label = { Text(stringResource(R.string.freq_monthly)) })
+            FilterChip(frequency == Frequency.WEEKLY, { frequency = Frequency.WEEKLY }, label = { Text(stringResource(R.string.freq_weekly)) })
+        }
+        DateField(stringResource(R.string.gameya_start), start, { start = it })
+        FlowChips {
+            FilterChip(ownerId == null, { ownerId = null }, label = { Text(stringResource(R.string.shared)) })
+            state.snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
+        }
+        if (parsed?.isPositive == true && memberCount != null && memberCount >= 2) {
+            Muted(stringResource(R.string.gameya_payout_preview, money(Money(parsed.minor * memberCount))))
+        }
+        OutlinedTextField(note, { note = it }, label = { Text(stringResource(R.string.note)) }, modifier = Modifier.fillMaxWidth())
+    }
 }

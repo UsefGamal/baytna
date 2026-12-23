@@ -97,12 +97,12 @@
     <string name="cancel">إلغاء</string>
     <string name="delete_transaction_body">لن تُحسب في الأرصدة والتقارير. يمكنك استعادتها من المعاملات › إظهار المحذوف.</string>
     <string name="no_budget_for">لا توجد ميزانية لشهر %1$s</string>
-    <string name="budget_explainer">الميزانية تجمع بين حدود الفئات وخطة صفرية: خصص كل جنيه من الدخل المخطط، بما في ذلك الادخار والاحتياطي.</string>
+    <string name="budget_explainer">ضع حدودًا للفئات وخصص كل جنيه من دخلك.</string>
     <string name="create_from_spending">إنشاء من مصروفات الشهر الماضي</string>
     <string name="create_from_last_month">نسخ ميزانية الشهر الماضي</string>
     <string name="create_budget">إنشاء الميزانية</string>
     <string name="draft_title">ميزانية %1$s</string>
-    <string name="draft_explainer">هذه أرقامك الفعلية من %1$s. عدّل أي مبلغ قبل إنشاء الميزانية، أو امسحه لاستبعاده.</string>
+    <string name="draft_explainer">أرقامك الفعلية من %1$s. عدّل أي مبلغ أو امسحه.</string>
     <string name="draft_unfinished">لم ينتهِ %1$s بعد، لذلك تغطي هذه المبالغ ما مضى منه فقط.</string>
     <string name="draft_left_out">%1$s بلا فئة يمكن وضع حد لها، لذلك لم تُحتسب هنا.</string>
     <string name="create_empty_budget">ابدأ فارغة</string>
@@ -117,7 +117,6 @@
     <string name="other_planned">أخرى مخططة</string>
     <string name="unallocated">غير مخصص</string>
     <string name="over_allocated">خططت لأكثر من دخلك المخطط.</string>
-    <string name="every_pound_assigned">كل جنيه له مهمة.</string>
     <string name="allocations_not_transactions">التخصيصات خطط وليست معاملات، ولا تغيّر أرصدة الحسابات.</string>
     <string name="rollover_next_month">ترحيل المتبقي للشهر التالي</string>
     <string name="category_limits">حدود الفئات</string>
@@ -495,8 +494,6 @@
     <string name="bills_paid_count">تم دفع %1$d من %2$d فواتير</string>
     <string name="bills_overdue_count">متأخرة: %1$d</string>
     <string name="all_bills_paid">كل فواتير هذا الشهر مدفوعة أو تم تخطيها.</string>
-    <string name="paid_on">مدفوعة · %1$s</string>
-    <string name="skipped_on">تم التخطي · %1$s</string>
     <!-- UI/UX pass -->
     <string name="set_date">تحديد التاريخ</string>
     <string name="previous_year">السنة السابقة</string>
@@ -627,7 +624,6 @@
     <string name="recap_same">تقريباً مثل الشهر السابق.</string>
     <string name="recap_top">أكبر بند كان %1$s.</string>
     <string name="err_invalid_split">التقسيم يحتاج بندين أو أكثر بفئات مختلفة، كل منها أكبر من صفر، ومجموعها يساوي المبلغ.</string>
-    <string name="split_title">%1$s + %2$d أخرى</string>
     <string name="split_on">تقسيم</string>
     <string name="split_off">بدون تقسيم</string>
     <string name="split_categories">التقسيم على الفئات</string>
@@ -811,7 +807,6 @@
     <string name="card_due_in_days">مستحق بعد %1$d يوم</string>
     <string name="card_next_payment">السداد القادم</string>
     <string name="card_needs_due_day">أضف يوم استحقاق السداد ويوم الكشف (اضغط تعديل) لترى العد التنازلي.</string>
-    <string name="card_days">يوم</string>
     <string name="card_statement_due">سداد الكشف</string>
     <string name="card_pay_by">ادفع قبل %1$s</string>
     <string name="card_pay_amount_by">%1$s قبل %2$s</string>
@@ -819,7 +814,7 @@
     <string name="card_statement_closed">صدر الكشف في %1$s</string>
     <string name="card_statement_closes">يصدر الكشف التالي في %1$s</string>
     <string name="card_overdue_amount">لم يُسدَّد %1$s من الكشف السابق رغم مرور موعد استحقاقه.</string>
-    <string name="card_minimum_warning">سداد الحد الأدنى فقط يترك الباقي عليه عائد البنك الشهري.</string>
+    <string name="card_minimum_warning">سداد الحد الأدنى فقط يضيف عائد البنك الشهري.</string>
     <string name="pay_card">سداد البطاقة</string>
     <string name="card_debt">مديونية البطاقة</string>
     <string name="card_owed_now">المستحق الآن</string>
@@ -839,7 +834,7 @@
     <string name="sub_renews_today">يتجدد اليوم</string>
     <string name="sub_renews_in">يتجدد بعد %1$d يوم · %2$s</string>
     <string name="pay_card_title">سداد %1$s</string>
-    <string name="pay_card_hint">يُحفظ كتحويل من حسابك إلى البطاقة، فلا يُحسب أبدًا كمصروف.</string>
+    <string name="pay_card_hint">يُحفظ كتحويل، فلا يُحسب كمصروف.</string>
     <string name="pay_statement">رصيد الكشف</string>
     <string name="pay_everything">كل المستحق</string>
     <string name="pay_minimum">الحد الأدنى</string>
@@ -1443,4 +1438,25 @@
     <string name="zakat_kind_stock_short">أوقف الأسهم التي تحتفظ بها للأرباح فقط.</string>
     <string name="zakat_day_short">حدد تاريخ بلوغ أموالك النصاب أول مرة.</string>
     <string name="zakat_rules_short">هذا تقدير فقط. اسأل دار الإفتاء عن حالتك.</string>
+
+    <!-- Daily pages at a glance -->
+    <string name="more_details">تفاصيل أكثر</string>
+    <string name="details_show">عرض حقول أكثر</string>
+    <string name="details_hide">عرض حقول أقل</string>
+    <string name="all_categories">كل الفئات</string>
+    <string name="refund_show_all">عرض كل المصروفات (%1$d)</string>
+    <string name="receipts_count">الإيصالات: %1$d</string>
+    <string name="installment_payments">عدد الدفعات: %1$d</string>
+    <string name="filters">التصفية</string>
+    <string name="filters_on">التصفية · %1$d</string>
+    <string name="filters_show">عرض المعاملات (%1$d)</string>
+    <string name="filter_type">النوع</string>
+    <string name="split_tag">مقسّمة</string>
+    <string name="budget_all_assigned">موزّع بالكامل</string>
+    <string name="budget_tag_over">تجاوز الحد</string>
+    <string name="budget_tag_close">قريب من الحد</string>
+    <string name="budget_tag_ok">ضمن الحد</string>
+    <string name="bill_paid">مدفوع</string>
+    <string name="bill_skipped">تم تخطيه</string>
+    <string name="recurring_month_empty">لا فواتير هذا الشهر.</string>
 </resources>

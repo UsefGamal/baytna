@@ -1,10 +1,17 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material3.Icon
+import com.baytna.app.ui.DetailsSheet
+import com.baytna.app.ui.HeroAmount
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,7 +27,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -41,14 +47,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -106,6 +106,7 @@ internal fun CardSection(vm: MainViewModel, state: AppState.Ready, card: Account
     val status = snapshot.cardStatus(card, today)
     val cur = card.currency
     var paying by remember { mutableStateOf(false) }
+    var showDebt by remember { mutableStateOf(false) }
     val onCard = rules.filter { it.accountId == card.id }
     val subs = onCard.filter { it.isSubscription }.sortedBy { it.nextDueDate }
     val installments = onCard.filter { it.isInstallment }
@@ -114,48 +115,26 @@ internal fun CardSection(vm: MainViewModel, state: AppState.Ready, card: Account
     val owed = if (balance.isNegative) -balance else Money.ZERO
 
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionCard(title = stringResource(R.string.card_next_payment)) {
+        SectionCard(title = stringResource(R.string.card_next_payment), icon = Icons.Filled.CreditCard) {
             if (status == null) {
+                HeroFigure(stringResource(R.string.card_owed), money(owed, currency = cur), MaterialTheme.colorScheme.onSurface)
                 Caption(stringResource(R.string.card_needs_due_day))
             } else {
-                val ringColor = dueColor(status).takeIf { status.isOverdue || status.daysLeft <= 7 } ?: MaterialTheme.colorScheme.primary
-                val track = MaterialTheme.colorScheme.surfaceVariant
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(88.dp).clearAndSetSemantics { contentDescription = "" }, contentAlignment = Alignment.Center) {
-                        // The ring empties as the due date gets closer: a full month is a full ring.
-                        val frac = (status.daysLeft / 30f).coerceIn(0.02f, 1f)
-                        Canvas(Modifier.size(88.dp)) {
-                            val stroke = 8.dp.toPx()
-                            val inset = stroke / 2
-                            val arcSize = Size(size.width - stroke, size.height - stroke)
-                            drawArc(track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke))
-                            drawArc(ringColor, -90f, 360f * frac, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-                        }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(status.daysLeft.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text(stringResource(R.string.card_days), style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    Spacer(Modifier.width(16.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(if (card.statementDay != null) R.string.card_statement_due else R.string.card_owed),
-                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(money(status.statementDue, currency = cur), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                        Text(dueLabel(status) + " · " + stringResource(R.string.card_pay_by, dateText(status.nextDue)),
-                            style = MaterialTheme.typography.bodyMedium, color = dueColor(status), fontWeight = FontWeight.Medium)
-                        if (status.minimum.isPositive) {
-                            Text(stringResource(R.string.card_minimum, money(status.minimum, currency = cur)),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        status.statementDate?.let { d ->
-                            Text(stringResource(if (status.statementIssued) R.string.card_statement_closed else R.string.card_statement_closes, dateText(d)),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                HeroFigure(
+                    stringResource(if (card.statementDay != null) R.string.card_statement_due else R.string.card_owed),
+                    money(status.statementDue, currency = cur), MaterialTheme.colorScheme.onSurface,
+                ) {
+                    val soon = status.daysLeft <= 7 && status.statementDue.isPositive
+                    StatusTag(dueLabel(status), if (status.isOverdue) Tone.BAD else if (soon) Tone.WARN else Tone.NEUTRAL)
                 }
+                Text(
+                    listOfNotNull(
+                        stringResource(R.string.card_pay_by, dateText(status.nextDue)),
+                        if (status.minimum.isPositive) stringResource(R.string.card_minimum, money(status.minimum, currency = cur)) else null,
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (status.isOverdue) {
-                    Spacer(Modifier.height(8.dp))
                     Text(stringResource(R.string.card_overdue_amount, money(status.overdue, currency = cur)),
                         style = MaterialTheme.typography.bodyMedium, color = finance.expense, fontWeight = FontWeight.SemiBold)
                 }
@@ -167,13 +146,29 @@ internal fun CardSection(vm: MainViewModel, state: AppState.Ready, card: Account
             Button(onClick = { paying = true }, enabled = owed.isPositive, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.pay_card))
             }
+            card.creditLimitMinor?.takeIf { it > 0 }?.let { limit ->
+                val used = (owed.minor.toFloat() / limit).coerceIn(0f, 1f)
+                Spacer(Modifier.height(12.dp))
+                LinearProgressIndicator(progress = { used }, modifier = Modifier.fillMaxWidth().height(8.dp),
+                    color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.surfaceVariant, drawStopIndicator = {})
+                Caption(stringResource(R.string.card_limit_used, (owed.minor * 100 / limit).toInt()) + " · " +
+                    stringResource(R.string.card_available_of, money(Money(limit) - owed, currency = cur), money(Money(limit), currency = cur)))
+            }
+            // The whole debt, with what it is made of one tap away.
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp).clickable(role = Role.Button) { showDebt = true }.heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.card_debt), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(money(owed + stillToCome, currency = cur), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-
-        SectionCard(title = stringResource(R.string.card_debt)) {
-            StatLine(stringResource(R.string.card_owed_now), money(-owed, signed = true, currency = cur), finance.expense)
+        if (showDebt) DetailsSheet(stringResource(R.string.card_debt), onDismiss = { showDebt = false }) {
+            StatLine(stringResource(R.string.card_owed_now), money(owed, currency = cur), MaterialTheme.colorScheme.onSurface)
             if (status != null && card.statementDay != null) {
-                StatLine(stringResource(R.string.card_on_statement), money(status.statementDue, currency = cur), MaterialTheme.colorScheme.onSurface)
-                StatLine(stringResource(R.string.card_new_charges), money(status.newCharges, currency = cur), MaterialTheme.colorScheme.onSurface)
+                StatLine(stringResource(R.string.card_on_statement), money(status.statementDue, currency = cur), MaterialTheme.colorScheme.onSurfaceVariant)
+                StatLine(stringResource(R.string.card_new_charges), money(status.newCharges, currency = cur), MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (stillToCome.isPositive) {
                 StatLine(stringResource(R.string.card_installments_to_come), money(stillToCome, currency = cur), MaterialTheme.colorScheme.onSurface)
@@ -181,22 +176,12 @@ internal fun CardSection(vm: MainViewModel, state: AppState.Ready, card: Account
                 StatLine(stringResource(R.string.card_total_to_pay_off), money(owed + stillToCome, currency = cur),
                     MaterialTheme.colorScheme.onSurface, bold = true)
             }
-            card.creditLimitMinor?.takeIf { it > 0 }?.let { limit ->
-                val used = (owed.minor.toFloat() / limit).coerceIn(0f, 1f)
-                Spacer(Modifier.height(8.dp))
-                LinearProgressIndicator(progress = { used }, modifier = Modifier.fillMaxWidth().height(8.dp),
-                    color = finance.expense, trackColor = MaterialTheme.colorScheme.surfaceVariant, drawStopIndicator = {})
-                Spacer(Modifier.height(4.dp))
-                Row {
-                    Text(stringResource(R.string.card_limit_used, (owed.minor * 100 / limit).toInt()), Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(stringResource(R.string.card_available_of, money(Money(limit) - owed, currency = cur), money(Money(limit), currency = cur)),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            status?.statementDate?.let { d ->
+                Caption(stringResource(if (status.statementIssued) R.string.card_statement_closed else R.string.card_statement_closes, dateText(d)))
             }
         }
 
-        SectionCard(title = stringResource(R.string.card_subscriptions)) {
+        SectionCard(title = stringResource(R.string.card_subscriptions), icon = Icons.Filled.Autorenew) {
             if (subs.isEmpty()) {
                 Caption(stringResource(R.string.card_no_subscriptions))
             } else {
@@ -210,7 +195,7 @@ internal fun CardSection(vm: MainViewModel, state: AppState.Ready, card: Account
         }
 
         if (installments.isNotEmpty()) {
-            SectionCard(title = stringResource(R.string.card_installments)) {
+            SectionCard(title = stringResource(R.string.card_installments), icon = Icons.Filled.CalendarMonth) {
                 installments.forEach { r ->
                     val (n, total) = r.installmentProgress() ?: return@forEach
                     Row(Modifier.padding(top = 6.dp)) {
@@ -345,14 +330,14 @@ fun SubscriptionsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavContro
     SubScreen(stringResource(R.string.subscriptions), nav) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                SectionCard(title = stringResource(R.string.all_subscriptions)) {
+                SectionCard(title = stringResource(R.string.all_subscriptions), icon = Icons.Filled.Autorenew,
+                    info = { Text(stringResource(R.string.add_subscription_hint)) }) {
                     if (subs.isEmpty()) {
                         Caption(stringResource(R.string.no_subscriptions))
                     } else {
                         // Totals only add accounts in the household currency: amounts in other currencies are never summed.
                         val monthly = subs.filter { (snapshot.accountsById[it.accountId]?.currency ?: base) == base }.sumOf { it.monthlyMinor() }
-                        Text(stringResource(R.string.per_month, money(Money(monthly))), style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold)
+                        HeroAmount(stringResource(R.string.per_month, money(Money(monthly))))
                         Caption(stringResource(R.string.subs_per_year, money(Money(monthly * 12)), subs.size))
                     }
                 }
@@ -373,7 +358,6 @@ fun SubscriptionsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavContro
                 Button(onClick = { nav.navigate("recurring") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.add_subscription))
                 }
-                Caption(stringResource(R.string.add_subscription_hint))
             }
         }
     }

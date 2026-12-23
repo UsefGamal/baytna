@@ -1,5 +1,8 @@
 package com.baytna.app.ui
 
+import androidx.compose.material.icons.automirrored.filled.CallSplit
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Person
 import com.baytna.domain.time.MonthStarts
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -258,37 +261,35 @@ fun TransactionRow(
         IconBadge(if (tx.type == TransactionType.TRANSFER) Icons.Filled.SwapHoriz else CategoryIcons.of(category?.icon ?: "other"), tint)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            val splitCount = com.baytna.domain.model.Splits.decode(tx.splits).size
             val title = when {
                 tx.type == TransactionType.TRANSFER -> stringResource(R.string.transfer_from_to, account?.name ?: "", destination?.name ?: "")
-                splitCount >= 2 && category != null -> stringResource(R.string.split_title, category.displayName(), splitCount - 1)
                 category != null -> category.displayName()
                 else -> typeLabel(tx.type)
             }
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            // Who paid and how it is classified on one line, where the money came from and when on the next,
-            // so neither gets cut off behind the other.
-            val ownership = when {
-                tx.type == TransactionType.TRANSFER -> null
-                tx.ownership == Ownership.SHARED -> stringResource(R.string.shared)
-                tx.personalOwnerUserId == null || tx.personalOwnerUserId == tx.paidByUserId -> stringResource(R.string.personal)
-                else -> stringResource(R.string.personal_for, ownerName ?: "")
+            // One quiet line: tags for what is out of the ordinary, then who, when, where and the note.
+            Row(
+                Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (deleted) StatusTag(stringResource(R.string.deleted_label), Tone.BAD, icon = Icons.Filled.Delete)
+                if (tx.type != TransactionType.TRANSFER && tx.ownership == Ownership.PERSONAL) {
+                    val other = ownerName.takeIf { tx.personalOwnerUserId != tx.paidByUserId }
+                    StatusTag(other?.let { stringResource(R.string.personal_for, it) } ?: stringResource(R.string.personal), Tone.NEUTRAL,
+                        icon = Icons.Filled.Person)
+                }
+                if (com.baytna.domain.model.Splits.decode(tx.splits).size >= 2) {
+                    StatusTag(stringResource(R.string.split_tag), Tone.NEUTRAL, icon = Icons.AutoMirrored.Filled.CallSplit)
+                }
+                val facts = listOfNotNull(
+                    payer.takeIf { it.isNotBlank() && snapshot.members.size > 1 },
+                    if (showDate) whenLabel(tx.occurredAt) else null,
+                    if (tx.type != TransactionType.TRANSFER) account?.name else null,
+                    tx.note.takeIf { it.isNotBlank() },
+                ) + com.baytna.domain.model.Tags.decode(tx.tags).map { "#$it" }
+                Text(facts.joinToString(" · "), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            val muted = MaterialTheme.colorScheme.onSurfaceVariant
-            Text(
-                listOfNotNull(stringResource(R.string.paid_by, payer), ownership).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            val where = listOfNotNull(
-                if (tx.type != TransactionType.TRANSFER) account?.name else null,
-                if (showDate) whenLabel(tx.occurredAt) else null,
-                tx.note.takeIf { it.isNotBlank() },
-            ) + com.baytna.domain.model.Tags.decode(tx.tags).map { "#$it" }
-            if (where.isNotEmpty()) {
-                Text(where.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = muted,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (deleted) Text(stringResource(R.string.deleted_label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
         }
         Spacer(Modifier.width(8.dp))
         val sign = when (tx.type) {

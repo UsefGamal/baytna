@@ -53,11 +53,8 @@ import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
-import com.baytna.domain.finance.CashFlowCalculator
-import com.baytna.domain.invest.PortfolioHistory
 import com.baytna.domain.model.AccountType
 import com.baytna.domain.model.BudgetWarning
-import com.baytna.domain.model.CategoryType
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
@@ -67,6 +64,7 @@ import com.baytna.domain.planning.SalaryChecklist
 import com.baytna.domain.planning.SalaryDay
 import com.baytna.domain.planning.SalaryStep
 import com.baytna.domain.planning.SalaryStepState
+import com.baytna.app.data.repo.salaryChecklist
 import java.time.LocalDate
 
 /** The checklist for the newest salary, with each step read from the household's records; null when no recent salary is recorded. */
@@ -77,24 +75,8 @@ internal fun rememberSalaryChecklist(vm: MainViewModel, state: AppState.Ready): 
     val today = today()
     val history by vm.portfolioHistory.collectAsStateWithLifecycle()
     val marked = state.settings.salaryStepsMarked
-    val arrival = remember(snapshot, starts, today) {
-        val categories = snapshot.categories.filter { it.systemKey == "salary" && it.type == CategoryType.INCOME }.map { it.id }.toSet()
-        SalaryDay.latest(snapshot.spendableLedger, categories, starts, today)
-    } ?: return null
-    return remember(snapshot, starts, arrival, history, marked) {
-        SalaryDay.checklist(
-            arrival, starts, snapshot.household.savingsPlan, movedSince(state, arrival), investedSince(history, state, arrival),
-            SalaryStep.entries.filter { "${arrival.month}:${it.name}" in marked }.toSet(),
-        )
-    }
+    return remember(snapshot, starts, today, history, marked) { snapshot.salaryChecklist(starts, today, history, marked) }
 }
-
-private fun movedSince(state: AppState.Ready, arrival: SalaryArrival): Money = CashFlowCalculator.savingsMovements(
-    state.snapshot.ledgerIn(SalaryDay.period(arrival, state.monthStarts)), state.snapshot.savingsAccountIds,
-).net
-
-private fun investedSince(history: List<com.baytna.domain.invest.PortfolioPoint>, state: AppState.Ready, arrival: SalaryArrival): Money? =
-    PortfolioHistory.waterfall(history, SalaryDay.period(arrival, state.monthStarts))?.let { it.putIn - it.takenOut }
 
 /** Home card while a salary's checklist is open. */
 @Composable

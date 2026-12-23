@@ -2,14 +2,12 @@ package com.baytna.app.notify
 
 import com.baytna.app.data.db.monthStarts
 import com.baytna.domain.time.MonthStarts
-import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -23,7 +21,13 @@ import com.baytna.app.BaytnaApp
 import com.baytna.app.MainActivity
 import com.baytna.app.R
 import com.baytna.app.data.repo.cardStatus
+import com.baytna.app.data.prefs.Settings
 import com.baytna.app.data.prefs.SettingsStore
+import com.baytna.app.data.repo.HouseholdForecast
+import com.baytna.app.data.repo.HouseholdSnapshot
+import com.baytna.app.data.repo.salaryChecklist
+import com.baytna.app.ui.ExtrasState
+import com.baytna.app.ui.PlanningState
 import com.baytna.app.data.repo.BaytnaRepository
 import com.baytna.app.data.repo.plan
 import com.baytna.app.data.repo.toAllocation
@@ -83,8 +87,8 @@ class Reminders(
     /** The daily run and turning reminders on can overlap; one at a time, so nothing is shown twice. */
     private val running = Mutex()
 
-    fun hasPermission(): Boolean = Build.VERSION.SDK_INT < 33 ||
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    /** False while the phone blocks Baytna's notifications, whether by the Android 13 permission or in its settings. */
+    fun hasPermission(): Boolean = NotificationManagerCompat.from(appContext).areNotificationsEnabled()
 
     /**
      * Turns the daily check on or off. Called on every app start and after every run: each time the next run is set
@@ -108,10 +112,11 @@ class Reminders(
         if (hide) Fmt.withCurrency(context, HIDDEN_AMOUNT, currency) else Fmt.money(context, money, locale, currency = currency)
 
     /**
-     * Works out today's reminders. Pure apart from reading Room, so it is unit tested. [hide] masks every amount, so
-     * privacy mode covers notifications too.
+     * Works out today's reminders. Pure apart from reading Room, so it is unit tested. [prefs] are this
+     * phone's settings; hidden amounts are masked here too, so privacy mode covers notifications.
      */
-    suspend fun compute(today: LocalDate = LocalDate.now(CAIRO), hide: Boolean = false): List<Reminder> {
+    suspend fun compute(today: LocalDate = LocalDate.now(CAIRO), prefs: Settings = Settings()): List<Reminder> {
+        val hide = prefs.hideAmounts
         val h = repo.currentHousehold() ?: return emptyList()
         val out = mutableListOf<Reminder>()
         val locale = context.resources.configuration.locales[0]
@@ -158,6 +163,7 @@ class Reminders(
         out += cardPayments(today, locale, hide)
         debts?.let { out += debtReminders(it, h.id, today, locale, hide) }
         invest?.let { out += certificates(it, h.id, today, locale, hide) }
+        if (snapshot != null) out += planningReminders(snapshot, today, locale, prefs)
         return out
     }
 
@@ -169,6 +175,92 @@ class Reminders(
             late == 0L -> "today"
             else -> "late${(late / 7).coerceAtMost(4)}"
         }
+    }
+
+    /** Salary day steps, yearly costs coming up, an account running short before salary, and the zakat day. */
+    private suspend fun planningReminders(
+        snapshot: HouseholdSnapshot, today: LocalDate, locale: java.util.Locale, prefs: Settings,
+    ): List<Reminder> {
+        val hide = prefs.hideAmounts
+        val id = snapshot.household.id
+        val starts = snapshot.household.monthStarts()
+        val planning = PlanningState(
+            repo.observeGoals(id).first(), repo.observeContributions(id).first(), repo.observeRecurring(id).first(), emptyList(),
+        )
+        val dayMonth = DateTimeFormatter.ofPattern("d MMMM", locale)
+        fun planned(key: String, title: String, text: String, route: String) = Reminder(key, title, text, route, ReminderTopic.PLANNING)
+        val out = mutableListOf<Reminder>()
+
+        val history = invest?.observePortfolioHistory(id)?.first().orEmpty()
+        snapshot.salaryChecklist(starts, today, history, prefs.salaryStepsMarked)?.takeIf { it.isCurrent(today) }?.let { list ->
+            // Once when the salary arrives, and once more if steps are still open after five days.
+            val step = if (ChronoUnit.DAYS.between(list.arrival.date, today) < 5) 0 else 5
+            out += planned(
+                "salary:${list.arrival.month}:$step",
+                context.getString(R.string.salary_home_title, Fmt.monthTitle(list.arrival.month, locale)),
+                context.getString(R.string.salary_progress, list.doneCount, list.steps.size),
+                "salary-day",
+            )
+        }
+
+        val names = planning.yearlyCosts.associate { it.id to it.name }
+        val billNames = planning.rules.filter { it.isActive && it.deletedAt == null }.map { it.name.trim().lowercase() }.toSet()
+        for (cost in planning.yearlyPlan(today, starts).costs) {
+            val name = names[cost.id] ?: continue
+            val step = when (ChronoUnit.DAYS.between(today, cost.dueDate)) {
+                in Long.MIN_VALUE..0L -> 0
+                in 1L..7L -> 7
+                in 8L..30L -> 30
+                else -> continue
+            }
+            // A cost with a recurring bill of the same name is already announced as that bill when it falls due.
+            if (step == 0 && name.trim().lowercase() in billNames) continue
+            // A month ahead only matters while money is still missing.
+            if (step == 30 && cost.ready) continue
+            out += planned(
+                "yearly:${cost.id}:${cost.dueDate}:$step",
+                if (step == 0) context.getString(R.string.reminder_yearly_due, name)
+                else context.getString(R.string.reminder_yearly_soon, name, cost.dueDate.format(dayMonth)),
+                if (cost.ready) context.getString(R.string.reminder_yearly_ready, amount(cost.cost, locale, hide))
+                else context.getString(R.string.reminder_yearly_left, amount(cost.remaining, locale, hide), amount(cost.cost, locale, hide)),
+                "yearly/${cost.id}",
+            )
+        }
+
+        val extras = ExtrasState(
+            debts?.observeDebts(id)?.first().orEmpty(), debts?.observePayments(id)?.first().orEmpty(), debts?.observeGameyas(id)?.first().orEmpty(),
+        )
+        val household = HouseholdForecast(snapshot, planning, extras, today, prefs.forecastAccountId)
+        val account = household.accounts.firstOrNull { it.id == household.mainAccountId }
+        val forecast = account?.let { household.of(it.id) }
+        val short = forecast?.firstBelowZero
+        if (account != null && forecast != null && short != null) {
+            // Once per salary, not every morning until it arrives.
+            out += planned(
+                "short:${account.id}:${household.nextSalary}",
+                context.getString(R.string.reminder_short_title, account.name),
+                context.getString(R.string.forecast_short, short.date.format(dayMonth), amount(-forecast.lowest.balance, locale, hide)),
+                "forecast",
+            )
+        }
+
+        prefs.zakatDay?.let { day ->
+            val step = when (day.daysLeft(today)) {
+                0L -> 0
+                in 1L..7L -> 7
+                in 8L..30L -> 30
+                else -> return@let
+            }
+            val date = day.next(today)
+            out += planned(
+                "zakat:$date:$step",
+                if (step == 0) context.getString(R.string.reminder_zakat_today)
+                else context.getString(R.string.reminder_zakat_soon, date.format(dayMonth)),
+                context.getString(R.string.reminder_zakat_text),
+                "zakat",
+            )
+        }
+        return out
     }
 
     /** Certificates 30 and 7 days before they mature, and once they have, while there is time to choose what comes next. */
@@ -293,7 +385,7 @@ class Reminders(
      * In the first three days of a new budget quarter (January, April, July, October budget months), the quarter
      * review. Skipped for a quarter with no entries.
      */
-    private fun quarterReview(snapshot: com.baytna.app.data.repo.HouseholdSnapshot, today: LocalDate, starts: MonthStarts): Reminder? {
+    private fun quarterReview(snapshot: HouseholdSnapshot, today: LocalDate, starts: MonthStarts): Reminder? {
         val month = budgetMonthOf(today, starts)
         if ((month.monthValue - 1) % 3 != 0) return null
         if (today.isAfter(Period.month(month, starts).startDate.plusDays(2))) return null
@@ -366,7 +458,7 @@ class Reminders(
         if (!prefs.remindersEnabled) return 0
         settings.setLastReminderRun(today)
         if (!hasPermission()) return 0
-        val all = compute(today, prefs.hideAmounts)
+        val all = compute(today, prefs)
         val sent = settings.sentReminders.first()
         val fresh = all.filter { it.key !in sent }
         if (fresh.isEmpty()) return 0

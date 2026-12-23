@@ -172,6 +172,9 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 }
             }
         }
+        if (!state.settings.remindersEnabled && !state.settings.reminderOfferDismissed) {
+            item(key = "reminder-offer") { SectionCard { ReminderOffer(vm) } }
+        }
         if (salary != null) item(key = "salary") { SalaryDayCard(salary) { nav.navigate("salary-day") } }
         if (com.baytna.domain.finance.Weeks.isCheckInDay(today)) {
             item(key = "week") {
@@ -266,7 +269,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     Text(stringResource(R.string.budget_empty_body), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { nav.navigate("budgets") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.set_up_budget)) }
+                    Button(onClick = { nav.navigateTabRoute("budgets") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.set_up_budget)) }
                 } else {
                     val report = BudgetMath.report(Money(b.budget.planningIncomeMinor), b.allocations.map { it.toAllocation() }, byCategory)
                     val warning = BudgetMath.warningFor(report.totalActual, report.totalAvailable)
@@ -303,7 +306,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     val overs = report.lines.count { it.warning == BudgetWarning.OVER_100 }
                     if (overs > 0) Text(stringResource(R.string.categories_over_limit, overs), color = finance.expense,
                         style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { nav.navigate("budgets") }) { Text(stringResource(R.string.view_budget)) }
+                    TextButton(onClick = { nav.navigateTabRoute("budgets") }) { Text(stringResource(R.string.view_budget)) }
                 }
             }
         }

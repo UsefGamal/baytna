@@ -19,8 +19,6 @@ import com.baytna.app.ui.MonthSelector
 import com.baytna.domain.time.budgetMonthOf
 import com.baytna.domain.time.CAIRO
 import com.baytna.domain.time.MonthStarts
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -91,10 +89,6 @@ import android.widget.Toast
 fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val context = LocalContext.current
     val language = currentLocale().language
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        vm.setReminders(granted)
-        if (!granted) Toast.makeText(context, R.string.reminders_denied, Toast.LENGTH_LONG).show()
-    }
 
     LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -202,15 +196,7 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
         }
         item {
-            SectionCard(title = stringResource(R.string.reminders)) {
-                SwitchRow(stringResource(R.string.reminders_hint), state.settings.remindersEnabled, { on ->
-                    if (on && android.os.Build.VERSION.SDK_INT >= 33 && !vm.container.reminders.hasPermission()) {
-                        permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        vm.setReminders(on)
-                    }
-                }, style = MaterialTheme.typography.bodyMedium)
-            }
+            RemindersCard(vm, state)
         }
         item {
             SectionCard(title = stringResource(R.string.appearance)) {

@@ -274,6 +274,8 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         com.baytna.app.data.prices.PriceScheduler.schedule(container.appContext, s.autoPrices, s.pricesWifiOnly)
     }
 
+    fun dismissReminderOffer() = viewModelScope.launch { container.settings.dismissReminderOffer() }
+
     /** Turns daily reminders on or off; when turning on, shows anything already due right away. */
     fun setReminders(enabled: Boolean) = viewModelScope.launch {
         container.settings.setRemindersEnabled(enabled)

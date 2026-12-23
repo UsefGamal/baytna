@@ -392,7 +392,7 @@ private fun HeaderCell(text: String) {
 @Composable
 private fun AmountCell(text: String, bold: Boolean = false, onClick: () -> Unit) {
     Text(
-        text, Modifier.width(CELL_WIDTH).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
+        text, Modifier.width(CELL_WIDTH).clickable(role = Role.Button, onClick = onClick).padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
         style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End,
         fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Medium,
         maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp),

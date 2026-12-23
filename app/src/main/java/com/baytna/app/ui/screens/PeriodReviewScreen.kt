@@ -1,5 +1,6 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.BarChart
@@ -148,7 +149,7 @@ private fun MonthsCard(review: PeriodReview) {
     val finance = LocalFinanceColors.current
     val fmt = remember(locale) { Fmt.dateFormat(if (review.months.size > 3) "MMMMM" else "MMM", locale) }
     val top = review.months.maxOf { maxOf(it.income.minor, it.expenses.minor, it.savedNet.minor) }.coerceAtLeast(1)
-    val colors = listOf(finance.income, finance.warning, MaterialTheme.colorScheme.primary)
+    val colors = listOf(finance.income, finance.expense, finance.transfer)
     val spoken = stringResource(R.string.period_months_description)
     SectionCard(title = stringResource(R.string.period_months_title), icon = Icons.Filled.BarChart) {
         Row(
@@ -208,7 +209,9 @@ private fun SavingsMovedCard(review: PeriodReview) {
                     }
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(money(value, signed = true), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                // One width for both rows, so their bars share the same zero line.
+                Text(money(value, signed = true), Modifier.width(104.dp), style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
             }
         }
         StatLine(stringResource(R.string.period_saved_net), money(s.net, signed = true), MaterialTheme.colorScheme.primary, bold = true)
@@ -274,23 +277,26 @@ private fun DriftCard(review: PeriodReview, state: AppState.Ready) {
         review.drift.forEach { d ->
             val name = d.categoryId?.let { state.snapshot.categoriesById[it] }?.displayName() ?: uncategorized
             val diff = d.difference
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1)
-                Text(money(d.before) + " → " + money(d.now), style = MaterialTheme.typography.bodyMedium)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    when {
-                        diff.isPositive -> "▲ " + money(diff)
-                        diff.minor < 0 -> "▼ " + money(-diff)
-                        else -> "="
-                    },
-                    color = when {
-                        diff.isPositive -> finance.expense
-                        diff.minor < 0 -> finance.income
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                )
+            Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        when {
+                            diff.isPositive -> "▲ " + money(diff)
+                            diff.minor < 0 -> "▼ " + money(-diff)
+                            else -> "="
+                        },
+                        color = when {
+                            diff.isPositive -> finance.expense
+                            diff.minor < 0 -> finance.income
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Text(money(d.before) + " → " + money(d.now), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

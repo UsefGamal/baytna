@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Flag
@@ -270,7 +271,7 @@ internal fun SavingsRateCard(status: FiStatus, settings: FiSettings) {
     val grid = MaterialTheme.colorScheme.outlineVariant
     val target = settings.savingsRateTarget
     val noIncome = stringResource(R.string.fi_no_income)
-    SectionCard(title = stringResource(R.string.fi_savings_rate)) {
+    SectionCard(title = stringResource(R.string.fi_savings_rate), icon = Icons.Filled.Savings) {
         Muted(stringResource(R.string.fi_savings_rate_helper))
         Spacer(Modifier.height(8.dp))
         val maxTenths = (status.savingsRates.mapNotNull { it.rateTenths }.maxOrNull() ?: 0L)

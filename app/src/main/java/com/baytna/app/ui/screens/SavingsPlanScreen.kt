@@ -1,5 +1,18 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import com.baytna.app.ui.HeroAmount
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,9 +100,10 @@ fun SavingsPlanScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                 }
             } else {
                 item {
-                    SectionCard(title = stringResource(R.string.plan_every_month), action = stringResource(R.string.edit),
-                        onAction = { editing = true }) {
-                        Text(money(plan.monthly), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    SectionCard(title = stringResource(R.string.plan_every_month), icon = Icons.Filled.Savings, action = stringResource(R.string.edit),
+                        onAction = { editing = true }, info = { Text(stringResource(R.string.plan_note)) }) {
+                        HeroAmount(money(plan.monthly))
+                        Spacer(Modifier.height(8.dp))
                         PlanSplit(plan)
                     }
                 }
@@ -97,8 +111,7 @@ fun SavingsPlanScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
             }
             item { GuideCard(fi, suggestion, plan) { share -> vm.launch { setSavingsPlan(plan.monthly.minor, share) } } }
             if (plan.isSet && plan.toInvest.isPositive) item { WhereToInvestCard(vm, state, plan) { editingMix = true } }
-            if (snapshot.savingsAccountIds.isEmpty()) item { Muted(stringResource(R.string.plan_needs_savings)) }
-            item { Muted(stringResource(R.string.plan_note)) }
+            if (snapshot.savingsAccountIds.isEmpty()) item { Muted(stringResource(R.string.plan_needs_savings_short)) }
             item { Muted(stringResource(R.string.guide_disclaimer)) }
         }
     }
@@ -132,21 +145,16 @@ private fun suggestion(state: AppState.Ready, planning: PlanningState, fi: FiSta
 /** The three steps in order, which one the household is on, and what that means for the plan. */
 @Composable
 private fun GuideCard(fi: FiStatus?, suggestion: PlanSuggestion?, plan: SavingsPlan, onUse: (Int) -> Unit) {
-    SectionCard(title = stringResource(R.string.guide_title)) {
+    if (fi == null || suggestion == null) {
+        SectionCard(title = stringResource(R.string.guide_title), icon = Icons.Filled.Checklist) { Muted(stringResource(R.string.guide_needs_data)) }
+        return
+    }
+    val fundFirst = suggestion.fundFirst
+    SectionCard(title = stringResource(R.string.guide_title), icon = Icons.Filled.Checklist, info = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (fi == null || suggestion == null) {
-                Muted(stringResource(R.string.guide_needs_data))
-                return@Column
-            }
-            val emergency = fi.milestones.first { it.kind == MilestoneKind.EMERGENCY_FUND }
-            GuideRow(GuideStep.CLEAR_CARD, suggestion.step, stringResource(R.string.guide_card), stringResource(R.string.guide_card_hint))
-            GuideRow(GuideStep.EMERGENCY_FUND, suggestion.step, stringResource(R.string.guide_emergency),
-                stringResource(R.string.fi_amount_of, money(emergency.current ?: Money.ZERO), money(emergency.target ?: Money.ZERO)))
-            GuideRow(GuideStep.INVEST, suggestion.step, stringResource(R.string.guide_invest), stringResource(R.string.guide_invest_hint))
             suggestion.monthly?.let {
-                Text(stringResource(R.string.guide_suggest_amount, money(it), percentText(InvestGuide.SAVE_PERCENT)), style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.guide_suggest_amount, money(it), percentText(InvestGuide.SAVE_PERCENT)))
             }
-            val fundFirst = suggestion.fundFirst
             Text(
                 if (fundFirst != null) stringResource(R.string.guide_suggest_fund_first, percentText(suggestion.investPercent), money(fundFirst),
                     percentText(InvestGuide.INVEST_PERCENT))
@@ -158,53 +166,74 @@ private fun GuideCard(fi: FiStatus?, suggestion: PlanSuggestion?, plan: SavingsP
                     },
                     percentText(suggestion.investPercent),
                 ),
-                style = MaterialTheme.typography.bodyLarge,
             )
-            if (plan.isSet && plan.investPercent != suggestion.investPercent) {
-                Button(onClick = { onUse(suggestion.investPercent) }) {
-                    Text(stringResource(R.string.guide_use_share, percentText(suggestion.investPercent)))
-                }
+            Muted(stringResource(R.string.guide_card) + ": " + stringResource(R.string.guide_card_hint))
+            Muted(stringResource(R.string.guide_invest) + ": " + stringResource(R.string.guide_invest_hint))
+        }
+    }) {
+        val emergency = fi.milestones.first { it.kind == MilestoneKind.EMERGENCY_FUND }
+        GuideRow(GuideStep.CLEAR_CARD, suggestion.step, stringResource(R.string.guide_card), null)
+        GuideRow(GuideStep.EMERGENCY_FUND, suggestion.step, stringResource(R.string.guide_emergency),
+            stringResource(R.string.fi_amount_of, money(emergency.current ?: Money.ZERO), money(emergency.target ?: Money.ZERO)))
+        GuideRow(GuideStep.INVEST, suggestion.step, stringResource(R.string.guide_invest), null)
+        HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        suggestion.monthly?.let { StatLine(stringResource(R.string.guide_line_monthly), money(it), MaterialTheme.colorScheme.onSurface) }
+        fundFirst?.let { StatLine(stringResource(R.string.guide_line_fund), money(it), MaterialTheme.colorScheme.onSurface) }
+        StatLine(stringResource(R.string.guide_line_share), percentText(suggestion.investPercent), MaterialTheme.colorScheme.onSurface)
+        if (plan.isSet && plan.investPercent != suggestion.investPercent) {
+            Spacer(Modifier.height(4.dp))
+            Button(onClick = { onUse(suggestion.investPercent) }) {
+                Text(stringResource(R.string.guide_use_share, percentText(suggestion.investPercent)))
             }
         }
     }
 }
 
 @Composable
-private fun GuideRow(step: GuideStep, now: GuideStep, title: String, hint: String) {
-    val status = stringResource(
-        when {
-            step == now -> R.string.guide_now
-            step < now -> R.string.guide_done
-            else -> R.string.guide_later
-        },
-    )
-    Column(Modifier.fillMaxWidth()) {
-        Row {
-            Text(title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (step == now) FontWeight.SemiBold else FontWeight.Normal)
-            Text(status, style = MaterialTheme.typography.labelMedium,
-                color = if (step == now) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+private fun GuideRow(step: GuideStep, now: GuideStep, title: String, hint: String?) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (step == now) FontWeight.SemiBold else FontWeight.Normal)
+            hint?.let { Muted(it) }
         }
-        Muted(hint)
+        Spacer(Modifier.width(8.dp))
+        StepTag(done = step < now, now = step == now)
     }
+}
+
+/** Done, Now or Later, the same on every list of steps. */
+@Composable
+internal fun StepTag(done: Boolean, now: Boolean) = when {
+    done -> StatusTag(stringResource(R.string.guide_done), Tone.GOOD)
+    now -> StatusTag(stringResource(R.string.guide_now), Tone.WARN, icon = Icons.Filled.Schedule)
+    else -> StatusTag(stringResource(R.string.guide_later), Tone.NEUTRAL)
 }
 
 /** What is left of this month's investment money split by type, leaning toward the types that are below their share today. */
 @Composable
 private fun WhereToInvestCard(vm: MainViewModel, state: AppState.Ready, plan: SavingsPlan, onEditMix: () -> Unit) {
     val buy = rememberTargetView(vm, state).check.buy ?: return
-    SectionCard(title = stringResource(R.string.mix_title), action = stringResource(R.string.mix_edit), onAction = onEditMix) {
-        Muted(
-            if (buy.nextMonth) stringResource(R.string.target_buy_next_month, money(buy.amount))
-            else stringResource(R.string.mix_hint, money(buy.amount)),
-        )
-        buy.parts.forEach { (bucket, amount) ->
-            StatLine(
-                stringResource(R.string.mix_line, stringResource(bucketLabel(bucket)), percentText(plan.mix.percent(bucket))),
-                money(amount), MaterialTheme.colorScheme.onSurface,
-            )
+    SectionCard(title = stringResource(R.string.mix_title), icon = Icons.Filled.PieChart, info = {
+        Text(stringResource(R.string.mix_hint, money(buy.amount)))
+        buy.parts.forEach { (bucket, _) ->
+            Text(stringResource(bucketLabel(bucket)), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
             Muted(stringResource(bucketWhy(bucket)))
         }
+    }) {
+        Muted(stringResource(if (buy.nextMonth) R.string.target_buy_next_month else R.string.target_buy_this_month, money(buy.amount)))
+        buy.parts.forEach { (bucket, amount) ->
+            InvestPartRow(bucket, amount, buy.amount, stringResource(R.string.mix_line, stringResource(bucketLabel(bucket)), percentText(plan.mix.percent(bucket))))
+        }
+        TextButton(onClick = onEditMix) { Text(stringResource(R.string.mix_edit)) }
+    }
+}
+
+/** One type to buy: its name, the amount, and a bar for its part of [total]. */
+@Composable
+internal fun InvestPartRow(bucket: Bucket, amount: Money, total: Money, label: String = stringResource(bucketLabel(bucket))) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        StatLine(label, money(amount), MaterialTheme.colorScheme.onSurface)
+        Bar((amount.minor.toFloat() / total.minor.coerceAtLeast(1)).coerceIn(0f, 1f), bucketColor(bucket))
     }
 }
 
@@ -285,28 +314,36 @@ private fun PlanMonthCard(vm: MainViewModel, state: AppState.Ready, plan: Saving
     val history by vm.portfolioHistory.collectAsStateWithLifecycle()
     val invested = remember(history, period) { PortfolioHistory.waterfall(history, period) }
 
-    SectionCard(title = stringResource(R.string.plan_this_month)) {
+    SectionCard(title = stringResource(R.string.plan_this_month), icon = Icons.Filled.CalendarMonth, info = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BudgetProgress(month.percent, BudgetWarning.NONE)
-            Text(stringResource(R.string.plan_moved_of, money(month.moved), money(plan.monthly)), style = MaterialTheme.typography.bodyLarge)
-            if (month.done) {
-                Text(stringResource(R.string.plan_done), color = LocalFinanceColors.current.income, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.plan_needs_savings))
+            month.shareOfIncome?.let { Text(stringResource(R.string.plan_of_income, percentText(it))) }
+            if (invested?.partial == true) Text(stringResource(R.string.plan_invested_since, dateText(invested.from)))
+        }
+    }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (month.done) stringResource(R.string.plan_moved_of, money(month.moved), money(plan.monthly))
+                else stringResource(R.string.plan_left, money(month.remaining)),
+                Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
+            )
+            if (month.done) StatusTag(stringResource(R.string.guide_done), Tone.GOOD)
+        }
+        Spacer(Modifier.height(4.dp))
+        BudgetProgress(month.percent, BudgetWarning.NONE)
+        if (!month.done) Muted(stringResource(R.string.plan_moved_of, money(month.moved), money(plan.monthly)))
+        if (plan.toInvest.isPositive) {
+            Spacer(Modifier.height(12.dp))
+            Text(stringResource(R.string.plan_invested), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            if (invested == null) {
+                Muted(stringResource(R.string.plan_invested_unknown))
             } else {
-                Text(stringResource(R.string.plan_left, money(month.remaining)), fontWeight = FontWeight.SemiBold)
+                val added = invested.putIn - invested.takenOut
+                Spacer(Modifier.height(4.dp))
+                BudgetProgress((Percent.of(added.minor.coerceAtLeast(0), plan.toInvest.minor) ?: 0).toLong(), BudgetWarning.NONE)
+                Muted(stringResource(R.string.plan_invested_of, money(added), money(plan.toInvest)))
             }
-            month.shareOfIncome?.let { Muted(stringResource(R.string.plan_of_income, percentText(it))) }
-            if (plan.toInvest.isPositive) {
-                Text(stringResource(R.string.plan_invested), style = MaterialTheme.typography.titleSmall)
-                if (invested == null) {
-                    Muted(stringResource(R.string.plan_invested_unknown))
-                } else {
-                    val added = invested.putIn - invested.takenOut
-                    BudgetProgress((Percent.of(added.minor.coerceAtLeast(0), plan.toInvest.minor) ?: 0).toLong(), BudgetWarning.NONE)
-                    Text(stringResource(R.string.plan_invested_of, money(added), money(plan.toInvest)), style = MaterialTheme.typography.bodyLarge)
-                    if (invested.partial) Muted(stringResource(R.string.plan_invested_since, dateText(invested.from)))
-                }
-                TextButton(onClick = onOpenInvestments) { Text(stringResource(R.string.plan_open_investments)) }
-            }
+            TextButton(onClick = onOpenInvestments) { Text(stringResource(R.string.plan_open_investments)) }
         }
     }
 }

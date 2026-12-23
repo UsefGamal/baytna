@@ -1,5 +1,13 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Schedule
+import com.baytna.app.ui.HeroAmount
+import com.baytna.app.ui.InfoButton
+import com.baytna.app.ui.SectionTitle
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -121,22 +129,22 @@ fun YearlyCostsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                 item { EmptyState(stringResource(R.string.yearly_empty)) }
             } else {
                 item {
-                    SectionCard(title = stringResource(R.string.yearly_this_month)) {
+                    SectionCard(title = stringResource(R.string.yearly_this_month), icon = Icons.Filled.Savings, info = { Text(stringResource(R.string.yearly_note)) }) {
                         if (plan.leftThisMonth.isPositive) {
-                            Text(money(plan.leftThisMonth), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text(stringResource(R.string.yearly_still_to_set_aside, money(plan.monthShare)))
+                            HeroAmount(money(plan.leftThisMonth))
+                            Muted(stringResource(R.string.yearly_still_to_set_aside, money(plan.monthShare)))
                         } else {
-                            Text(stringResource(R.string.yearly_month_done), color = LocalFinanceColors.current.income, fontWeight = FontWeight.SemiBold)
+                            StatusTag(stringResource(R.string.yearly_month_done), Tone.GOOD)
                         }
-                        Muted(stringResource(R.string.yearly_total, money(plan.yearTotal)))
-                        Muted(stringResource(R.string.yearly_note))
+                        Spacer(Modifier.height(8.dp))
+                        StatLine(stringResource(R.string.yearly_total_label), money(plan.yearTotal), MaterialTheme.colorScheme.onSurface)
                     }
                 }
                 items(plan.costs, key = { it.id }) { c -> CostCard(c, names[c.id].orEmpty()) { nav.navigate("yearly/${c.id}") } }
             }
             if (bills.isNotEmpty()) item {
-                SectionCard(title = stringResource(R.string.yearly_bills_title)) {
-                    Muted(stringResource(R.string.yearly_bills_hint))
+                SectionCard(title = stringResource(R.string.yearly_bills_title), icon = Icons.Filled.DateRange,
+                    info = { Text(stringResource(R.string.yearly_bills_hint)) }) {
                     bills.forEach { b ->
                         val due = LocalDate.parse(b.nextDueDate)
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -152,8 +160,8 @@ fun YearlyCostsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                 }
             }
             if (plan.costs.isNotEmpty()) item {
-                SectionCard(title = stringResource(R.string.yearly_ahead_title)) {
-                    Muted(stringResource(R.string.yearly_ahead_hint))
+                SectionCard(title = stringResource(R.string.yearly_ahead_title), icon = Icons.Filled.BarChart,
+                    info = { Text(stringResource(R.string.yearly_ahead_hint)) }) {
                     val top = plan.months.maxOf { it.setAside.minor }.coerceAtLeast(1)
                     plan.months.forEach { m -> MonthAheadRow(m, top, names) }
                 }
@@ -173,23 +181,33 @@ private fun CostCard(c: YearlyCostStatus, name: String, onClick: () -> Unit) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 Muted(dueText(c.kind, c.dueDate))
             }
-            Text(percentText(c.percent.toInt()), fontWeight = FontWeight.SemiBold)
+            CostTag(c)
         }
         Spacer(Modifier.height(8.dp))
         CostProgress(c)
     }
 }
 
+/** Where a cost stands, in a word. */
+@Composable
+private fun CostTag(c: YearlyCostStatus) = when {
+    c.isDue -> StatusTag(stringResource(R.string.yearly_tag_due), Tone.WARN)
+    c.ready -> StatusTag(stringResource(R.string.yearly_tag_ready), Tone.GOOD)
+    c.leftThisMonth.isPositive -> StatusTag(stringResource(R.string.plan_this_month), Tone.NEUTRAL, icon = Icons.Filled.Schedule)
+    else -> StatusTag(stringResource(R.string.guide_done), Tone.GOOD)
+}
+
 @Composable
 private fun CostProgress(c: YearlyCostStatus) {
     BudgetProgress(c.percent, BudgetWarning.NONE)
-    Text(stringResource(R.string.saved_of_target, money(c.saved), money(c.cost)), style = MaterialTheme.typography.bodyMedium)
-    val finance = LocalFinanceColors.current
+    Text(stringResource(R.string.saved_of_target, money(c.saved), money(c.cost)) + " · " + percentText(c.percent.toInt()),
+        Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium)
     when {
-        c.isDue -> Text(stringResource(R.string.yearly_is_due), color = finance.warning, fontWeight = FontWeight.SemiBold)
-        c.ready -> Text(stringResource(R.string.yearly_ready), color = finance.income, fontWeight = FontWeight.SemiBold)
-        c.leftThisMonth.isPositive -> Text(stringResource(R.string.yearly_left_this_month, money(c.leftThisMonth), c.monthsLeft))
-        else -> Text(stringResource(R.string.yearly_month_done), color = finance.income)
+        c.isDue -> Text(stringResource(R.string.yearly_is_due), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        c.ready -> Unit
+        c.leftThisMonth.isPositive -> Text(stringResource(R.string.yearly_left_this_month, money(c.leftThisMonth), c.monthsLeft),
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        else -> Muted(stringResource(R.string.yearly_month_done))
     }
 }
 
@@ -241,11 +259,15 @@ fun YearlyCostDetailScreen(vm: MainViewModel, state: AppState.Ready, id: String,
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 SectionCard {
-                    Text(money(cost.saved), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SectionTitle(dueText(cost.kind, cost.dueDate), kindIcon(cost.kind), modifier = Modifier.weight(1f))
+                        CostTag(cost)
+                        if (cost.kind.hijri != null) InfoButton(goal.name) { Text(stringResource(R.string.yearly_hijri_hint)) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    HeroAmount(money(cost.saved))
                     CostProgress(cost)
                     if (!cost.ready) Muted(stringResource(R.string.remaining_amount, money(cost.remaining)))
-                    Muted(dueText(cost.kind, cost.dueDate))
-                    if (cost.kind.hijri != null) Muted(stringResource(R.string.yearly_hijri_hint))
                     Spacer(Modifier.height(8.dp))
                     // The one filled button is what the cost needs next: saving, or closing it once it is saved or due.
                     val payFirst = cost.isDue || cost.ready

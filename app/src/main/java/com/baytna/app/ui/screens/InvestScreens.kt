@@ -1,5 +1,7 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.filled.PieChart
+import com.baytna.app.ui.HeroAmount
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -210,7 +212,6 @@ fun InvestmentsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                 }
                 items(closed, key = { it.id }) { h -> HoldingRow(h, null, shares) { nav.navigate("holding/${h.id}") } }
             }
-            item { Muted(stringResource(R.string.investments_note)) }
         }
     }
 }
@@ -272,9 +273,10 @@ internal fun PortfolioTotalsCard(summary: PortfolioSummary, onOpen: (() -> Unit)
         icon = Icons.AutoMirrored.Filled.ShowChart,
         action = onOpen?.let { stringResource(R.string.see_all_investments) },
         onAction = onOpen,
+        info = { Text(stringResource(R.string.investments_note)) },
     ) {
         Muted(stringResource(R.string.portfolio_total_egp))
-        Text(money(summary.total), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        HeroAmount(money(summary.total))
         if (summary.costOfValued.isPositive) {
             val gain = summary.gain
             val pct = summary.gainPermille?.let { " (" + gainPercent(it, locale) + ")" } ?: ""
@@ -302,7 +304,7 @@ private fun AllocationBar(summary: PortfolioSummary) {
     val parts = mutableListOf<String>()
     for (b in summary.buckets) parts += stringResource(bucketLabel(b.bucket)) + " " + b.percent + "%"
     val description = parts.joinToString(", ")
-    SectionCard(title = stringResource(R.string.portfolio_allocation)) {
+    SectionCard(title = stringResource(R.string.portfolio_allocation), icon = Icons.Filled.PieChart) {
         Row(
             Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).semantics { contentDescription = description },
             horizontalArrangement = Arrangement.spacedBy(2.dp),

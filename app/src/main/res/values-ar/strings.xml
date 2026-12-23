@@ -344,7 +344,7 @@
     <string name="yearly_title">المصاريف السنوية</string>
     <string name="yearly_add">إضافة مصروف سنوي</string>
     <string name="yearly_edit">تعديل المصروف السنوي</string>
-    <string name="yearly_empty">لا توجد مصاريف سنوية بعد. اضغط + لإضافة مصاريف المدرسة أو رمضان أو العيد أو تأمين السيارة، ومعرفة المبلغ المطلوب تجنيبه كل شهر.</string>
+    <string name="yearly_empty">اضغط + لإضافة مصاريف المدرسة أو رمضان أو العيد أو تأمين السيارة.</string>
     <string name="yearly_this_month">التجنيب هذا الشهر</string>
     <string name="yearly_still_to_set_aside">متبقٍ للتجنيب من أصل %1$s هذا الشهر</string>
     <string name="yearly_month_done">تم تجنيب نصيب هذا الشهر</string>
@@ -938,7 +938,7 @@
     <string name="portfolio_unpriced">%1$d استثمارات بدون سعر بعد وغير محسوبة في الإجمالي.</string>
     <string name="portfolio_allocation">التوزيع</string>
     <string name="target_title">مقارنة بالتوزيع المستهدف</string>
-    <string name="target_no_plan">أعدّ خطة ادخار بتوزيع مستهدف لترى كيف تقارن استثماراتك به وماذا تشتري بعد ذلك.</string>
+    <string name="target_no_plan">أنشئ خطة ادخار لمقارنة استثماراتك بهدفك.</string>
     <string name="target_open_plan">فتح الخطة</string>
     <string name="target_on_track">استثماراتك مطابقة للتوزيع المستهدف.</string>
     <string name="target_now_of">الآن %1$s، المستهدف %2$s</string>
@@ -1232,7 +1232,7 @@
     <string name="forecast_savings">خطة الادخار، لم يُحوَّل بعد</string>
     <string name="forecast_debt">سداد دين %1$s</string>
     <string name="forecast_unconfirmed">لم يُحسب بعد</string>
-    <string name="forecast_unconfirmed_hint">كان موعده حتى اليوم ولم يُسجَّل. أكّده في المتكررة أو الجمعية عند وصوله.</string>
+    <string name="forecast_unconfirmed_hint">مستحق ولم يُسجَّل. أكّده عند وصوله.</string>
     <string name="forecast_main_note">الجمعية والديون والادخار والمصاريف السنوية تُخصم من %1$s. وكل بطاقة تُسدَّد من آخر حساب سددها.</string>
     <string name="forecast_use_account">اخصمها من هذا الحساب</string>
     <string name="forecast_no_account">أضف حسابًا نشطًا من المزيد &gt; الحسابات لترى توقع رصيده.</string>
@@ -1304,7 +1304,7 @@
 
     <!-- Savings and investment plan -->
     <string name="plan_title">خطة الادخار والاستثمار</string>
-    <string name="plan_intro">حدّد كم تدّخر من دخلك كل شهر، وكم تستثمر من هذا المبلغ.</string>
+    <string name="plan_intro">اختر مبلغًا شهريًا، وكم منه للاستثمار.</string>
     <string name="plan_create">إعداد الخطة</string>
     <string name="plan_monthly">مبلغ الادخار الشهري</string>
     <string name="plan_every_month">كل شهر</string>
@@ -1364,7 +1364,7 @@
     <string name="salary_next_invest">التالي: سجّل استثماراتك</string>
     <string name="salary_arrived">وصل الراتب %1$s</string>
     <string name="salary_all_done">اكتمل كل شيء. %1$s جاهز.</string>
-    <string name="salary_empty">عندما تسجّل دخلاً في فئة الراتب، تظهر هنا وفي الرئيسية قائمة خطوات: ابدأ الشهر، وحوّل مدخراتك، وسجّل استثماراتك.</string>
+    <string name="salary_empty">سجّل راتبك، وستظهر قائمة خطوات قصيرة هنا وفي الرئيسية.</string>
     <string name="salary_record">تسجيل الراتب</string>
     <string name="salary_step_start">ابدأ %1$s</string>
     <string name="salary_starts_on">يبدأ %1$s في %2$s.</string>
@@ -1416,4 +1416,31 @@
     <string name="goal_behind">متأخر</string>
     <string name="goal_needs">يحتاج %1$s هذا الشهر</string>
     <string name="plan_over_income">أكثر من الدخل</string>
+
+    <!-- Planning pages at a glance -->
+    <string name="plan_needs_savings_short">أضف حساب ادخار لمتابعة تقدمك.</string>
+    <string name="guide_line_monthly">الادخار الشهري المقترح</string>
+    <string name="guide_line_fund">أولًا، لصندوق الطوارئ</string>
+    <string name="guide_line_share">نسبة الاستثمار المقترحة</string>
+    <string name="target_next_month_short">انتهى استثمار هذا الشهر. هذا للشهر القادم.</string>
+    <string name="target_this_month_short">المتبقي للاستثمار هذا الشهر. ابدأ بالأكبر.</string>
+    <string name="target_marker_hint">الشريط هو نسبتك اليوم، والخط عليه هو هدفك.</string>
+    <string name="target_top_up_short">للوصول للهدف دون بيع</string>
+    <string name="step_open">عرض الخطوة</string>
+    <string name="step_close">إخفاء الخطوة</string>
+    <string name="salary_start_ask">يبدأ %1$s الآن في %2$s. هل تبدأه يوم وصول راتبك؟</string>
+    <string name="salary_invest_still">المتبقي للاستثمار</string>
+    <string name="forecast_tag_short">ينزل تحت الصفر</string>
+    <string name="forecast_tag_ok">مغطى</string>
+    <string name="forecast_taken_from">تُخصم الخطط من %1$s</string>
+    <string name="forecast_estimate">تقدير</string>
+    <string name="yearly_total_label">كل التكاليف السنوية</string>
+    <string name="yearly_tag_due">مستحق</string>
+    <string name="yearly_tag_ready">جاهز</string>
+    <string name="zakat_together_short">كل الأموال كأنها لشخص واحد. اختر اسمًا لعرض نصيبه.</string>
+    <string name="zakat_tag_above">فوق النصاب</string>
+    <string name="zakat_tag_below">تحت النصاب</string>
+    <string name="zakat_kind_stock_short">أوقف الأسهم التي تحتفظ بها للأرباح فقط.</string>
+    <string name="zakat_day_short">حدد تاريخ بلوغ أموالك النصاب أول مرة.</string>
+    <string name="zakat_rules_short">هذا تقدير فقط. اسأل دار الإفتاء عن حالتك.</string>
 </resources>

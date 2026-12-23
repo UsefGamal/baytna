@@ -1,5 +1,10 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import com.baytna.app.ui.DetailsSheet
+import com.baytna.app.ui.SwitchRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
@@ -9,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -149,10 +153,26 @@ private fun HistoryList(vm: MainViewModel, state: AppState.Ready, nav: NavContro
 
     val filtersActive = query.isNotBlank() || typeFilter != null || !filter.isEmpty || showDeleted
     val pill = RoundedCornerShape(50)
-    val selectedChip = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = MaterialTheme.colorScheme.primary,
-        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-    )
+    var filtersOpen by remember { mutableStateOf(false) }
+    val clearAll = { query = ""; typeFilter = null; showDeleted = false; filter = HistoryFilter() }
+
+    if (filtersOpen) DetailsSheet(stringResource(R.string.filters), onDismiss = { filtersOpen = false }) {
+        if (!filter.spendingOnly) {
+            FilterLine(
+                stringResource(R.string.filter_type), typeFilter?.let { typeLabel(TransactionType.valueOf(it)) }, { typeFilter = null },
+                TransactionType.entries.map { t -> typeLabel(t) to { typeFilter = t.name } },
+            )
+        }
+        FilterLines(filter, snapshot) { filter = it }
+        if (!filter.spendingOnly) SwitchRow(stringResource(R.string.show_deleted), showDeleted, { showDeleted = it })
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = { filtersOpen = false }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.filters_show, filtered.size))
+        }
+        if (filtersActive) {
+            TextButton(onClick = clearAll, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.clear_filters)) }
+        }
+    }
 
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
         item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
@@ -171,20 +191,28 @@ private fun HistoryList(vm: MainViewModel, state: AppState.Ready, nav: NavContro
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                     ),
                 )
-                HistoryFilterRow(filter, snapshot) { filter = it }
-                if (!filter.spendingOnly) {
-                    Row(
-                        Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FilterChip(typeFilter == null, { typeFilter = null }, label = { Text(stringResource(R.string.filter_all)) },
-                            shape = pill, colors = selectedChip)
-                        TransactionType.entries.forEach { t ->
-                            FilterChip(typeFilter == t.name, { typeFilter = if (typeFilter == t.name) null else t.name },
-                                label = { Text(typeLabel(t)) }, shape = pill, colors = selectedChip)
-                        }
-                        FilterChip(showDeleted, { showDeleted = !showDeleted }, label = { Text(stringResource(R.string.show_deleted)) },
-                            shape = pill)
+                // One button for every filter; what is on shows beside it and is removed with a tap.
+                val active = activeFilters(filter, snapshot) { filter = it } + listOfNotNull(
+                    typeFilter?.takeIf { !filter.spendingOnly }?.let { t -> typeLabel(TransactionType.valueOf(t)) to { typeFilter = null } },
+                    if (showDeleted) stringResource(R.string.show_deleted) to { showDeleted = false } else null,
+                )
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = active.isNotEmpty(), onClick = { filtersOpen = true },
+                        label = {
+                            Text(if (active.isEmpty()) stringResource(R.string.filters) else stringResource(R.string.filters_on, active.size))
+                        },
+                        leadingIcon = { Icon(Icons.Filled.FilterList, null, Modifier.size(18.dp)) },
+                        shape = pill,
+                    )
+                    active.forEach { (name, remove) ->
+                        InputChip(
+                            selected = true, onClick = remove, label = { Text(name) }, shape = pill,
+                            trailingIcon = { Icon(Icons.Filled.Close, stringResource(R.string.clear), Modifier.size(18.dp)) },
+                        )
                     }
                 }
                 total?.let {
@@ -212,9 +240,7 @@ private fun HistoryList(vm: MainViewModel, state: AppState.Ready, nav: NavContro
                         textAlign = TextAlign.Center)
                     if (filtersActive) {
                         Spacer(Modifier.height(8.dp))
-                        OutlinedButton(onClick = {
-                            query = ""; typeFilter = null; showDeleted = false; filter = HistoryFilter()
-                        }) { Text(stringResource(R.string.clear_filters)) }
+                        OutlinedButton(onClick = clearAll) { Text(stringResource(R.string.clear_filters)) }
                     }
                 }
             }
@@ -242,56 +268,60 @@ private fun HistoryList(vm: MainViewModel, state: AppState.Ready, nav: NavContro
     }
 }
 
-/** Category, payer, classification and account pickers, plus a removable chip when only spending is shown. */
+/** The filters in [filter] that are on: a name for each and what removes it. */
 @Composable
-private fun HistoryFilterRow(filter: HistoryFilter, snapshot: HouseholdSnapshot, onChange: (HistoryFilter) -> Unit) {
-    Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (filter.spendingOnly) {
-            InputChip(
-                selected = true, onClick = { onChange(filter.copy(spendingOnly = false)) },
-                label = { Text(stringResource(R.string.expenses)) },
-                trailingIcon = { Icon(Icons.Filled.Close, stringResource(R.string.clear)) },
-            )
-        }
-        val categoryText = when {
-            filter.uncategorized -> stringResource(R.string.uncategorized)
-            filter.categoryId != null -> categoryLabel(filter.categoryId, snapshot)
-            else -> null
-        }
-        PickerChip(
-            label = stringResource(R.string.category), value = categoryText,
-            onClear = { onChange(filter.copy(categoryId = null, uncategorized = false)) },
-            options = listOf(stringResource(R.string.uncategorized) to { onChange(filter.copy(categoryId = null, uncategorized = true)) }) +
-                snapshot.categories.filter { it.isActive || it.id == filter.categoryId }.sortedBy { it.sortOrder }
-                    .map { c -> c.displayName() to { onChange(filter.copy(categoryId = c.id, uncategorized = false)) } },
-        )
-        PickerChip(
-            label = stringResource(R.string.paid_by_label),
-            value = filter.payerId?.let { snapshot.membersById[it]?.displayName ?: "?" },
-            onClear = { onChange(filter.copy(payerId = null)) },
-            options = snapshot.members.map { m -> m.displayName to { onChange(filter.copy(payerId = m.id)) } },
-        )
-        val sharedText = stringResource(R.string.shared)
-        val personalText = stringResource(R.string.personal)
-        PickerChip(
-            label = "$sharedText / $personalText",
-            value = filter.ownership?.let { if (it == Ownership.SHARED) sharedText else personalText },
-            onClear = { onChange(filter.copy(ownership = null)) },
-            options = listOf(
-                sharedText to { onChange(filter.copy(ownership = Ownership.SHARED)) },
-                personalText to { onChange(filter.copy(ownership = Ownership.PERSONAL)) },
-            ),
-        )
-        PickerChip(
-            label = stringResource(R.string.account),
-            value = filter.accountId?.let { snapshot.accountsById[it]?.name ?: "?" },
-            onClear = { onChange(filter.copy(accountId = null)) },
-            options = snapshot.accounts.filter { it.isActive || it.id == filter.accountId }
-                .map { a -> a.name to { onChange(filter.copy(accountId = a.id)) } },
-        )
+private fun activeFilters(filter: HistoryFilter, snapshot: HouseholdSnapshot, onChange: (HistoryFilter) -> Unit): List<Pair<String, () -> Unit>> =
+    listOfNotNull(
+        if (filter.spendingOnly) stringResource(R.string.expenses) to { onChange(filter.copy(spendingOnly = false)) } else null,
+        categoryFilterText(filter, snapshot)?.let { it to { onChange(filter.copy(categoryId = null, uncategorized = false)) } },
+        filter.payerId?.let { (snapshot.membersById[it]?.displayName ?: "?") to { onChange(filter.copy(payerId = null)) } },
+        filter.ownership?.let { ownershipText(it) to { onChange(filter.copy(ownership = null)) } },
+        filter.accountId?.let { (snapshot.accountsById[it]?.name ?: "?") to { onChange(filter.copy(accountId = null)) } },
+    )
+
+@Composable
+private fun categoryFilterText(filter: HistoryFilter, snapshot: HouseholdSnapshot): String? = when {
+    filter.uncategorized -> stringResource(R.string.uncategorized)
+    filter.categoryId != null -> categoryLabel(filter.categoryId, snapshot)
+    else -> null
+}
+
+@Composable
+private fun ownershipText(o: Ownership) = stringResource(if (o == Ownership.SHARED) R.string.shared else R.string.personal)
+
+/** Category, payer, classification and account, one line each. */
+@Composable
+internal fun FilterLines(filter: HistoryFilter, snapshot: HouseholdSnapshot, onChange: (HistoryFilter) -> Unit) {
+    FilterLine(
+        stringResource(R.string.category), categoryFilterText(filter, snapshot),
+        { onChange(filter.copy(categoryId = null, uncategorized = false)) },
+        listOf(stringResource(R.string.uncategorized) to { onChange(filter.copy(categoryId = null, uncategorized = true)) }) +
+            snapshot.categories.filter { it.isActive || it.id == filter.categoryId }.sortedBy { it.sortOrder }
+                .map { c -> c.displayName() to { onChange(filter.copy(categoryId = c.id, uncategorized = false)) } },
+    )
+    FilterLine(
+        stringResource(R.string.paid_by_label), filter.payerId?.let { snapshot.membersById[it]?.displayName ?: "?" },
+        { onChange(filter.copy(payerId = null)) },
+        snapshot.members.map { m -> m.displayName to { onChange(filter.copy(payerId = m.id)) } },
+    )
+    FilterLine(
+        "${ownershipText(Ownership.SHARED)} / ${ownershipText(Ownership.PERSONAL)}", filter.ownership?.let { ownershipText(it) },
+        { onChange(filter.copy(ownership = null)) },
+        Ownership.entries.map { o -> ownershipText(o) to { onChange(filter.copy(ownership = o)) } },
+    )
+    FilterLine(
+        stringResource(R.string.account), filter.accountId?.let { snapshot.accountsById[it]?.name ?: "?" },
+        { onChange(filter.copy(accountId = null)) },
+        snapshot.accounts.filter { it.isActive || it.id == filter.accountId }
+            .map { a -> a.name to { onChange(filter.copy(accountId = a.id)) } },
+    )
+}
+
+@Composable
+private fun FilterLine(label: String, value: String?, onClear: () -> Unit, options: List<Pair<String, () -> Unit>>) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        PickerChip(stringResource(R.string.filter_all), value, onClear, options)
     }
 }
 

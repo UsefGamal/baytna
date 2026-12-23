@@ -1,5 +1,14 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
+import com.baytna.domain.model.BudgetWarning
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.width
@@ -7,12 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -74,7 +80,6 @@ import com.baytna.app.ui.displayName
 import com.baytna.app.ui.SwitchRow
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
-import com.baytna.app.ui.warningLabel
 import com.baytna.domain.finance.BudgetDraft
 import com.baytna.domain.finance.BudgetMath
 import com.baytna.domain.finance.CashFlowCalculator
@@ -178,45 +183,32 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
         val plan = report.plan
 
         item {
-            SectionCard(title = stringResource(R.string.zero_based_plan), icon = Icons.Filled.CalendarMonth) {
-                Row(Modifier.fillMaxWidth().clickable { editIncome = true }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.planning_income), Modifier.weight(1f))
-                    Text(money(plan.planningIncome), fontWeight = FontWeight.SemiBold)
+            SectionCard(
+                title = stringResource(R.string.zero_based_plan), icon = Icons.Filled.CalendarMonth,
+                action = stringResource(R.string.edit), onAction = { editIncome = true },
+                info = { Text(stringResource(R.string.allocations_not_transactions)) },
+            ) {
+                val over = plan.isOverAllocated
+                HeroFigure(stringResource(R.string.unallocated), money(plan.unallocated), if (over) finance.expense else MaterialTheme.colorScheme.onSurface) {
+                    when {
+                        over -> StatusTag(stringResource(R.string.plan_over_income), Tone.BAD)
+                        plan.planningIncome.isPositive && plan.unallocated.minor == 0L -> StatusTag(stringResource(R.string.budget_all_assigned), Tone.GOOD)
+                    }
                 }
+                if (over) Text(stringResource(R.string.over_allocated), style = MaterialTheme.typography.bodyMedium, color = finance.expense)
+                PlanShares(plan.planningIncome, listOf(
+                    Triple(R.string.category_limits_total, plan.categoryAllocations, MaterialTheme.colorScheme.primary),
+                    Triple(R.string.savings_allocations, plan.savingsAllocations, finance.transfer),
+                    Triple(R.string.reserve, plan.reserve, MaterialTheme.colorScheme.tertiary),
+                    Triple(R.string.other_planned, plan.otherAllocations, MaterialTheme.colorScheme.outline),
+                ))
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                StatLine(stringResource(R.string.planning_income), money(plan.planningIncome), MaterialTheme.colorScheme.onSurface, bold = true)
                 if (received.isPositive && received != plan.planningIncome) {
                     UseAmountRow(stringResource(R.string.budget_income_received, money(received)), received) {
                         vm.launch { updateBudget(bs.budget.id, bs.budget.version, received.minor, bs.budget.rolloverEnabled) }
                     }
                 }
-                PlanLine(stringResource(R.string.category_limits_total), money(-plan.categoryAllocations))
-                PlanLine(stringResource(R.string.savings_allocations), money(-plan.savingsAllocations))
-                PlanLine(stringResource(R.string.reserve), money(-plan.reserve))
-                if (plan.otherAllocations.minor != 0L) PlanLine(stringResource(R.string.other_planned), money(-plan.otherAllocations))
-                Spacer(Modifier.height(8.dp))
-                // The result of the plan in its own tinted box: green with a tick when balanced, red with a warning when over.
-                val over = plan.isOverAllocated
-                val boxColor = if (over) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
-                val onBox = if (over) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(boxColor).padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(if (over) Icons.Filled.Warning else Icons.Filled.CheckCircle, null, tint = onBox)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.unallocated), fontWeight = FontWeight.SemiBold, color = onBox)
-                        val note = when {
-                            over -> stringResource(R.string.over_allocated)
-                            plan.unallocated.minor == 0L && plan.planningIncome.isPositive -> stringResource(R.string.every_pound_assigned)
-                            else -> null
-                        }
-                        note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = onBox) }
-                    }
-                    Text(money(plan.unallocated), fontWeight = FontWeight.Bold, color = onBox)
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.allocations_not_transactions), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 SwitchRow(stringResource(R.string.rollover_next_month), bs.budget.rolloverEnabled, { enabled ->
                     vm.launch { updateBudget(bs.budget.id, bs.budget.version, bs.budget.planningIncomeMinor, enabled) }
                 }, style = MaterialTheme.typography.bodyMedium)
@@ -233,7 +225,8 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                     Text(stringResource(R.string.no_category_limits), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                report.lines.forEachIndexed { i, line ->
+                // Limits in trouble first, then the household's own order.
+                report.lines.sortedByDescending { it.warning }.forEachIndexed { i, line ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val cat = line.allocation.categoryId?.let { snapshot.categoriesById[it] }
                     val entity = bs.allocations.first { it.id == line.allocation.id }
@@ -247,25 +240,26 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(cat?.displayName() ?: "", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    stringResource(R.string.remaining_amount, money(line.remaining)),
-                                    style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
-                                    color = if (line.remaining.isNegative) finance.expense else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.width(8.dp))
+                                LimitTag(line.warning)
                             }
-                            Text(stringResource(R.string.spent_of_limit, money(line.actual), money(line.available)),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(6.dp))
                             BudgetProgress(line.percentUsed, line.warning)
-                            val extras = listOfNotNull(
-                                if (line.allocation.rollover.minor != 0L) stringResource(R.string.includes_rollover, money(line.allocation.rollover, signed = true)) else null,
-                                warningLabel(line.warning),
-                            )
-                            if (extras.isNotEmpty()) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(extras.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
-                                    color = if (line.remaining.isNegative) finance.expense else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.height(4.dp))
+                            // Two lines when they do not fit side by side, never a narrow column of broken amounts.
+                            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(stringResource(R.string.spent_of_limit, money(line.actual), money(line.available)), Modifier.padding(end = 8.dp),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    if (line.remaining.isNegative) stringResource(R.string.review_budget_over, money(-line.remaining))
+                                    else stringResource(R.string.remaining_amount, money(line.remaining)),
+                                    style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
+                                    color = if (line.remaining.isNegative) finance.expense else MaterialTheme.colorScheme.onSurface,
+                                )
+                            }
+                            if (line.allocation.rollover.minor != 0L) {
+                                Muted(stringResource(R.string.includes_rollover, money(line.allocation.rollover, signed = true)))
                             }
                         }
                     }
@@ -338,6 +332,42 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
             usedCategoryIds = bs.allocations.mapNotNull { it.categoryId }.toSet(),
             onDismiss = { editAllocation = null },
         )
+    }
+}
+
+/** Where a limit stands, in a word. */
+@Composable
+private fun LimitTag(warning: BudgetWarning) = when (warning) {
+    BudgetWarning.OVER_100 -> StatusTag(stringResource(R.string.budget_tag_over), Tone.BAD)
+    BudgetWarning.AT_90, BudgetWarning.AT_75 -> StatusTag(stringResource(R.string.budget_tag_close), Tone.WARN)
+    BudgetWarning.NONE -> StatusTag(stringResource(R.string.budget_tag_ok), Tone.GOOD)
+}
+
+/** How the planned income is divided: one bar, then a line per part. The empty end of the bar is what is not assigned. */
+@Composable
+private fun PlanShares(income: Money, parts: List<Triple<Int, Money, Color>>) {
+    val used = parts.filter { it.second.isPositive }
+    if (used.isEmpty()) return
+    val total = used.sumOf { it.second.minor }
+    Spacer(Modifier.height(8.dp))
+    // The lines under the bar say the same in words, so screen readers skip it.
+    Row(
+        Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        used.forEach { (_, amount, color) -> Box(Modifier.weight(amount.minor.toFloat()).fillMaxHeight().background(color)) }
+        val free = income.minor - total
+        if (free > 0) Spacer(Modifier.weight(free.toFloat()))
+    }
+    Spacer(Modifier.height(8.dp))
+    used.forEach { (label, amount, color) ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(money(amount), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 

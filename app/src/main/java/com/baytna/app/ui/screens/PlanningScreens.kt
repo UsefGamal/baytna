@@ -1,5 +1,10 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material.icons.filled.Pause
+import com.baytna.app.ui.InfoButton
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
@@ -209,6 +214,10 @@ fun SavingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
     val gains = remember(holdings, state.snapshot.rates, state.snapshot.autoPriceRows) {
         accountGains(holdings, state.snapshot.rates, com.baytna.app.data.repo.stockPrices(state.snapshot.autoPriceRows))
     }
+    if (creating) {
+        GoalForm(vm, state, null) { creating = false }
+        return
+    }
     SubScreen(stringResource(R.string.savings_goals), nav, actions = {
         IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_goal)) }
     }) {
@@ -226,7 +235,6 @@ fun SavingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
             }
         }
     }
-    if (creating) GoalDialog(vm, state, null) { creating = false }
 }
 
 @Composable
@@ -286,6 +294,10 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
     val gains = remember(holdings, state.snapshot.rates, state.snapshot.autoPriceRows) {
         accountGains(holdings, state.snapshot.rates, com.baytna.app.data.repo.stockPrices(state.snapshot.autoPriceRows))
     }
+    if (goal != null && editing) {
+        GoalForm(vm, state, goal) { editing = false }
+        return
+    }
     SubScreen(goal?.name ?: stringResource(R.string.savings_goals), nav, actions = {
         if (goal != null) {
             IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_goal)) }
@@ -341,7 +353,6 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
         }
     }
     if (goal != null) {
-        if (editing) GoalDialog(vm, state, goal) { editing = false }
         moving?.let { type -> MovementDialog(vm, state, goal, type) { moving = null } }
         if (deleting) {
             ConfirmDelete(stringResource(R.string.delete_goal_q), stringResource(R.string.delete_goal_body),
@@ -380,7 +391,7 @@ internal fun MovementRow(state: AppState.Ready, c: GoalContributionEntity, onDel
 }
 
 @Composable
-private fun GoalDialog(vm: MainViewModel, state: AppState.Ready, existing: SavingsGoalEntity?, onDismiss: () -> Unit) {
+private fun GoalForm(vm: MainViewModel, state: AppState.Ready, existing: SavingsGoalEntity?, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var target by remember { mutableStateOf(existing?.let { MoneyParser.toEditable(Money(it.targetMinor)) } ?: "") }
     var ownerId by remember { mutableStateOf(existing?.ownerUserId) }
@@ -390,40 +401,35 @@ private fun GoalDialog(vm: MainViewModel, state: AppState.Ready, existing: Savin
     val taken = planning.goals.filter { it.id != existing?.id }.mapNotNull { it.linkedAccountId }.toSet()
     val savingsAccounts = state.snapshot.accounts.filter { it.isActive && it.type == AccountType.SAVINGS && it.id !in taken }
     val targetMinor = MoneyParser.parse(target)?.minor
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (existing == null) R.string.add_goal else R.string.edit_goal)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.goal_name)) },
-                    modifier = Modifier.fillMaxWidth())
-                AmountField(target, { target = it }, stringResource(R.string.target_amount))
-                FlowChips {
-                    FilterChip(ownerId == null, { ownerId = null }, label = { Text(stringResource(R.string.shared)) })
-                    state.snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
-                }
-                DateField(stringResource(R.string.target_date), targetDate, { targetDate = it }, onClear = { targetDate = null })
-                if (savingsAccounts.isNotEmpty() || linkedId != null) {
-                    Text(stringResource(R.string.goal_money_from), style = MaterialTheme.typography.labelLarge)
-                    FlowChips {
-                        FilterChip(linkedId == null, { linkedId = null }, label = { Text(stringResource(R.string.goal_manual)) })
-                        savingsAccounts.forEach { a -> FilterChip(linkedId == a.id, { linkedId = a.id }, label = { Text(a.name) }) }
-                    }
-                    Muted(stringResource(if (linkedId == null) R.string.goal_manual_hint else R.string.goal_linked_hint))
-                }
+    FormPage(
+        title = stringResource(if (existing == null) R.string.add_goal else R.string.edit_goal),
+        canSave = name.isNotBlank() && targetMinor != null && targetMinor > 0,
+        onClose = onDismiss,
+        onSave = {
+            onDismiss()
+            vm.launch {
+                saveGoal(state.snapshot.household.id, existing?.id, existing?.version, name, targetMinor ?: 0L, ownerId, targetDate,
+                    linkedAccountId = linkedId)
             }
         },
-        confirmButton = {
-            TextButton(enabled = name.isNotBlank() && targetMinor != null && targetMinor > 0, onClick = {
-                onDismiss()
-                vm.launch {
-                    saveGoal(state.snapshot.household.id, existing?.id, existing?.version, name, targetMinor ?: 0L, ownerId, targetDate,
-                        linkedAccountId = linkedId)
-                }
-            }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+    ) {
+        OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.goal_name)) },
+            modifier = Modifier.fillMaxWidth())
+        AmountField(target, { target = it }, stringResource(R.string.target_amount))
+        FlowChips {
+            FilterChip(ownerId == null, { ownerId = null }, label = { Text(stringResource(R.string.shared)) })
+            state.snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
+        }
+        DateField(stringResource(R.string.target_date), targetDate, { targetDate = it }, onClear = { targetDate = null })
+        if (savingsAccounts.isNotEmpty() || linkedId != null) {
+            Text(stringResource(R.string.goal_money_from), style = MaterialTheme.typography.labelLarge)
+            FlowChips {
+                FilterChip(linkedId == null, { linkedId = null }, label = { Text(stringResource(R.string.goal_manual)) })
+                savingsAccounts.forEach { a -> FilterChip(linkedId == a.id, { linkedId = a.id }, label = { Text(a.name) }) }
+            }
+            Muted(stringResource(if (linkedId == null) R.string.goal_manual_hint else R.string.goal_linked_hint))
+        }
+    }
 }
 
 @Composable
@@ -497,70 +503,93 @@ fun RecurringScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController
         planning.bills(state.snapshot, Period.month(budgetMonthOf(today, starts), starts), today)
     }
     val finance = LocalFinanceColors.current
+    var tab by rememberSaveable { mutableStateOf(RecurringTab.MONTH) }
+    if (creating || editing != null) {
+        RuleForm(vm, state, editing) { creating = false; editing = null }
+        return
+    }
     SubScreen(stringResource(R.string.recurring), nav, actions = {
         IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_recurring)) }
     }) {
+        SecondaryTabRow(tab.ordinal, containerColor = MaterialTheme.colorScheme.background) {
+            RecurringTab.entries.forEach { t ->
+                Tab(selected = t == tab, onClick = { tab = t }, text = {
+                    Text(stringResource(if (t == RecurringTab.MONTH) R.string.plan_this_month else R.string.filter_all), maxLines = 1)
+                })
+            }
+        }
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                SectionCard(title = stringResource(R.string.monthly_commitments)) {
-                    val active = planning.rules.filter { it.isActive }
-                    fun monthly(t: TransactionType) = Money(active.filter { it.type == t }
-                        .sumOf { Recurrence.monthlyEquivalentMinor(it.amountMinor, it.frequency, it.interval) })
-                    StatLine(stringResource(R.string.expected_income), money(monthly(TransactionType.INCOME)), finance.income)
-                    StatLine(stringResource(R.string.expected_bills), money(monthly(TransactionType.EXPENSE)), finance.expense)
-                    Muted(stringResource(R.string.recurring_note))
-                }
-            }
-            if (!bills.isEmpty) {
-                item { SectionTitle(stringResource(R.string.bills_this_month)) }
-                item { CommitmentsCard(planning.rules, bills, today) }
-            }
-            if (due.isNotEmpty()) {
-                item { SectionTitle(stringResource(R.string.due_now)) }
-                items(due, key = { "due_" + it.id }) { r -> DueRow(vm, state, r, today) { confirming = r } }
-            }
-            item { SectionTitle(stringResource(R.string.all_recurring)) }
-            if (planning.rules.isEmpty()) item { EmptyState(stringResource(R.string.no_recurring)) }
-            items(planning.rules, key = { it.id }) { r ->
-                val category = r.categoryId?.let { state.snapshot.categoriesById[it] }
-                val route = transferRoute(state, r)
-                ListItem(
-                    headlineContent = { Text(r.name) },
-                    supportingContent = {
-                        Text(listOfNotNull(
-                            frequencyLabel(r.frequency, r.interval),
-                            category?.displayName(),
-                            route,
-                            r.endDate?.let { end ->
-                                val start = LocalDate.parse(r.startDate)
-                                val total = Recurrence.occurrenceNumber(start, r.frequency, r.interval, LocalDate.parse(end))
-                                val next = LocalDate.parse(r.nextDueDate)
-                                if (next.isAfter(LocalDate.parse(end))) stringResource(R.string.installments_done, total)
-                                else stringResource(R.string.installment_n_of, Recurrence.occurrenceNumber(start, r.frequency, r.interval, next), total)
-                            },
-                            if (r.isActive) stringResource(R.string.next_on, dateText(LocalDate.parse(r.nextDueDate)))
-                            else if (r.endDate != null && LocalDate.parse(r.nextDueDate).isAfter(LocalDate.parse(r.endDate))) null
-                            else stringResource(R.string.paused),
-                        ).joinToString(" · "))
-                    },
-                    trailingContent = {
+            if (tab == RecurringTab.MONTH) {
+                if (due.isNotEmpty()) {
+                    item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(money(Money(r.amountMinor)), color = when (r.type) {
-                                TransactionType.INCOME -> finance.income
-                                TransactionType.TRANSFER -> finance.transfer
-                                else -> finance.expense
-                            })
-                            Switch(r.isActive, { on -> vm.launch { setRecurringActive(r.id, on, r.version) } },
-                                Modifier.semantics { contentDescription = r.name })
+                            Column(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.due_now)) }
+                            InfoButton(stringResource(R.string.due_now)) { Text(stringResource(R.string.recurring_note)) }
                         }
-                    },
-                    modifier = Modifier.clickable { editing = r },
-                )
+                    }
+                    items(due, key = { "due_" + it.id }) { r -> DueRow(vm, state, r, today) { confirming = r } }
+                }
+                if (!bills.isEmpty) item { CommitmentsCard(planning.rules, bills, today, hideRuleIds = due.map { it.id }.toSet()) }
+                if (due.isEmpty() && bills.isEmpty) item {
+                    EmptyState(stringResource(if (planning.rules.isEmpty()) R.string.no_recurring else R.string.recurring_month_empty))
+                }
+            } else {
+                item {
+                    SectionCard(title = stringResource(R.string.monthly_commitments), icon = Icons.Filled.CalendarMonth) {
+                        val active = planning.rules.filter { it.isActive }
+                        fun monthly(t: TransactionType) = Money(active.filter { it.type == t }
+                            .sumOf { Recurrence.monthlyEquivalentMinor(it.amountMinor, it.frequency, it.interval) })
+                        StatLine(stringResource(R.string.expected_income), money(monthly(TransactionType.INCOME)), finance.income)
+                        StatLine(stringResource(R.string.expected_bills), money(monthly(TransactionType.EXPENSE)), finance.expense)
+                    }
+                }
+                if (planning.rules.isEmpty()) item { EmptyState(stringResource(R.string.no_recurring)) }
+                items(planning.rules, key = { it.id }) { r -> RuleRow(vm, state, r) { editing = r } }
             }
         }
     }
-    if (creating || editing != null) RuleDialog(vm, state, editing) { creating = false; editing = null }
     confirming?.let { r -> ConfirmOccurrenceDialog(vm, state, r) { confirming = null } }
+}
+
+private enum class RecurringTab { MONTH, ALL }
+
+/** One recurring item: what repeats, then when it is next due, with its amount and an on/off switch. */
+@Composable
+private fun RuleRow(vm: MainViewModel, state: AppState.Ready, r: RecurringRuleEntity, onClick: () -> Unit) {
+    val finance = LocalFinanceColors.current
+    val category = r.categoryId?.let { state.snapshot.categoriesById[it] }
+    val next = LocalDate.parse(r.nextDueDate)
+    val end = r.endDate?.let { LocalDate.parse(it) }
+    val finished = end != null && next.isAfter(end)
+    val payment = end?.let {
+        val start = LocalDate.parse(r.startDate)
+        val total = Recurrence.occurrenceNumber(start, r.frequency, r.interval, it)
+        if (finished) stringResource(R.string.installments_done, total)
+        else stringResource(R.string.installment_n_of, Recurrence.occurrenceNumber(start, r.frequency, r.interval, next), total)
+    }
+    ListItem(
+        headlineContent = { Text(r.name) },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(listOfNotNull(frequencyLabel(r.frequency, r.interval), category?.displayName(), transferRoute(state, r)).joinToString(" · "))
+                val then = listOfNotNull(if (r.isActive) stringResource(R.string.next_on, dateText(next)) else null, payment)
+                if (then.isNotEmpty()) Text(then.joinToString(" · "))
+                if (!r.isActive && !finished) StatusTag(stringResource(R.string.paused), Tone.NEUTRAL, icon = Icons.Filled.Pause)
+            }
+        },
+        trailingContent = {
+            Column(horizontalAlignment = Alignment.End) {
+                Text(money(Money(r.amountMinor)), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = when (r.type) {
+                    TransactionType.INCOME -> finance.income
+                    TransactionType.TRANSFER -> finance.transfer
+                    else -> finance.expense
+                })
+                Switch(r.isActive, { on -> vm.launch { setRecurringActive(r.id, on, r.version) } },
+                    Modifier.semantics { contentDescription = r.name })
+            }
+        },
+        modifier = Modifier.clickable(onClick = onClick),
+    )
 }
 
 @Composable
@@ -581,19 +610,22 @@ private fun transferRoute(state: AppState.Ready, r: RecurringRuleEntity): String
 @Composable
 fun DueRow(vm: MainViewModel, state: AppState.Ready, r: RecurringRuleEntity, today: LocalDate, onConfirm: () -> Unit) {
     val dueDate = LocalDate.parse(r.nextDueDate)
-    val whenText = when {
-        dueDate.isBefore(today) -> stringResource(R.string.overdue_since, dateText(dueDate))
-        dueDate == today -> stringResource(R.string.today)
-        else -> dateText(dueDate)
-    }
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(r.name, style = MaterialTheme.typography.titleSmall)
-                Muted(listOfNotNull(typeLabel(r.type), transferRoute(state, r), whenText).joinToString(" · "))
+                Muted(listOf(transferRoute(state, r) ?: typeLabel(r.type), dateText(dueDate)).joinToString(" · "))
             }
-            Text(money(Money(r.amountMinor)), fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(money(Money(r.amountMinor)), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                when {
+                    dueDate.isBefore(today) -> StatusTag(stringResource(R.string.card_overdue), Tone.BAD)
+                    dueDate == today -> StatusTag(stringResource(R.string.today), Tone.WARN)
+                }
+            }
         }
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onConfirm, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.confirm_post)) }
             OutlinedButton(onClick = { vm.launch { skipRecurring(r.id, r.version) } }, modifier = Modifier.weight(1f)) {
@@ -605,8 +637,9 @@ fun DueRow(vm: MainViewModel, state: AppState.Ready, r: RecurringRuleEntity, tod
 
 /**
  * Recurring bills for one budget month: what is still owed, what was paid, and each occurrence with its status.
- * Built only from real recurring rules and the transactions they posted. With [limit], only the next open bills show,
- * leaving out [hideRuleIds] (Home already lists those as due, with Confirm buttons).
+ * Built only from real recurring rules and the transactions they posted. With [limit], only the next open bills show.
+ * [hideRuleIds] are listed above the card with Confirm buttons: Home leaves those rules out, and the full list leaves
+ * out only the occurrence shown above. The totals always count everything.
  */
 @Composable
 fun CommitmentsCard(
@@ -624,7 +657,8 @@ fun CommitmentsCard(
         com.baytna.app.ui.SectionTitle(stringResource(R.string.upcoming_commitments), Icons.AutoMirrored.Filled.EventNote,
             stringResource(R.string.see_all).takeIf { onSeeAll != null }, onSeeAll)
         Spacer(Modifier.height(4.dp))
-        StatLine(stringResource(R.string.still_to_pay), money(Money(summary.remainingMinor), whole = limit != null),
+        if (limit == null) HeroFigure(stringResource(R.string.still_to_pay), money(Money(summary.remainingMinor)), MaterialTheme.colorScheme.onSurface)
+        else StatLine(stringResource(R.string.still_to_pay), money(Money(summary.remainingMinor), whole = true),
             MaterialTheme.colorScheme.onSurface, bold = true)
         // Home shows the state as a tag; the full list on Recurring also has what was paid.
         if (limit == null) StatLine(stringResource(R.string.paid_so_far), money(Money(summary.paidMinor)), MaterialTheme.colorScheme.onSurface)
@@ -633,28 +667,28 @@ fun CommitmentsCard(
             StatusTag(stringResource(R.string.bills_paid_count, summary.paidCount, counted),
                 if (counted > 0 && summary.paidCount == counted) Tone.GOOD else Tone.NEUTRAL)
         }
-        val shown = if (limit != null) summary.open.filter { it.ruleId !in hideRuleIds }.take(limit) else summary.occurrences
+        val shown = if (limit != null) summary.open.filter { it.ruleId !in hideRuleIds }.take(limit)
+            else summary.occurrences.filterNot { it.isOpen && it.ruleId in hideRuleIds && byId[it.ruleId]?.nextDueDate == it.date.toString() }
         if (limit != null && summary.open.isEmpty()) Muted(stringResource(R.string.all_bills_paid))
         shown.forEach { o ->
             val name = byId[o.ruleId]?.name ?: ""
-            val status = when (o.status) {
-                CommitmentStatus.PAID -> stringResource(R.string.paid_on, dateText(o.date))
-                CommitmentStatus.SKIPPED -> stringResource(R.string.skipped_on, dateText(o.date))
-                CommitmentStatus.OVERDUE -> stringResource(R.string.overdue_since, dateText(o.date))
-                CommitmentStatus.DUE_TODAY -> stringResource(R.string.today)
-                CommitmentStatus.UPCOMING -> dateText(o.date)
-            }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.bodyLarge)
-                    Text(status, style = MaterialTheme.typography.bodySmall, color = when (o.status) {
-                        CommitmentStatus.OVERDUE -> finance.expense
-                        CommitmentStatus.PAID -> finance.income
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    })
+                    Muted(dateText(o.date))
                 }
-                Text(money(Money(o.amountMinor), whole = limit != null), fontWeight = FontWeight.SemiBold,
-                    color = if (o.isOpen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(money(Money(o.amountMinor), whole = limit != null), fontWeight = FontWeight.SemiBold,
+                        color = if (o.isOpen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                    when (o.status) {
+                        CommitmentStatus.PAID -> StatusTag(stringResource(R.string.bill_paid), Tone.GOOD)
+                        CommitmentStatus.SKIPPED -> StatusTag(stringResource(R.string.bill_skipped), Tone.NEUTRAL)
+                        CommitmentStatus.OVERDUE -> StatusTag(stringResource(R.string.card_overdue), Tone.BAD)
+                        CommitmentStatus.DUE_TODAY -> StatusTag(stringResource(R.string.today), Tone.WARN)
+                        CommitmentStatus.UPCOMING -> Unit
+                    }
+                }
             }
         }
     }
@@ -685,7 +719,7 @@ fun ConfirmOccurrenceDialog(vm: MainViewModel, state: AppState.Ready, rule: Recu
 }
 
 @Composable
-private fun RuleDialog(vm: MainViewModel, state: AppState.Ready, existing: RecurringRuleEntity?, onDismiss: () -> Unit) {
+private fun RuleForm(vm: MainViewModel, state: AppState.Ready, existing: RecurringRuleEntity?, onDismiss: () -> Unit) {
     val snapshot = state.snapshot
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var type by remember { mutableStateOf(existing?.type ?: TransactionType.EXPENSE) }
@@ -715,101 +749,104 @@ private fun RuleDialog(vm: MainViewModel, state: AppState.Ready, existing: Recur
     val isTransfer = type == TransactionType.TRANSFER
     val accountChoices = snapshot.accounts.filter { it.isActive || it.id == accountId || it.id == destinationId }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (existing == null) R.string.add_recurring else R.string.edit_recurring)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.recurring_name)) },
-                    placeholder = { Text(stringResource(R.string.recurring_name_hint)) }, modifier = Modifier.fillMaxWidth())
-                ChipRow {
-                    listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER).forEach { t ->
-                        FilterChip(type == t, { type = t }, label = { Text(typeLabel(t)) })
-                    }
+    FormPage(
+        title = stringResource(if (existing == null) R.string.add_recurring else R.string.edit_recurring),
+        canSave = name.isNotBlank() && parsed != null && parsed.isPositive && accountId != null && intervalValue != null &&
+            (payments.isBlank() || paymentsValue != null) &&
+            (if (isTransfer) destinationId != null && destinationId != accountId else categoryId != null),
+        onClose = onDismiss,
+        onSave = {
+            onDismiss()
+            val isPersonal = personal && type == TransactionType.EXPENSE
+            vm.launch {
+                saveRecurring(
+                    RecurringInput(
+                        id = existing?.id, expectedVersion = existing?.version, name = name, type = type,
+                        amount = parsed ?: Money.ZERO, accountId = accountId ?: "",
+                        destinationAccountId = if (isTransfer) destinationId else null,
+                        categoryId = if (isTransfer) null else categoryId,
+                        paidByUserId = payerId, ownership = if (isPersonal) Ownership.PERSONAL else Ownership.SHARED,
+                        personalOwnerUserId = if (isPersonal) ownerId else null, frequency = frequency,
+                        interval = intervalValue ?: 1, startDate = start, paymentCount = paymentsValue,
+                    ),
+                )
+            }
+        },
+    ) {
+        OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.recurring_name)) },
+            placeholder = { Text(stringResource(R.string.recurring_name_hint)) }, modifier = Modifier.fillMaxWidth())
+        ChipRow {
+            listOf(TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER).forEach { t ->
+                FilterChip(type == t, { type = t }, label = { Text(typeLabel(t)) })
+            }
+        }
+        AmountField(amount, { amount = it }, stringResource(R.string.amount))
+        Muted(stringResource(if (isTransfer) R.string.from_account else R.string.account))
+        FlowChips {
+            accountChoices.filter { it.isActive || it.id == accountId }.forEach { a ->
+                FilterChip(accountId == a.id, { accountId = a.id }, label = { Text(a.name) })
+            }
+        }
+        if (isTransfer) {
+            Muted(stringResource(R.string.to_account))
+            FlowChips {
+                accountChoices.filter { it.id != accountId && (it.isActive || it.id == destinationId) }.forEach { a ->
+                    FilterChip(destinationId == a.id, { destinationId = a.id }, label = { Text(a.name) })
                 }
-                AmountField(amount, { amount = it }, stringResource(R.string.amount))
-                Muted(stringResource(if (isTransfer) R.string.from_account else R.string.account))
-                FlowChips {
-                    accountChoices.filter { it.isActive || it.id == accountId }.forEach { a ->
-                        FilterChip(accountId == a.id, { accountId = a.id }, label = { Text(a.name) })
-                    }
-                }
-                if (isTransfer) {
-                    Muted(stringResource(R.string.to_account))
-                    FlowChips {
-                        accountChoices.filter { it.id != accountId && (it.isActive || it.id == destinationId) }.forEach { a ->
-                            FilterChip(destinationId == a.id, { destinationId = a.id }, label = { Text(a.name) })
-                        }
-                    }
-                    Muted(stringResource(R.string.transfers_excluded))
-                } else {
-                    Muted(stringResource(R.string.category))
-                    FlowChips {
-                        categories.forEach { c -> FilterChip(categoryId == c.id, { categoryId = c.id }, label = { Text(c.displayName()) }) }
-                    }
-                }
-                Muted(stringResource(R.string.repeats))
-                ChipRow {
-                    Frequency.entries.forEach { f -> FilterChip(frequency == f, { frequency = f }, label = { Text(frequencyLabel(f, 1)) }) }
-                }
-                OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, singleLine = true,
-                    isError = intervalValue == null, label = { Text(stringResource(R.string.every_n)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-                DateField(stringResource(R.string.first_date), start, { start = it })
-                OutlinedTextField(payments, { payments = it.filter(Char::isDigit).take(3) }, singleLine = true,
-                    isError = payments.isNotBlank() && paymentsValue == null,
-                    label = { Text(stringResource(R.string.installment_count)) },
-                    supportingText = {
-                        Text(if (paymentsValue != null && parsed != null && parsed.isPositive)
-                            stringResource(R.string.installment_total, money(Money(parsed.minor * paymentsValue)))
-                        else stringResource(R.string.installment_count_hint))
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
-                Muted(stringResource(if (type == TransactionType.INCOME) R.string.received_by else R.string.paid_by_label))
-                ChipRow {
-                    snapshot.members.forEach { m -> FilterChip(payerId == m.id, { payerId = m.id }, label = { Text(m.displayName) }) }
-                }
-                if (type == TransactionType.EXPENSE) {
-                    SwitchRow(stringResource(R.string.personal_expense), personal, { personal = it })
-                    if (personal) {
-                        ChipRow {
-                            snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
-                        }
-                    }
-                }
-                if (existing != null) {
-                    TextButton(onClick = { deleting = true }) {
-                        Text(stringResource(R.string.delete_recurring), color = MaterialTheme.colorScheme.error)
+            }
+            Muted(stringResource(R.string.transfers_excluded))
+        } else {
+            Muted(stringResource(R.string.category))
+            FlowChips {
+                categories.forEach { c -> FilterChip(categoryId == c.id, { categoryId = c.id }, label = { Text(c.displayName()) }) }
+            }
+        }
+        Muted(stringResource(R.string.repeats))
+        ChipRow {
+            Frequency.entries.forEach { f -> FilterChip(frequency == f, { frequency = f }, label = { Text(frequencyLabel(f, 1)) }) }
+        }
+        DateField(stringResource(R.string.first_date), start, { start = it })
+        MoreDetails(
+            listOfNotNull(
+                intervalValue?.let { frequencyLabel(frequency, it) },
+                paymentsValue?.let { stringResource(R.string.installment_payments, it) },
+                snapshot.membersById[payerId]?.displayName,
+                if (personal && type == TransactionType.EXPENSE) stringResource(R.string.personal) else null,
+            ).joinToString(" · "),
+            // Save is off while one of these is wrong, so the field has to stay in sight.
+            forceOpen = intervalValue == null || (payments.isNotBlank() && paymentsValue == null),
+        ) {
+            OutlinedTextField(interval, { interval = it.filter(Char::isDigit).take(2) }, singleLine = true,
+                isError = intervalValue == null, label = { Text(stringResource(R.string.every_n)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(payments, { payments = it.filter(Char::isDigit).take(3) }, singleLine = true,
+                isError = payments.isNotBlank() && paymentsValue == null,
+                label = { Text(stringResource(R.string.installment_count)) },
+                supportingText = {
+                    Text(if (paymentsValue != null && parsed != null && parsed.isPositive)
+                        stringResource(R.string.installment_total, money(Money(parsed.minor * paymentsValue)))
+                    else stringResource(R.string.installment_count_hint))
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+            Muted(stringResource(if (type == TransactionType.INCOME) R.string.received_by else R.string.paid_by_label))
+            ChipRow {
+                snapshot.members.forEach { m -> FilterChip(payerId == m.id, { payerId = m.id }, label = { Text(m.displayName) }) }
+            }
+            if (type == TransactionType.EXPENSE) {
+                SwitchRow(stringResource(R.string.personal_expense), personal, { personal = it })
+                if (personal) {
+                    ChipRow {
+                        snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = name.isNotBlank() && parsed != null && parsed.isPositive && accountId != null && intervalValue != null &&
-                    (payments.isBlank() || paymentsValue != null) &&
-                    (if (isTransfer) destinationId != null && destinationId != accountId else categoryId != null),
-                onClick = {
-                    onDismiss()
-                    val isPersonal = personal && type == TransactionType.EXPENSE
-                    vm.launch {
-                        saveRecurring(
-                            RecurringInput(
-                                id = existing?.id, expectedVersion = existing?.version, name = name, type = type,
-                                amount = parsed ?: Money.ZERO, accountId = accountId ?: "",
-                                destinationAccountId = if (isTransfer) destinationId else null,
-                                categoryId = if (isTransfer) null else categoryId,
-                                paidByUserId = payerId, ownership = if (isPersonal) Ownership.PERSONAL else Ownership.SHARED,
-                                personalOwnerUserId = if (isPersonal) ownerId else null, frequency = frequency,
-                                interval = intervalValue ?: 1, startDate = start, paymentCount = paymentsValue,
-                            ),
-                        )
-                    }
-                },
-            ) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+        }
+        if (existing != null) {
+            TextButton(onClick = { deleting = true }) {
+                Text(stringResource(R.string.delete_recurring), color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
     if (deleting && existing != null) {
         ConfirmDelete(stringResource(R.string.delete_recurring_q), stringResource(R.string.delete_recurring_body),
             onConfirm = { onDismiss(); vm.launch { deleteRecurring(existing.id, existing.version) } },

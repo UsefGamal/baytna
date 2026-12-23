@@ -122,6 +122,10 @@ fun AccountsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     var editing by remember { mutableStateOf<AccountEntity?>(null) }
     var creating by remember { mutableStateOf(false) }
     val snapshot = state.snapshot
+    if (creating || editing != null) {
+        AccountForm(vm, state, editing, onDismiss = { creating = false; editing = null })
+        return
+    }
     SubScreen(stringResource(R.string.accounts), nav, actions = {
         IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_account)) }
     }) {
@@ -153,9 +157,6 @@ fun AccountsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             }
         }
     }
-    if (creating || editing != null) {
-        AccountDialog(vm, state, editing, onDismiss = { creating = false; editing = null })
-    }
 }
 
 @Composable
@@ -166,6 +167,10 @@ fun AccountDetailScreen(vm: MainViewModel, state: AppState.Ready, accountId: Str
     val planning by vm.planning.collectAsStateWithLifecycle()
     val month by vm.month.collectAsStateWithLifecycle()
     val ledger = snapshot.transactions.filter { it.deletedAt == null && (it.accountId == accountId || it.destinationAccountId == accountId) }
+    if (editing) {
+        AccountForm(vm, state, account, onDismiss = { editing = false })
+        return
+    }
     SubScreen(account.name, nav, actions = {
         IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit)) }
     }) {
@@ -201,7 +206,6 @@ fun AccountDetailScreen(vm: MainViewModel, state: AppState.Ready, accountId: Str
             items(ledger, key = { it.id }) { tx -> TransactionRow(tx, snapshot) { nav.navigate(Routes.editTransaction(id = tx.id)) } }
         }
     }
-    if (editing) AccountDialog(vm, state, account, onDismiss = { editing = false })
 }
 
 /** "≈ 48,500 EGP at 1 USD = 48.50 EGP", or a prompt to set the rate when there is none. */
@@ -216,7 +220,7 @@ fun ForeignValueLine(snapshot: com.baytna.app.data.repo.HouseholdSnapshot, accou
 }
 
 @Composable
-private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: AccountEntity?, onDismiss: () -> Unit) {
+private fun AccountForm(vm: MainViewModel, state: AppState.Ready, existing: AccountEntity?, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var type by remember { mutableStateOf(existing?.type ?: AccountType.CASH) }
     var opening by remember { mutableStateOf(existing?.let { MoneyParser.toEditable(Money(it.openingBalanceMinor)) } ?: "") }
@@ -247,87 +251,82 @@ private fun AccountDialog(vm: MainViewModel, state: AppState.Ready, existing: Ac
     val rateMinor = MoneyParser.parse(rate)?.minor?.takeIf { it > 0 }
     val rateOk = !foreign || rateMinor != null
     val symbol = currencySymbol(currency)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (existing == null) R.string.add_account else R.string.edit_account)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.name)) })
-                FlowChips {
-                    AccountType.entries.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(accountTypeLabel(t)) }) }
-                }
-                if (existing == null) {
-                    Text(stringResource(R.string.account_currency), style = MaterialTheme.typography.labelLarge)
-                    FlowChips {
-                        CurrencyCode.entries.forEach { c ->
-                            FilterChip(currency == c.name, { currency = c.name }, label = { Text(currencyName(c.name)) })
-                        }
-                    }
-                } else if (foreign) {
-                    Text(stringResource(R.string.account_currency_fixed, currencyName(currency)), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (foreign) {
-                    OutlinedTextField(rate, { rate = it }, singleLine = true, isError = rate.isNotBlank() && rateMinor == null,
-                        label = { Text(stringResource(R.string.rate_for_one, symbol)) },
-                        supportingText = { Text(stringResource(R.string.rate_hint)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        suffix = { Text(stringResource(R.string.currency_symbol)) })
-                }
-                OutlinedTextField(opening, { opening = it }, singleLine = true, isError = openingMinor == null,
-                    label = { Text(stringResource(R.string.opening_balance)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    suffix = { Text(symbol) })
-                if (isCard) {
-                    Text(stringResource(R.string.credit_card_opening_hint), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedTextField(limit, { limit = it }, singleLine = true, isError = limit.isNotBlank() && limitMinor == null,
-                        label = { Text(stringResource(R.string.credit_limit)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        suffix = { Text(symbol) })
-                    OutlinedTextField(dueDay, { dueDay = it.filter(Char::isDigit).take(2) }, singleLine = true,
-                        isError = dueDay.isNotBlank() && dueDayValue == null,
-                        label = { Text(stringResource(R.string.payment_due_day)) },
-                        supportingText = { Text(stringResource(R.string.payment_due_day_hint)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    OutlinedTextField(stmtDay, { stmtDay = it.filter(Char::isDigit).take(2) }, singleLine = true,
-                        isError = stmtDay.isNotBlank() && stmtDayValue == null,
-                        label = { Text(stringResource(R.string.statement_day)) },
-                        supportingText = { Text(stringResource(R.string.statement_day_hint)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    OutlinedTextField(minPct, { minPct = it.filter(Char::isDigit).take(3) }, singleLine = true,
-                        isError = minPct.isNotBlank() && minPctValue == null,
-                        label = { Text(stringResource(R.string.min_payment_percent)) },
-                        supportingText = { Text(stringResource(R.string.min_payment_percent_hint)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        suffix = { Text("%") })
-                    OutlinedTextField(minFloor, { minFloor = it }, singleLine = true, isError = minFloor.isNotBlank() && minFloorMinor == null,
-                        label = { Text(stringResource(R.string.min_payment_floor)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        suffix = { Text(symbol) })
-                }
-                SwitchRow(stringResource(R.string.shared_account), shared, { shared = it })
-                if (!shared) {
-                    ChipRow {
-                        state.snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
-                    }
-                }
+    FormPage(
+        title = stringResource(if (existing == null) R.string.add_account else R.string.edit_account),
+        canSave = name.isNotBlank() && openingMinor != null && cardOk && rateOk,
+        onClose = onDismiss,
+        onSave = {
+            onDismiss()
+            vm.launch {
+                val h = state.snapshot.household.id
+                if (foreign && rateMinor != null) setExchangeRate(h, currency, rateMinor)
+                saveAccount(h, existing?.id, existing?.version, name, type, openingMinor ?: 0L, shared, ownerId,
+                    creditLimitMinor = limitMinor, paymentDueDay = dueDayValue, statementDay = stmtDayValue,
+                    minPaymentPercent = minPctValue, minPaymentFloorMinor = minFloorMinor, currency = currency)
             }
         },
-        confirmButton = {
-            TextButton(enabled = name.isNotBlank() && openingMinor != null && cardOk && rateOk, onClick = {
-                onDismiss()
-                vm.launch {
-                    val h = state.snapshot.household.id
-                    if (foreign && rateMinor != null) setExchangeRate(h, currency, rateMinor)
-                    saveAccount(h, existing?.id, existing?.version, name, type, openingMinor ?: 0L, shared, ownerId,
-                        creditLimitMinor = limitMinor, paymentDueDay = dueDayValue, statementDay = stmtDayValue,
-                        minPaymentPercent = minPctValue, minPaymentFloorMinor = minFloorMinor, currency = currency)
+    ) {
+        OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.name)) })
+        FlowChips {
+            AccountType.entries.forEach { t -> FilterChip(type == t, { type = t }, label = { Text(accountTypeLabel(t)) }) }
+        }
+        if (existing == null) {
+            Text(stringResource(R.string.account_currency), style = MaterialTheme.typography.labelLarge)
+            FlowChips {
+                CurrencyCode.entries.forEach { c ->
+                    FilterChip(currency == c.name, { currency = c.name }, label = { Text(currencyName(c.name)) })
                 }
-            }) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+            }
+        } else if (foreign) {
+            Text(stringResource(R.string.account_currency_fixed, currencyName(currency)), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (foreign) {
+            OutlinedTextField(rate, { rate = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = rate.isNotBlank() && rateMinor == null,
+                label = { Text(stringResource(R.string.rate_for_one, symbol)) },
+                supportingText = { Text(stringResource(R.string.rate_hint)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                suffix = { Text(stringResource(R.string.currency_symbol)) })
+        }
+        OutlinedTextField(opening, { opening = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = openingMinor == null,
+            label = { Text(stringResource(R.string.opening_balance)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            suffix = { Text(symbol) })
+        if (isCard) {
+            Text(stringResource(R.string.credit_card_opening_hint), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedTextField(limit, { limit = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = limit.isNotBlank() && limitMinor == null,
+                label = { Text(stringResource(R.string.credit_limit)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                suffix = { Text(symbol) })
+            OutlinedTextField(dueDay, { dueDay = it.filter(Char::isDigit).take(2) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                isError = dueDay.isNotBlank() && dueDayValue == null,
+                label = { Text(stringResource(R.string.payment_due_day)) },
+                supportingText = { Text(stringResource(R.string.payment_due_day_hint)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(stmtDay, { stmtDay = it.filter(Char::isDigit).take(2) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                isError = stmtDay.isNotBlank() && stmtDayValue == null,
+                label = { Text(stringResource(R.string.statement_day)) },
+                supportingText = { Text(stringResource(R.string.statement_day_hint)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            OutlinedTextField(minPct, { minPct = it.filter(Char::isDigit).take(3) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                isError = minPct.isNotBlank() && minPctValue == null,
+                label = { Text(stringResource(R.string.min_payment_percent)) },
+                supportingText = { Text(stringResource(R.string.min_payment_percent_hint)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                suffix = { Text("%") })
+            OutlinedTextField(minFloor, { minFloor = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = minFloor.isNotBlank() && minFloorMinor == null,
+                label = { Text(stringResource(R.string.min_payment_floor)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                suffix = { Text(symbol) })
+        }
+        SwitchRow(stringResource(R.string.shared_account), shared, { shared = it })
+        if (!shared) {
+            ChipRow {
+                state.snapshot.members.forEach { m -> FilterChip(ownerId == m.id, { ownerId = m.id }, label = { Text(m.displayName) }) }
+            }
+        }
+    }
 }
 
 // ------------------------------------------------------------------ categories

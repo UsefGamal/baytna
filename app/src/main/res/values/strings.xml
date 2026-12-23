@@ -1214,7 +1214,7 @@
     <string name="forecast_now">Balance now</string>
     <string name="forecast_before_salary">Left just before salary</string>
     <string name="forecast_lowest">Lowest, on %1$s</string>
-    <string name="forecast_room">Room for everyday spending</string>
+    <string name="forecast_room">Room to spend</string>
     <string name="forecast_room_hint">What you can spend each day from this account without it going below zero before salary.</string>
     <string name="forecast_short">Goes below zero on %1$s, short by up to %2$s before salary.</string>
     <string name="forecast_chart_description">Balance each day: %1$s at the end of today, %2$s just before salary. Lowest is %3$s on %4$s.</string>
@@ -1350,7 +1350,7 @@
     <string name="why_foreign">Protects part of your savings from a weaker pound.</string>
     <string name="why_stocks">Highest growth and highest swings. Leave it for five years or more.</string>
     <string name="guide_suggest_fund_first">Suggested share to invest this month: %1$s. First put %2$s into the emergency fund to finish it, then invest what is left. From next month, go up to %3$s.</string>
-    <string name="guide_use_share">Invest %1$s</string>
+    <string name="guide_use_share">Set share to %1$s</string>
     <string name="mix_app">Use mix for an investing app (Thndr)</string>
     <string name="salary_title">Salary day</string>
     <string name="salary_home_title">Your salary is in. Get %1$s ready</string>

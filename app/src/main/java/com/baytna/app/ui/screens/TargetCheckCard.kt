@@ -92,34 +92,36 @@ internal fun TargetCheckCard(vm: MainViewModel, state: AppState.Ready, onOpenPla
     val view = rememberTargetView(vm, state)
     val check = view.check
     SectionCard(title = stringResource(R.string.target_title), action = stringResource(R.string.target_open_plan), onAction = onOpenPlan) {
-        if (check.onTarget) {
-            Text(stringResource(R.string.target_on_track), color = LocalFinanceColors.current.income, fontWeight = FontWeight.SemiBold)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { check.rows.forEach { TargetRowView(it) } }
-        if (check.outside.isNotEmpty()) {
-            Muted(stringResource(R.string.target_outside))
-            check.outside.forEach { (bucket, value) ->
-                StatLine(stringResource(bucketLabel(bucket)), money(value), MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (check.onTarget) {
+                Text(stringResource(R.string.target_on_track), color = LocalFinanceColors.current.income, fontWeight = FontWeight.SemiBold)
             }
-        }
-        if (view.unpriced > 0) Muted(stringResource(R.string.portfolio_unpriced, view.unpriced))
-        if (view.emergencyHeld) Muted(stringResource(R.string.target_emergency))
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { check.rows.forEach { TargetRowView(it) } }
+            if (check.outside.isNotEmpty()) {
+                Muted(stringResource(R.string.target_outside))
+                check.outside.forEach { (bucket, value) ->
+                    StatLine(stringResource(bucketLabel(bucket)), money(value), MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (view.unpriced > 0) Muted(stringResource(R.string.portfolio_unpriced, view.unpriced))
+            if (view.emergencyHeld) Muted(stringResource(R.string.target_emergency))
 
-        HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        Text(stringResource(R.string.target_buy_next), style = MaterialTheme.typography.titleSmall)
-        val buy = check.buy
-        if (buy == null) {
-            Muted(stringResource(R.string.target_no_invest))
-        } else {
-            Muted(stringResource(if (buy.nextMonth) R.string.target_buy_next_month else R.string.target_buy_this_month, money(buy.amount)))
-            buy.parts.forEachIndexed { i, (bucket, amount) ->
-                StatLine(stringResource(bucketLabel(bucket)), money(amount), MaterialTheme.colorScheme.onSurface, bold = i == 0)
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Text(stringResource(R.string.target_buy_next), style = MaterialTheme.typography.titleSmall)
+            val buy = check.buy
+            if (buy == null) {
+                Muted(stringResource(R.string.target_no_invest))
+            } else {
+                Muted(stringResource(if (buy.nextMonth) R.string.target_buy_next_month else R.string.target_buy_this_month, money(buy.amount)))
+                buy.parts.forEachIndexed { i, (bucket, amount) ->
+                    StatLine(stringResource(bucketLabel(bucket)), money(amount), MaterialTheme.colorScheme.onSurface, bold = i == 0)
+                }
             }
-        }
-        if (!check.onTarget && check.topUp.isPositive) {
-            Muted(stringResource(R.string.target_top_up, money(check.topUp)))
-            check.months?.let {
-                Muted(if (it > LONG_MONTHS) stringResource(R.string.target_months_long) else stringResource(R.string.target_months, it.toInt()))
+            if (!check.onTarget && check.topUp.isPositive) {
+                Muted(stringResource(R.string.target_top_up, money(check.topUp)))
+                check.months?.let {
+                    Muted(if (it > LONG_MONTHS) stringResource(R.string.target_months_long) else stringResource(R.string.target_months, it.toInt()))
+                }
             }
         }
     }

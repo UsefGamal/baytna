@@ -173,7 +173,7 @@ private fun CostCard(c: YearlyCostStatus, name: String, onClick: () -> Unit) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
                 Muted(dueText(c.kind, c.dueDate))
             }
-            Text("${c.percent}%", fontWeight = FontWeight.SemiBold)
+            Text(percentText(c.percent.toInt()), fontWeight = FontWeight.SemiBold)
         }
         Spacer(Modifier.height(8.dp))
         CostProgress(c)

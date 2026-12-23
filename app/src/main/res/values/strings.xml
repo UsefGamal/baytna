@@ -1409,7 +1409,7 @@
 
     <!-- Insights and Reports at a glance -->
     <string name="insights_tab_plans">Plans</string>
-    <string name="in_progress">In progress</string>
+    <string name="month_in_progress">In progress</string>
     <string name="history_row">Averages and best months</string>
     <string name="savings_untracked_short">Set an account\'s type to Savings to see it here.</string>
     <string name="household_crossed">Who paid for what</string>

@@ -14,6 +14,8 @@ import com.baytna.app.ui.StatusTag
 import com.baytna.app.ui.Tone
 import com.baytna.app.ui.toneColor
 import com.baytna.app.ui.warningLabel
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 import com.baytna.app.ui.CategoryIcons
 import com.baytna.app.ui.IconBadge
 import androidx.compose.foundation.background
@@ -322,7 +324,7 @@ internal fun LargestExpensesCard(
                         Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        maxLines = 3, overflow = TextOverflow.Ellipsis)
                     if (e.refunded.isPositive) {
                         Text(stringResource(R.string.largest_refunded, money(e.gross), money(e.refunded)),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -393,6 +395,7 @@ private fun AmountCell(text: String, bold: Boolean = false, onClick: () -> Unit)
         text, Modifier.width(CELL_WIDTH).clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp),
         style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End,
         fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Medium,
+        maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp),
     )
 }
 

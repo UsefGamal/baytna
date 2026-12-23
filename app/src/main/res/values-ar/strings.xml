@@ -889,7 +889,7 @@
     <string name="ratios_need_income">تظهر النسب عندما يكون للشهر دخل.</string>
     <string name="ratio_defs">نسبة المصروفات = المصروفات ÷ الدخل. نسبة الادخار = صافي حركة الادخار ÷ الدخل.</string>
     <string name="ratio_defs_expense">نسبة المصروفات = المصروفات ÷ الدخل.</string>
-    <string name="income_vs_expenses_trend">الدخل مقابل المصروفات · 6 شهور</string>
+    <string name="income_vs_expenses_trend">الدخل مقابل المصروفات · ٦ شهور</string>
     <string name="trend_subtitle_ie">الدخل والمصروفات لكل شهر ميزانية على مقياس واحد. اضغط على شهر لتعرف أرقامه.</string>
     <string name="savings_movements">حركة حسابات الادخار</string>
     <string name="savings_movements_helper">تحويلات بين الحسابات، ليست دخلاً ولا مصروفات.</string>
@@ -1409,7 +1409,7 @@
 
     <!-- Insights and Reports at a glance -->
     <string name="insights_tab_plans">الخطط</string>
-    <string name="in_progress">لم ينتهِ بعد</string>
+    <string name="month_in_progress">لم ينتهِ بعد</string>
     <string name="history_row">المتوسطات وأفضل الشهور</string>
     <string name="savings_untracked_short">اجعل نوع أحد حساباتك ادخارًا ليظهر هنا.</string>
     <string name="household_crossed">من دفع ماذا</string>

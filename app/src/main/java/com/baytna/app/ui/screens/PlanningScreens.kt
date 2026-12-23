@@ -1,5 +1,7 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
@@ -913,6 +915,7 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
     val months = remember(monthLedgers) { monthLedgers.map { (ym, l) -> ym to CashFlowCalculator.summarize(l) } }
     val byCategory = remember(ledger) { CashFlowCalculator.spendingByCategory(ledger) }
     val byPayer = remember(ledger) { CashFlowCalculator.spendingByPayer(ledger) }
+    val yearText = remember(year, locale) { YearMonth.of(year, 1).format(Fmt.dateFormat("yyyy", locale)) }
     // A tapped category or payer shows its months; a tapped month opens that month's transactions.
     var opened by remember(year) { mutableStateOf<ReportBreakdown?>(null) }
     val openMonth: (YearMonth, HistoryFilter) -> Unit = { ym, filter ->
@@ -928,7 +931,7 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
                     IconButton(onClick = { year-- }) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_year))
                     }
-                    Text(year.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(yearText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     IconButton(onClick = { year++ }) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_year))
                     }
@@ -974,7 +977,7 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
         }
     }
     opened?.let { b ->
-        DetailsSheet(b.label + " · " + year, onDismiss = { opened = null }) {
+        DetailsSheet(b.label + " · " + yearText, onDismiss = { opened = null }) {
             BreakdownMonths(monthLedgers.map { (ym, l) -> ym to b.amountIn(l) }, b.color) { openMonth(it, b.filter) }
         }
     }
@@ -1031,8 +1034,10 @@ private fun YearMonthsCard(months: List<Pair<YearMonth, CashFlowSummary>>, onMon
                     LabelledBar(s.expenses, max, finance.expense, stringResource(R.string.expenses))
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(money(s.net, signed = true, whole = true), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                    color = netColor(s.net))
+                // A fixed share of the row, so every month's bars are drawn on the same scale.
+                Text(money(s.net, signed = true, whole = true), Modifier.weight(0.6f), style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold, color = netColor(s.net), textAlign = TextAlign.End, maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp))
             }
         }
         if (active.isNotEmpty()) {
@@ -1051,13 +1056,14 @@ private fun LabelledBar(amount: Money, max: Long, color: Color, label: String) {
     val fraction = (amount.minor.toFloat() / max).coerceIn(0f, 1f)
     val spoken = label + " " + shortAmount(amount)
     Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), verticalAlignment = Alignment.CenterVertically) {
-        // The bar may use up to 60% of the row, so the amount always has room beside it.
+        // The bar may use up to 55% of the row, so the amount always has room beside it.
         if (fraction > 0f) {
-            Box(Modifier.fillMaxWidth(0.6f * animatedFraction(fraction)).widthIn(min = 3.dp).height(8.dp).background(color, RoundedCornerShape(3.dp)))
+            Box(Modifier.fillMaxWidth(0.55f * animatedFraction(fraction)).widthIn(min = 3.dp).height(8.dp).background(color, RoundedCornerShape(3.dp)))
             Spacer(Modifier.width(6.dp))
         }
         Text(shortAmount(amount), Modifier.semantics { contentDescription = spoken }, style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp))
     }
 }
 

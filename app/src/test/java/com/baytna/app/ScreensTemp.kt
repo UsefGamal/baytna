@@ -127,6 +127,7 @@ class ScreensTemp {
             "2cat" to { s, n -> InsightsScreen(vm, s, n) },
             "3house" to { s, n -> InsightsScreen(vm, s, n) },
             "4plans" to { s, n -> InsightsScreen(vm, s, n) },
+            "8quarter" to { s, n -> InsightsScreen(vm, s, n) },
             "5reports" to { s, n -> ReportsScreen(vm, s, n) },
             "6sheet" to { s, _ -> androidx.compose.foundation.layout.Column { com.baytna.app.ui.DetailsSheetBody(androidx.compose.ui.res.stringResource(R.string.how_worked_out), {}) {
                 OverviewDetails(com.baytna.domain.finance.AdvancedInsightsCalculator.build(s.snapshot.spendableLedger, vm.month.value, s.monthStarts, System.currentTimeMillis(),
@@ -136,7 +137,7 @@ class ScreensTemp {
                 BreakdownMonths((9..12).map { java.time.YearMonth.of(2026, it) to Money(21_000_00L - it * 900_00) }, MaterialTheme.colorScheme.primary) {}
             } } },
         )
-        val tabs = mapOf("2cat" to R.string.categories, "3house" to R.string.household, "4plans" to R.string.insights_tab_plans)
+        val tabs = mapOf("8quarter" to R.string.period_quarter, "2cat" to R.string.categories, "3house" to R.string.household, "4plans" to R.string.insights_tab_plans)
         var index by mutableStateOf(0)
         val ready = vm.state.value as AppState.Ready
         rule.setContent {

@@ -322,7 +322,7 @@ internal fun PeriodSwitcher(mode: InsightsMode, onMode: (InsightsMode) -> Unit) 
                 selected = m == mode, onClick = { onMode(m) },
                 shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, InsightsMode.entries.size),
                 icon = {},
-            ) { Text(stringResource(labels[i]), maxLines = 1) }
+            ) { Text(stringResource(labels[i]), maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp)) }
         }
     }
 }
@@ -378,7 +378,7 @@ private fun OverviewCard(all: AdvancedInsights, details: Boolean, onDetails: (Bo
     SectionCard(Modifier.clickable(onClickLabel = how) { onDetails(true) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionTitle(title, Icons.Filled.BarChart, modifier = Modifier.weight(1f))
-            if (all.inProgress) StatusTag(stringResource(R.string.in_progress), Tone.NEUTRAL, icon = Icons.Filled.Schedule)
+            if (all.inProgress) StatusTag(stringResource(R.string.month_in_progress), Tone.NEUTRAL, icon = Icons.Filled.Schedule)
             IconButton(onClick = { onDetails(true) }) {
                 Icon(Icons.Outlined.Info, how, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -570,7 +570,7 @@ private fun CategoryCard(trends: CategoryTrends, snapshot: HouseholdSnapshot, on
             val change = when (row.direction) {
                 ChangeDirection.NEW -> stringResource(R.string.trend_new)
                 ChangeDirection.STOPPED -> stringResource(R.string.trend_stopped)
-                else -> row.changePercent?.let { arrow(it) + signedPercent(it, locale) } ?: ""
+                else -> row.changePercent?.takeIf { it != 0 }?.let { arrow(it) + signedPercent(it, locale) } ?: ""
             }
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onCategory(row.categoryId) }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
@@ -775,7 +775,7 @@ private fun MonthLabel(m: TrendMonth, selected: Boolean, fmt: DateTimeFormatter)
         m.month.format(fmt), style = MaterialTheme.typography.labelSmall,
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
         color = if (m.hasData) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-        modifier = Modifier.height(20.dp).padding(top = 4.dp),
+        modifier = Modifier.heightIn(min = 20.dp).padding(top = 4.dp),
     )
 }
 

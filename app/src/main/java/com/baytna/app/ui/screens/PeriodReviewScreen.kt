@@ -1,5 +1,7 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
@@ -272,6 +274,7 @@ private fun NetWorthWaterfallCard(w: PortfolioWaterfall) {
 private fun DriftCard(review: PeriodReview, state: AppState.Ready) {
     val finance = LocalFinanceColors.current
     val uncategorized = stringResource(R.string.uncategorized)
+    val arrow = if (LocalLayoutDirection.current == LayoutDirection.Rtl) " ← " else " → "
     SectionCard(title = stringResource(R.string.period_drift_title), icon = Icons.Filled.SwapVert) {
         Text(stringResource(R.string.period_drift_helper), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         review.drift.forEach { d ->
@@ -295,7 +298,7 @@ private fun DriftCard(review: PeriodReview, state: AppState.Ready) {
                         style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                     )
                 }
-                Text(money(d.before) + " → " + money(d.now), style = MaterialTheme.typography.bodySmall,
+                Text(money(d.before) + arrow + money(d.now), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

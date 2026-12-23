@@ -1,5 +1,13 @@
 package com.baytna.app.ui.screens
 
+import com.baytna.app.ui.MiniFigure
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
+import com.baytna.app.ui.netColor
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.PieChart
 import com.baytna.app.ui.HeroAmount
 import androidx.compose.material.icons.automirrored.filled.ShowChart
@@ -410,11 +418,17 @@ fun HoldingDetailScreen(vm: MainViewModel, state: AppState.Ready, holdingId: Str
                     val value = h.toInput(shares)?.let { Portfolio.value(it, state.snapshot.rates) }
                     SectionCard {
                         Muted(stringResource(kindLabel(kind)) + (accounts[h.accountId]?.name?.let { " · $it" } ?: ""))
-                        Text(value?.let { money(it) } ?: stringResource(R.string.holding_no_price),
-                            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        HeroAmount(value?.let { money(it) } ?: stringResource(R.string.holding_no_price))
+                        if (h.costMinor > 0) Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MiniFigure(Icons.Filled.ShoppingCart, stringResource(R.string.holding_cost), money(Money(h.costMinor)),
+                                MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
+                            if (value != null) {
+                                val gain = value - Money(h.costMinor)
+                                MiniFigure(Icons.AutoMirrored.Filled.ShowChart, stringResource(R.string.holding_gain), money(gain, signed = true),
+                                    netColor(gain), Modifier.weight(1f))
+                            }
+                        }
                         LabelValue(stringResource(R.string.holding_amount_held), holdingSubtitle(h, kind, locale, shares))
-                        if (h.costMinor > 0) LabelValue(stringResource(R.string.holding_cost), money(Money(h.costMinor)))
-                        if (value != null && h.costMinor > 0) LabelValue(stringResource(R.string.holding_gain), money(value - Money(h.costMinor), signed = true))
                         if (kind.isPriced) {
                             val p = h.price(shares)
                             when (p.source) {
@@ -482,10 +496,13 @@ private fun LabelValue(label: String, value: String) {
 private fun CertificateCard(h: HoldingEntity, t: CertificateTerms, payoutAccount: String?, keptIn: String?) {
     val locale = currentLocale()
     val finance = LocalFinanceColors.current
-    val type = if (RateType.of(h.rateType) == RateType.VARIABLE) R.string.rate_variable else R.string.rate_fixed
+    val variable = RateType.of(h.rateType) == RateType.VARIABLE
     SectionCard {
-        Muted(stringResource(R.string.certificate_term_line, t.termMonths, stringResource(type)) + (h.bank?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
-        Text(money(t.principal), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Muted(stringResource(R.string.certificate_term_line, t.termMonths) + (h.bank?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
+        HeroAmount(money(t.principal))
+        StatusTag(stringResource(if (variable) R.string.rate_variable else R.string.rate_fixed), Tone.NEUTRAL,
+            icon = if (variable) Icons.Filled.SwapVert else Icons.Filled.Lock)
+        Spacer(Modifier.height(8.dp))
         LabelValue(stringResource(R.string.certificate_rate), stringResource(R.string.certificate_rate_value, ratePercent(t.rateBps, locale)))
         LabelValue(stringResource(payoutLabel(t.payout)), money(CertificateSchedule.payoutAmount(t)))
         Row(Modifier.fillMaxWidth()) {
@@ -504,7 +521,7 @@ private fun MaturityCard(t: CertificateTerms) {
     val today = today()
     val pct = CertificateSchedule.progressPercent(t, today)
     val maturity = CertificateSchedule.maturity(t)
-    SectionCard(title = stringResource(R.string.certificate_time_to_maturity)) {
+    SectionCard(title = stringResource(R.string.certificate_time_to_maturity), icon = Icons.Filled.Schedule) {
         LinearProgressIndicator(
             progress = { pct / 100f },
             modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))

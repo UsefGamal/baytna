@@ -1,5 +1,8 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -28,8 +31,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.baytna.app.R
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.MainViewModel
-import com.baytna.app.ui.SectionCard
-import com.baytna.app.ui.SwitchRow
 
 /** Turns reminders on or off, asking Android for the notification permission first when it is needed. */
 @Composable
@@ -55,7 +56,7 @@ private fun openNotificationSettings(context: Context) {
 
 /** Settings: the switch, a warning while the phone blocks notifications, and the way to each topic's own switch. */
 @Composable
-internal fun RemindersCard(vm: MainViewModel, state: AppState.Ready) {
+internal fun RemindersSetting(vm: MainViewModel, state: AppState.Ready) {
     val context = LocalContext.current
     val turn = rememberReminderSwitch(vm)
     val on = state.settings.remindersEnabled
@@ -65,15 +66,14 @@ internal fun RemindersCard(vm: MainViewModel, state: AppState.Ready) {
         allowed = vm.container.reminders.hasPermission()
         onPauseOrDispose { }
     }
-    SectionCard(title = stringResource(R.string.reminders)) {
-        SwitchRow(stringResource(R.string.reminders_hint), on, turn, style = MaterialTheme.typography.bodyMedium)
-        if (on) {
-            if (!allowed) {
-                Text(stringResource(R.string.reminders_blocked), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-            }
-            TextButton(onClick = { openNotificationSettings(context) }) {
-                Text(stringResource(if (allowed) R.string.reminders_topics else R.string.reminders_allow))
-            }
+    SwitchSetting(Icons.Filled.Notifications, stringResource(R.string.reminders), stringResource(R.string.reminders_hint), on, turn)
+    if (on) {
+        if (!allowed) {
+            Text(stringResource(R.string.reminders_blocked), Modifier.padding(horizontal = 16.dp),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
+        TextButton(onClick = { openNotificationSettings(context) }, Modifier.padding(start = 48.dp)) {
+            Text(stringResource(if (allowed) R.string.reminders_topics else R.string.reminders_allow))
         }
     }
 }

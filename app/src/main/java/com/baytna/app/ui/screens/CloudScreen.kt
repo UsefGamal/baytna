@@ -1,5 +1,11 @@
 package com.baytna.app.ui.screens
 
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Warning
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -124,23 +130,25 @@ fun CloudScreen(
             }
             if (linked) {
                 item {
-                    SectionCard(title = stringResource(R.string.sync_status)) {
+                    SectionCard(title = stringResource(R.string.sync_status), icon = Icons.Filled.Sync) {
+                        if (status.lastError != null && !status.running) StatusTag(stringResource(R.string.sync_tag_problem), Tone.BAD)
+                        else if (pending == 0 && !status.running) StatusTag(stringResource(R.string.sync_up_to_date), Tone.GOOD)
                         Text(syncLine(status.running, status.lastError, pending, settings.lastSyncAt), style = MaterialTheme.typography.bodyMedium)
                         OutlinedButton(onClick = vm::syncNow, enabled = !busy && !status.running) { Text(stringResource(R.string.sync_now)) }
                     }
                 }
                 if (issues.isNotEmpty()) {
                     item {
-                        SectionCard(title = stringResource(R.string.issues_title)) {
+                        SectionCard(title = stringResource(R.string.issues_title), icon = Icons.Filled.Warning) {
                             issues.forEach { IssueRow(it, busy, vm) }
                         }
                     }
                 }
                 item { EncryptionCard(recoveryKey, vm::showRecoveryKey, vm::hideRecoveryKey) }
                 item {
-                    SectionCard(title = stringResource(R.string.invite_title)) {
-                        Text(stringResource(R.string.invite_body), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SectionCard(title = stringResource(R.string.invite_title), icon = Icons.Filled.PhoneAndroid,
+                        info = { Text(stringResource(R.string.invite_body)) }) {
+                        Muted(stringResource(R.string.invite_short))
                         members.filter { it.id != meId }.forEach { m ->
                             val connected = memberships.any { it.memberId == m.id && it.status == "ACTIVE" }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -278,9 +286,9 @@ private fun UnlockCard(busy: Boolean, onUnlock: (String) -> Unit) {
 private fun EncryptionCard(recoveryKey: String?, onShow: () -> Unit, onHide: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    SectionCard(title = stringResource(R.string.encryption_title)) {
-        Text(stringResource(R.string.encryption_body), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SectionCard(title = stringResource(R.string.encryption_title), icon = Icons.Filled.Lock,
+        info = { Text(stringResource(R.string.encryption_body)) }) {
+        Muted(stringResource(R.string.encryption_short))
         if (recoveryKey == null) {
             OutlinedButton(onClick = onShow) { Text(stringResource(R.string.show_recovery_key)) }
         } else {
@@ -356,7 +364,7 @@ private fun syncLine(running: Boolean, error: CloudError?, pending: Int, lastSyn
         running -> stringResource(R.string.sync_running)
         error != null -> stringResource(R.string.sync_failed, cloudErrorText(context, error))
         pending > 0 -> stringResource(R.string.sync_waiting, pending)
-        lastSyncAt != null -> stringResource(R.string.sync_up_to_date) + " · " + stringResource(
+        lastSyncAt != null -> stringResource(
             R.string.sync_last, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, currentLocale()).format(Date(lastSyncAt)),
         )
         else -> stringResource(R.string.sync_up_to_date)

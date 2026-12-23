@@ -1,5 +1,12 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -115,6 +122,17 @@ internal fun accountTypeLabel(t: AccountType) = stringResource(
     },
 )
 
+/** The second line of a list row: plain text, then tags that wrap when space is short. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TagLine(text: String? = null, tags: @Composable () -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically) {
+        if (text != null) Text(text)
+        tags()
+    }
+}
+
 // ------------------------------------------------------------------ accounts
 
 @Composable
@@ -135,15 +153,14 @@ fun AccountsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                     headlineContent = { Text(a.name) },
                     supportingContent = {
                         val owner = a.ownerUserId?.let { snapshot.membersById[it]?.displayName }
-                        Text(listOfNotNull(
-                            accountTypeLabel(a.type),
-                            if (a.isShared) stringResource(R.string.shared) else owner,
-                            if (!a.isActive) stringResource(R.string.archived) else null,
-                        ).joinToString(" · "))
+                        TagLine(listOfNotNull(accountTypeLabel(a.type), owner.takeIf { !a.isShared }).joinToString(" · ")) {
+                            if (a.isShared) StatusTag(stringResource(R.string.shared), Tone.NEUTRAL, icon = Icons.Filled.Group)
+                            if (!a.isActive) StatusTag(stringResource(R.string.archived), Tone.NEUTRAL, icon = Icons.Filled.Archive)
+                        }
                     },
                     trailingContent = {
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(money(snapshot.balances[a.id] ?: Money.ZERO, currency = a.currency), fontWeight = FontWeight.SemiBold)
+                            Text(money(snapshot.balances[a.id] ?: Money.ZERO, currency = a.currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             if (a.currency != snapshot.household.currency) {
                                 snapshot.balanceInBase(a.id)?.let {
                                     Text(stringResource(R.string.approx_value, money(it)), style = MaterialTheme.typography.bodySmall,
@@ -346,7 +363,7 @@ fun CategoriesScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControlle
                 }
                 items(state.snapshot.categories.filter { it.type == type }, key = { it.id }) { c ->
                     val archivedText = stringResource(R.string.archived)
-                    val support: (@Composable () -> Unit)? = if (!c.isActive) { { Text(archivedText) } } else null
+                    val support: (@Composable () -> Unit)? = if (!c.isActive) { { TagLine { StatusTag(archivedText, Tone.NEUTRAL, icon = Icons.Filled.Archive) } } } else null
                     ListItem(
                         headlineContent = { Text(c.displayName()) },
                         supportingContent = support,
@@ -441,10 +458,9 @@ fun MembersScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
                 ListItem(
                     headlineContent = { Text(m.displayName) },
                     supportingContent = {
-                        Text(listOfNotNull(
-                            stringResource(if (m.role.name == "OWNER") R.string.role_owner else R.string.role_member),
-                            if (m.id == state.me.id) stringResource(R.string.this_phone) else null,
-                        ).joinToString(" · "))
+                        TagLine(stringResource(if (m.role.name == "OWNER") R.string.role_owner else R.string.role_member)) {
+                            if (m.id == state.me.id) StatusTag(stringResource(R.string.this_phone), Tone.GOOD, icon = Icons.Filled.PhoneAndroid)
+                        }
                     },
                     modifier = Modifier.clickable { editing = m },
                 )

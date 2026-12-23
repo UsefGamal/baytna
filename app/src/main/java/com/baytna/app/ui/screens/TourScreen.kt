@@ -1,5 +1,12 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.WavingHand
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,33 +25,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallSplit
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Assessment
-import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.CurrencyExchange
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Handshake
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Sms
-import androidx.compose.material.icons.filled.Tab
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.WavingHand
-import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -69,38 +49,18 @@ import kotlinx.coroutines.launch
 /** One page of the app tour. [route] is where "Show me" goes; null when there is nothing to open. */
 data class TourStep(val icon: ImageVector, val title: Int, val body: Int, val route: String? = null)
 
-/** Every page and setting, in the order a new member meets them. Kept in sync with the More screen. */
+/** The few things worth knowing on day one. Everything else is explained on its own page, behind the "i". */
 val tourSteps: List<TourStep> = listOf(
     TourStep(Icons.Filled.WavingHand, R.string.tour_welcome_title, R.string.tour_welcome_body),
-    TourStep(Icons.Filled.Tab, R.string.tour_tabs_title, R.string.tour_tabs_body),
     TourStep(Icons.Filled.Home, R.string.tour_home_title, R.string.tour_home_body, "home"),
-    TourStep(Icons.Filled.VisibilityOff, R.string.tour_hide_title, R.string.tour_hide_body, "home"),
     TourStep(Icons.Filled.Add, R.string.tour_add_title, R.string.tour_add_body, Routes.editTransaction()),
-    TourStep(Icons.AutoMirrored.Filled.CallSplit, R.string.tour_split_title, R.string.tour_split_body, Routes.editTransaction()),
-    TourStep(Icons.Filled.PhotoCamera, R.string.tour_receipts_title, R.string.tour_receipts_body, Routes.editTransaction()),
-    TourStep(Icons.AutoMirrored.Filled.ReceiptLong, R.string.tour_tx_title, R.string.tour_tx_body, "transactions"),
     TourStep(Icons.Filled.PieChart, R.string.tour_budgets_title, R.string.tour_budgets_body, "budgets"),
-    TourStep(Icons.Filled.Insights, R.string.tour_insights_title, R.string.tour_insights_body, "insights"),
-    TourStep(Icons.Filled.Assessment, R.string.tour_reports_title, R.string.tour_reports_body, "reports"),
-    TourStep(Icons.Filled.AccountBalanceWallet, R.string.tour_accounts_title, R.string.tour_accounts_body, "accounts"),
-    TourStep(Icons.Filled.CurrencyExchange, R.string.tour_fx_title, R.string.tour_fx_body, "rates"),
-    TourStep(Icons.Filled.Autorenew, R.string.tour_recurring_title, R.string.tour_recurring_body, "recurring"),
-    TourStep(Icons.Filled.Savings, R.string.tour_goals_title, R.string.tour_goals_body, "savings"),
-    TourStep(Icons.Filled.EventAvailable, R.string.tour_plan_title, R.string.tour_plan_body, "savings-plan"),
-    TourStep(Icons.Filled.Handshake, R.string.tour_debts_title, R.string.tour_debts_body, "debts"),
-    TourStep(Icons.Filled.Groups, R.string.tour_gameya_title, R.string.tour_gameya_body, "gameyas"),
-    TourStep(Icons.Filled.Sms, R.string.tour_capture_title, R.string.tour_capture_body, "captured"),
-    TourStep(Icons.Filled.Group, R.string.tour_members_title, R.string.tour_members_body, "members"),
+    TourStep(Icons.Filled.MoreHoriz, R.string.tour_more_title, R.string.tour_more_body, "more"),
     TourStep(Icons.Filled.Cloud, R.string.tour_cloud_title, R.string.tour_cloud_body, "cloud"),
-    TourStep(Icons.Filled.Backup, R.string.tour_data_title, R.string.tour_data_body, "data"),
-    TourStep(Icons.Filled.Settings, R.string.tour_settings_title, R.string.tour_settings_body, "settings"),
-    TourStep(Icons.Filled.Palette, R.string.tour_theme_title, R.string.tour_theme_body, "settings"),
-    TourStep(Icons.Filled.Widgets, R.string.tour_widget_title, R.string.tour_widget_body),
-    TourStep(Icons.Filled.CheckCircle, R.string.tour_end_title, R.string.tour_end_body),
 )
 
 /**
- * Full-screen, swipeable walk through every page and setting. Shown once after setup and replayable from
+ * Full-screen, swipeable introduction. Shown once after setup and replayable from
  * More > App tour. [onFinish] runs on Skip, Done or back; [onOpen] leaves the tour for a step's screen.
  */
 @Composable

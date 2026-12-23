@@ -1,5 +1,8 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.SkipNext
+import com.baytna.app.ui.toneColor
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
@@ -223,10 +226,10 @@ fun SavingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
     }) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                SectionCard(title = stringResource(R.string.total_saved)) {
+                SectionCard(title = stringResource(R.string.total_saved), icon = Icons.Filled.Savings,
+                    info = { Text(stringResource(R.string.savings_note)) }) {
                     val total = planning.goals.sumOf { planning.progress(it, today, state.snapshot.ledger, gains, state.monthStarts).current.minor }
-                    Text(money(Money(total)), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Muted(stringResource(R.string.savings_note))
+                    HeroAmount(money(Money(total)))
                 }
             }
             if (planning.goals.isEmpty()) item { EmptyState(stringResource(R.string.no_goals)) }
@@ -274,7 +277,7 @@ private fun GoalHints(goal: SavingsGoalEntity, p: com.baytna.domain.planning.Goa
         goal.targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { stringResource(R.string.target_by, dateText(it)) },
     ).joinToString(" · "))
     when {
-        p.reached -> Text(stringResource(R.string.goal_reached), color = LocalFinanceColors.current.income, fontWeight = FontWeight.SemiBold)
+        p.reached -> StatusTag(stringResource(R.string.goal_reached), Tone.GOOD, Modifier.padding(top = 4.dp))
         else -> {
             p.neededPerMonth?.let { Muted(stringResource(R.string.needed_per_month, money(it))) }
             p.estimatedCompletion?.let { Muted(stringResource(R.string.estimated_completion, Fmt.monthTitle(it, locale))) }
@@ -889,6 +892,14 @@ private fun actionLabel(action: String): String = stringResource(
     },
 )
 
+/** The same kind of change always has the same icon; the row's text names it too. */
+private fun actionIcon(action: String): Pair<ImageVector, Tone> = when (action) {
+    "CREATE" -> Icons.Filled.AddCircle to Tone.GOOD
+    "DELETE" -> Icons.Filled.Delete to Tone.BAD
+    BaytnaRepository.ACTION_SKIP -> Icons.Filled.SkipNext to Tone.NEUTRAL
+    else -> Icons.Filled.Edit to Tone.NEUTRAL
+}
+
 @Composable
 fun ActivityScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val planning by vm.planning.collectAsStateWithLifecycle()
@@ -913,7 +924,9 @@ fun ActivityScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                         "exchange_rate" -> com.baytna.app.ui.currencyName(a.entityId)
                         else -> null
                     }
+                    val (icon, tone) = actionIcon(a.action)
                     ListItem(
+                        leadingContent = { Icon(icon, null, tint = toneColor(tone)) },
                         headlineContent = { Text("$actor · ${actionLabel(a.action)} ${entityLabel(a)}") },
                         supportingContent = {
                             Text(listOfNotNull(

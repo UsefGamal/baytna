@@ -252,7 +252,7 @@
     <!-- Cloud sync (milestone 2) -->
     <string name="cloud_title">المزامنة السحابية</string>
     <string name="cloud_not_configured">هذه النسخة بدون إعداد سحابي بعد، لذلك يبقى كل شيء على هذا الهاتف.</string>
-    <string name="cloud_intro">سجّل الدخول لمشاركة هذا البيت مع هاتف شريكك. يبقى كل شيء محفوظاً على هذا الهاتف أيضاً، فيعمل التطبيق بدون إنترنت.</string>
+    <string name="cloud_intro">سجّل الدخول لمشاركة هذا البيت. يظل التطبيق يعمل بدون إنترنت.</string>
     <string name="email">البريد الإلكتروني</string>
     <string name="password">كلمة المرور</string>
     <string name="sign_in">تسجيل الدخول</string>
@@ -270,7 +270,6 @@
     <string name="sync_waiting">%1$d تغييرات في انتظار الرفع</string>
     <string name="sync_now">زامن الآن</string>
     <string name="sync_failed">فشلت آخر مزامنة: %1$s</string>
-    <string name="sync_off">المزامنة متوقفة. كل شيء محفوظ على هذا الهاتف، وسيتم رفع %1$d تغييرات عند تفعيلها.</string>
     <string name="sync_on_short">متزامن</string>
     <string name="sync_on_pending">%1$d في انتظار المزامنة</string>
     <string name="issues_title">يحتاج اختيارك</string>
@@ -601,7 +600,6 @@
     <string name="use_transfer">استخدم تحويل</string>
     <string name="records">السجلات</string>
     <string name="household">البيت</string>
-    <string name="sync_and_backup">المزامنة والنسخ الاحتياطي</string>
     <string name="sync_status">حالة المزامنة</string>
     <string name="app_lock">قفل التطبيق</string>
     <string name="app_lock_hint">اطلب البصمة أو الوجه أو قفل الشاشة عند فتح بيتنا، وبعد دقيقة من الخروج منه.</string>
@@ -666,7 +664,7 @@
     <string name="capture_paste">الصق تنبيهاً</string>
     <string name="capture_paste_hint">الصق رسالة البنك أو المحفظة</string>
     <string name="capture_read">اقرأها</string>
-    <string name="capture_share_hint">يمكنك أيضاً مشاركة الرسالة إلى بيتنا من تطبيق الرسائل.</string>
+    <string name="capture_share_hint">يمكنك أيضًا مشاركة رسالة مع بيتنا. لا يُضاف شيء حتى تؤكده.</string>
     <string name="capture_not_read">لم نجد معاملة في هذا النص.</string>
     <string name="capture_to_review">للمراجعة (%1$d)</string>
     <string name="capture_empty">لا شيء للمراجعة. ستظهر التنبيهات الجديدة هنا.</string>
@@ -732,7 +730,7 @@
     <string name="gameya_my_turn">دورك: %1$d من %2$d (%3$s)</string>
     <string name="gameya_next_round">الدور %1$d في %2$s</string>
     <string name="gameya_unpaid">%1$d أدوار لم تُسجَّل مدفوعة</string>
-    <string name="gameya_finished">دُفعت كل الأدوار واستُلم القبض</string>
+    <string name="gameya_finished">اكتملت</string>
     <string name="gameya_paid_left">مدفوع %1$s · متبقٍ %2$s</string>
     <string name="gameya_payout_received">تم استلام القبض</string>
     <string name="gameya_mark_received">سجّل استلام القبض</string>
@@ -784,7 +782,6 @@
     <string name="rates_intro">الإجماليات والميزانيات والتحليلات بالجنيه. يجلب بيتنا أسعار الدولار واليورو والريال والذهب مرة يوميًا ويشاركها مع أسرتك. السعر الذي تكتبه يُستخدم دائمًا حتى تضغط «استخدام السعر التلقائي». كل معاملة تحتفظ بقيمتها بالجنيه وقت حفظها.</string>
     <string name="rate_not_set">غير محدد</string>
     <string name="rate_updated">آخر تحديث %1$s</string>
-    <string name="rate_line">١ %1$s = %2$s</string>
     <string name="ent_rate">سعر صرف</string>
     <string name="ent_holding">استثمار</string>
     <string name="receipts">الإيصالات</string>
@@ -971,7 +968,7 @@
     <string name="delete_holding_body">ستتوقف عوائده القادمة. تبقى المعاملات المسجلة.</string>
     <string name="holding_price_per_unit">سعر الوحدة</string>
     <string name="holding_price_hint">انسخه من تطبيق البنك أو الاستثمار. سيظهر على الهاتفين.</string>
-    <string name="certificate_term_line">شهادة %1$d شهرًا · %2$s</string>
+    <string name="certificate_term_line">شهادة %1$d شهرًا</string>
     <string name="rate_fixed">عائد ثابت</string>
     <string name="rate_variable">عائد متغير</string>
     <string name="rate_variable_hint">عندما يغيّر البنك العائد، عدّل الشهادة وستتحدث العوائد.</string>
@@ -1384,8 +1381,6 @@
     <string name="more_savings">الادخار والاستثمار</string>
     <string name="yearly_held">محجوز للمصاريف السنوية</string>
     <string name="forecast_yearly">المصاريف السنوية، نصيب هذا الشهر</string>
-    <string name="tour_plan_title">خطط لشهرك</string>
-    <string name="tour_plan_body">حدد كم تدخر وتستثمر كل شهر. وعند وصول الراتب تعرض الرئيسية قائمة خطوات قصيرة والرصيد المتوقع حتى الراتب التالي. وفي المزيد أيضًا المصاريف السنوية، مثل المدارس والعيد، وحاسبة الزكاة.</string>
 
     <!-- Home at a glance -->
     <string name="home_get_ready">جهّز %1$s</string>
@@ -1459,4 +1454,28 @@
     <string name="bill_paid">مدفوع</string>
     <string name="bill_skipped">تم تخطيه</string>
     <string name="recurring_month_empty">لا فواتير هذا الشهر.</string>
+
+    <!-- More and Settings at a glance -->
+    <string name="state_off">متوقف</string>
+    <string name="more_due">مستحق: %1$d</string>
+    <string name="more_none_due">لا شيء مستحق</string>
+    <string name="more_count">العدد: %1$d</string>
+    <string name="more_none_yet">لا يوجد بعد</string>
+    <string name="more_to_review">للمراجعة: %1$d</string>
+    <string name="more_late">متأخر: %1$d</string>
+    <string name="more_old">قديم: %1$d</string>
+    <string name="more_next">التالي: %1$s، %2$s</string>
+    <string name="settings_mode">فاتح أو داكن</string>
+    <string name="prices_list">سعر الوحدة بالجنيه</string>
+    <string name="prices_updates">التحديثات</string>
+    <string name="price_tag_auto">تلقائي</string>
+    <string name="price_tag_typed">مكتوب يدويًا</string>
+    <string name="price_tag_old">قديم</string>
+    <string name="capture_tag_repeat">قد تكون مكررة</string>
+    <string name="debt_left">المتبقي للسداد</string>
+    <string name="sync_tag_problem">لم تتم المزامنة</string>
+    <string name="invite_short">كل رمز يعمل مرة واحدة وينتهي خلال 7 أيام.</string>
+    <string name="encryption_short">لا يقرأ البيانات المتزامنة إلا أهل بيتك.</string>
+    <string name="backup_short">كل شيء في ملف واحد. احفظه في مكان آمن.</string>
+    <string name="import_short">يحتاج الاستيراد أعمدة التاريخ والنوع والمبلغ والحساب.</string>
 </resources>

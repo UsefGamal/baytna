@@ -252,7 +252,7 @@
     <!-- Cloud sync (milestone 2) -->
     <string name="cloud_title">Cloud sync</string>
     <string name="cloud_not_configured">This build has no cloud setup yet, so everything stays on this phone.</string>
-    <string name="cloud_intro">Sign in to share this household with your partner\'s phone. Everything is still saved on this phone, so the app keeps working offline.</string>
+    <string name="cloud_intro">Sign in to share this household. The app still works offline.</string>
     <string name="email">Email</string>
     <string name="password">Password</string>
     <string name="sign_in">Sign in</string>
@@ -270,7 +270,6 @@
     <string name="sync_waiting">%1$d changes waiting to upload</string>
     <string name="sync_now">Sync now</string>
     <string name="sync_failed">Last sync failed: %1$s</string>
-    <string name="sync_off">Sync is off. Everything is saved on this phone, and %1$d changes will upload when you turn it on.</string>
     <string name="sync_on_short">Synced</string>
     <string name="sync_on_pending">%1$d waiting to sync</string>
     <string name="issues_title">Needs your choice</string>
@@ -601,7 +600,6 @@
     <string name="use_transfer">Use Transfer</string>
     <string name="records">Records</string>
     <string name="household">Household</string>
-    <string name="sync_and_backup">Sync and backup</string>
     <string name="sync_status">Sync status</string>
     <string name="app_lock">App lock</string>
     <string name="app_lock_hint">Ask for your fingerprint, face or screen lock when Baytna opens, and after a minute away.</string>
@@ -666,7 +664,7 @@
     <string name="capture_paste">Paste an alert</string>
     <string name="capture_paste_hint">Paste the bank or wallet message</string>
     <string name="capture_read">Read it</string>
-    <string name="capture_share_hint">You can also share a message to Baytna from your messages app.</string>
+    <string name="capture_share_hint">You can also share a message to Baytna. Nothing is added until you confirm.</string>
     <string name="capture_not_read">Couldn\'t find a transaction in that text.</string>
     <string name="capture_to_review">To review (%1$d)</string>
     <string name="capture_empty">Nothing to review. New alerts will show up here.</string>
@@ -732,7 +730,7 @@
     <string name="gameya_my_turn">Your turn: %1$d of %2$d (%3$s)</string>
     <string name="gameya_next_round">Round %1$d on %2$s</string>
     <string name="gameya_unpaid">%1$d rounds not marked paid</string>
-    <string name="gameya_finished">All rounds paid and payout received</string>
+    <string name="gameya_finished">Finished</string>
     <string name="gameya_paid_left">Paid %1$s · left to pay %2$s</string>
     <string name="gameya_payout_received">Payout received</string>
     <string name="gameya_mark_received">Mark payout received</string>
@@ -784,7 +782,6 @@
     <string name="rates_intro">Totals, budgets and insights are in EGP. Baytna fetches dollar, euro, riyal and gold prices once a day and shares them with your household. A price you type always wins until you tap Use automatic price. Each transaction keeps the EGP value it had when you saved it.</string>
     <string name="rate_not_set">Not set</string>
     <string name="rate_updated">Updated %1$s</string>
-    <string name="rate_line">1 %1$s = %2$s</string>
     <string name="ent_rate">exchange rate</string>
     <string name="ent_holding">investment</string>
     <string name="receipts">Receipts</string>
@@ -971,7 +968,7 @@
     <string name="delete_holding_body">Its future payouts stop. Transactions already recorded stay.</string>
     <string name="holding_price_per_unit">Price per unit</string>
     <string name="holding_price_hint">Copy it from your bank or investing app. Both phones will see it.</string>
-    <string name="certificate_term_line">%1$d-month certificate · %2$s</string>
+    <string name="certificate_term_line">%1$d-month certificate</string>
     <string name="rate_fixed">Fixed rate</string>
     <string name="rate_variable">Variable rate</string>
     <string name="rate_variable_hint">When the bank changes the rate, edit the certificate and its payouts update.</string>
@@ -1384,8 +1381,6 @@
     <string name="more_savings">Savings and investing</string>
     <string name="yearly_held">Held for yearly costs</string>
     <string name="forecast_yearly">Yearly costs, this month\'s share</string>
-    <string name="tour_plan_title">Plan the month</string>
-    <string name="tour_plan_body">Set how much to save and invest each month. When your salary arrives, Home shows a short checklist and the balance you will have until the next one. More also has Yearly costs, for school fees and Eid, and a Zakat calculator.</string>
 
     <!-- Home at a glance -->
     <string name="home_get_ready">Get %1$s ready</string>
@@ -1459,4 +1454,28 @@
     <string name="bill_paid">Paid</string>
     <string name="bill_skipped">Skipped</string>
     <string name="recurring_month_empty">No bills this month.</string>
+
+    <!-- More and Settings at a glance -->
+    <string name="state_off">Off</string>
+    <string name="more_due">%1$d due</string>
+    <string name="more_none_due">Nothing due</string>
+    <string name="more_count">%1$d in total</string>
+    <string name="more_none_yet">None yet</string>
+    <string name="more_to_review">%1$d to review</string>
+    <string name="more_late">%1$d late</string>
+    <string name="more_old">%1$d old</string>
+    <string name="more_next">Next: %1$s, %2$s</string>
+    <string name="settings_mode">Light or dark</string>
+    <string name="prices_list">Price of 1 in EGP</string>
+    <string name="prices_updates">Updates</string>
+    <string name="price_tag_auto">Automatic</string>
+    <string name="price_tag_typed">Typed</string>
+    <string name="price_tag_old">Old</string>
+    <string name="capture_tag_repeat">May be a repeat</string>
+    <string name="debt_left">Still to be repaid</string>
+    <string name="sync_tag_problem">Not synced</string>
+    <string name="invite_short">Each code works once and expires in 7 days.</string>
+    <string name="encryption_short">Only your household can read what is synced.</string>
+    <string name="backup_short">Everything in one file. Keep it somewhere safe.</string>
+    <string name="import_short">Import needs date, type, amount and account columns.</string>
 </resources>

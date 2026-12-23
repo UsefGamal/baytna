@@ -84,7 +84,7 @@ class MonthStartDayTest {
                 val ym = YearMonth.of(2026, 6).plusMonths(i)
                 val p = Period.month(ym, starts)
                 assertEquals(p.endDateInclusive.plusDays(1), Period.month(ym.plusMonths(1), starts).startDate)
-                assertTrue(!p.endDateInclusive.isBefore(p.startDate), "$ym $starts")
+                assertTrue("$ym $starts", !p.endDateInclusive.isBefore(p.startDate))
                 assertEquals(ym, budgetMonthOf(p.startDate, starts))
                 assertEquals(ym, budgetMonthOf(p.endDateInclusive, starts))
                 // Any date the picker offers is used as is and leaves the neighbours' starts alone.

@@ -277,7 +277,7 @@ private fun GoalHints(goal: SavingsGoalEntity, p: com.baytna.domain.planning.Goa
         goal.targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { stringResource(R.string.target_by, dateText(it)) },
     ).joinToString(" · "))
     when {
-        p.reached -> StatusTag(stringResource(R.string.goal_reached), Tone.GOOD)
+        p.reached -> StatusTag(stringResource(R.string.goal_reached), Tone.GOOD, Modifier.padding(top = 4.dp))
         else -> {
             p.neededPerMonth?.let { Muted(stringResource(R.string.needed_per_month, money(it))) }
             p.estimatedCompletion?.let { Muted(stringResource(R.string.estimated_completion, Fmt.monthTitle(it, locale))) }

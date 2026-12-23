@@ -1,5 +1,6 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.layout.padding
 import com.baytna.app.ui.DetailsSheet
 import com.baytna.app.ui.InfoButton
 import com.baytna.app.ui.StatusTag
@@ -232,7 +233,7 @@ private fun DraftCard(d: CaptureDraftEntity, state: AppState.Ready, onReview: ()
         }
         if (d.currency != "EGP") Muted(stringResource(R.string.capture_foreign, d.currency))
         if (maybeDuplicate) {
-            StatusTag(stringResource(R.string.capture_tag_repeat), Tone.WARN)
+            StatusTag(stringResource(R.string.capture_tag_repeat), Tone.WARN, Modifier.padding(top = 4.dp))
             Muted(stringResource(R.string.capture_maybe_duplicate))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -421,8 +422,8 @@ private fun DebtHints(d: DebtEntity, s: com.baytna.domain.planning.DebtStatus, s
         due?.let { stringResource(R.string.debt_due_on, dateText(it)) },
     ).joinToString(" · "))
     when {
-        s.settled -> StatusTag(stringResource(R.string.debt_settled), Tone.GOOD)
-        s.overdue -> StatusTag(stringResource(R.string.reminder_debt_late, (-(s.daysToDue ?: 0L)).toInt()), Tone.BAD)
+        s.settled -> StatusTag(stringResource(R.string.debt_settled), Tone.GOOD, Modifier.padding(top = 4.dp))
+        s.overdue -> StatusTag(stringResource(R.string.reminder_debt_late, (-(s.daysToDue ?: 0L)).toInt()), Tone.BAD, Modifier.padding(top = 4.dp))
     }
 }
 
@@ -605,8 +606,8 @@ private fun GameyaHints(g: GameyaEntity, s: com.baytna.domain.planning.GameyaSta
         stringResource(R.string.gameya_my_turn, g.myTurn, s.totalRounds, dateText(s.myTurnDate)),
     ).joinToString(" · "))
     when {
-        s.finished -> StatusTag(stringResource(R.string.gameya_finished), Tone.GOOD)
-        s.unpaidDue.isNotEmpty() -> StatusTag(stringResource(R.string.gameya_unpaid, s.unpaidDue.size), Tone.BAD)
+        s.finished -> StatusTag(stringResource(R.string.gameya_finished), Tone.GOOD, Modifier.padding(top = 4.dp))
+        s.unpaidDue.isNotEmpty() -> StatusTag(stringResource(R.string.gameya_unpaid, s.unpaidDue.size), Tone.BAD, Modifier.padding(top = 4.dp))
         s.nextRound != null && s.nextRoundDate != null -> Muted(stringResource(R.string.gameya_next_round, s.nextRound!!, dateText(s.nextRoundDate!!)))
     }
 }

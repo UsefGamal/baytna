@@ -154,20 +154,10 @@ class ScreensTemp {
         }
         val screens: List<Pair<String, @Composable (AppState.Ready, NavController) -> Unit>> = listOf(
             "01more" to { s, n -> MoreScreen(vm, s, n) },
-            "02settings" to { s, n -> SettingsScreen(vm, s, n) },
-            "03month" to { s, _ -> com.baytna.app.ui.DetailsSheetBody("Budget month", {}) { BudgetMonthSetting(vm, s) } },
-            "04rates" to { s, n -> RatesScreen(vm, s, n) },
             "05capture" to { s, n -> CapturedScreen(vm, s, n) },
-            "06tour" to { _, _ -> TourScreen({}, {}) },
-            "07goals" to { s, n -> SavingsScreen(vm, s, n) },
             "08debts" to { s, n -> DebtsScreen(vm, s, n) },
             "09gameya" to { s, n -> GameyasScreen(vm, s, n) },
             "10accounts" to { s, n -> AccountsScreen(vm, s, n) },
-            "11members" to { s, n -> MembersScreen(vm, s, n) },
-            "12fund" to { s, n -> HoldingDetailScreen(vm, s, vm.holdings.value.first { it.name == "Index fund" }.id, n) },
-            "13cert" to { s, n -> HoldingDetailScreen(vm, s, vm.holdings.value.first { it.name == "NBE Platinum" }.id, n) },
-            "14data" to { s, n -> DataScreen(vm, s, n) },
-            "15log" to { s, n -> ActivityScreen(vm, s, n) },
         )
         val tabs = emptyMap<String, Int>()
         var index by mutableStateOf(0)

@@ -1459,7 +1459,7 @@
     <string name="state_off">Off</string>
     <string name="more_due">%1$d due</string>
     <string name="more_none_due">Nothing due</string>
-    <string name="more_active">%1$d active</string>
+    <string name="more_count">%1$d in total</string>
     <string name="more_none_yet">None yet</string>
     <string name="more_to_review">%1$d to review</string>
     <string name="more_late">%1$d late</string>

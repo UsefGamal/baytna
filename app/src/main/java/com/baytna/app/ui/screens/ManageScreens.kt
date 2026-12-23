@@ -160,7 +160,7 @@ fun AccountsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                     },
                     trailingContent = {
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(money(snapshot.balances[a.id] ?: Money.ZERO, currency = a.currency), fontWeight = FontWeight.SemiBold)
+                            Text(money(snapshot.balances[a.id] ?: Money.ZERO, currency = a.currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             if (a.currency != snapshot.household.currency) {
                                 snapshot.balanceInBase(a.id)?.let {
                                     Text(stringResource(R.string.approx_value, money(it)), style = MaterialTheme.typography.bodySmall,

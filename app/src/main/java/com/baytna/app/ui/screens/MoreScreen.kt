@@ -13,7 +13,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baytna.app.ui.StatusTag
@@ -174,7 +173,7 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
 }
 
 @Composable
-private fun countText(n: Int): String = if (n == 0) stringResource(R.string.more_none_yet) else stringResource(R.string.more_active, n)
+private fun countText(n: Int): String = if (n == 0) stringResource(R.string.more_none_yet) else stringResource(R.string.more_count, n)
 
 /** Two tiles of the same height, however their text wraps. */
 @Composable
@@ -199,20 +198,22 @@ private fun RowScope.NavTile(icon: ImageVector, label: String, fact: String, ton
     }
 }
 
-/** A row that opens a page. [fact] is a line under the name; [tag] is a short state beside it. */
+/** A row that opens a page. [fact] is a line under the name; [tag] is a short state below it, so long names never wrap. */
 @Composable
 internal fun NavRow(icon: ImageVector, label: String, fact: String? = null, tag: String? = null, tone: Tone = Tone.WARN, onClick: () -> Unit) {
-    val line: (@Composable () -> Unit)? = if (fact != null) { { Text(fact) } } else null
+    val line: (@Composable () -> Unit)? = if (fact == null && tag == null) null else {
+        {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (fact != null) Text(fact)
+                if (tag != null) StatusTag(tag, tone)
+            }
+        }
+    }
     ListItem(
         headlineContent = { Text(label) },
         supportingContent = line,
         leadingContent = { Icon(icon, null) },
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (tag != null) StatusTag(tag, tone)
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
-            }
-        },
+        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
     )

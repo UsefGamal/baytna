@@ -30,11 +30,20 @@ fun currentLocale(): Locale {
 
 object Fmt {
     /** Formats minor units exactly (BigDecimal, no floating point) using the locale's digits and separators. */
-    fun money(context: Context, money: Money, locale: Locale, signed: Boolean = false, currency: String = CurrencyCode.BASE.name): String {
+    fun money(context: Context, money: Money, locale: Locale, signed: Boolean = false, currency: String = CurrencyCode.BASE.name, whole: Boolean = false): String =
+        withCurrency(context, number(money, locale, signed, currency, whole), currency)
+
+    /**
+     * The amount without its currency. [whole] rounds pounds to the nearest one for summaries; amounts under one pound
+     * and other currencies (gold is in grams) keep their decimals.
+     */
+    fun number(money: Money, locale: Locale, signed: Boolean = false, currency: String = CurrencyCode.BASE.name, whole: Boolean = false): String {
         val code = CurrencyCode.of(currency) ?: CurrencyCode.BASE
+        val rounded = whole && code == CurrencyCode.BASE && kotlin.math.abs(money.minor) >= code.minorPerMajor
         val nf = NumberFormat.getNumberInstance(locale).apply {
-            minimumFractionDigits = if (money.minor % code.minorPerMajor == 0L) 0 else code.minorDigits
-            maximumFractionDigits = code.minorDigits
+            minimumFractionDigits = if (rounded || money.minor % code.minorPerMajor == 0L) 0 else code.minorDigits
+            maximumFractionDigits = if (rounded) 0 else code.minorDigits
+            roundingMode = java.math.RoundingMode.HALF_UP
         }
         val value = BigDecimal.valueOf(kotlin.math.abs(money.minor), code.minorDigits)
         val number = nf.format(value)
@@ -43,7 +52,7 @@ object Fmt {
             signed && money.minor > 0 -> "+"
             else -> ""
         }
-        return withCurrency(context, sign + number, currency)
+        return sign + number
     }
 
     /** "1,250 EGP" for EGP; "1,250 USD" or "2.5 g 21K" for other currencies. */
@@ -111,12 +120,16 @@ const val HIDDEN_AMOUNT = "••••"
  * a blur would hide the words around them too, and masking works on every Android version.
  */
 @Composable
-fun money(m: Money, signed: Boolean = false, currency: String = CurrencyCode.BASE.name): String =
+fun money(m: Money, signed: Boolean = false, currency: String = CurrencyCode.BASE.name, whole: Boolean = false): String =
     if (LocalHideAmounts.current) {
         Fmt.withCurrency(LocalContext.current, HIDDEN_AMOUNT, currency)
     } else {
-        Fmt.money(LocalContext.current, m, currentLocale(), signed, currency)
+        Fmt.money(LocalContext.current, m, currentLocale(), signed, currency, whole)
     }
+
+/** A whole-pound amount without "EGP", for small figures under a total that already shows the currency. */
+@Composable
+fun shortAmount(m: Money): String = if (LocalHideAmounts.current) HIDDEN_AMOUNT else Fmt.number(m, currentLocale(), whole = true)
 
 /** The symbol shown after an amount field for [currency]. */
 @Composable

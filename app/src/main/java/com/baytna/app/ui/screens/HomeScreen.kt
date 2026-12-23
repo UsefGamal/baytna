@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lightbulb
@@ -17,7 +16,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.ui.draw.clip
 import com.baytna.app.ui.IconBadge
 import com.baytna.app.ui.SectionTitle
-import com.baytna.app.ui.StatusPill
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,6 +61,21 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material3.HorizontalDivider
+import com.baytna.app.ui.DetailsSheet
+import com.baytna.app.ui.HeroAmount
+import com.baytna.app.ui.InfoButton
+import com.baytna.app.ui.MiniFigure
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
+import com.baytna.app.ui.shortAmount
+import com.baytna.app.ui.toneColor
 import com.baytna.app.R
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.repo.HouseholdSnapshot
@@ -70,7 +83,6 @@ import com.baytna.app.data.repo.cardStatus
 import com.baytna.app.data.repo.toAllocation
 import com.baytna.app.ui.netColor
 import com.baytna.app.ui.AppState
-import com.baytna.app.ui.BudgetProgress
 import com.baytna.app.ui.EmptyState
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.MonthSelector
@@ -116,11 +128,11 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             snapshot.spendableLedger, month, starts, System.currentTimeMillis(), snapshot.members.map { it.id }, largestLimit = 1,
         ).observations.take(2)
     }
-    val recent = remember(snapshot, period) { snapshot.active.filter { period.contains(it.occurredAt) }.take(5) }
-    val finance = LocalFinanceColors.current
+    val recent = remember(snapshot, period) { snapshot.active.filter { period.contains(it.occurredAt) }.take(3) }
     val planning by vm.planning.collectAsStateWithLifecycle()
     val extras by vm.extras.collectAsStateWithLifecycle()
     val today = java.time.LocalDate.now(com.baytna.domain.time.CAIRO)
+    val current = !today.isBefore(period.startDate) && !today.isAfter(period.endDateInclusive)
     val due = remember(planning, today) { planning.dueBy(today.plusDays(3)) }
     val bills = remember(planning, snapshot, period, today) { planning.bills(snapshot, period, today) }
     val salary = rememberSalaryChecklist(vm, state)?.takeIf { it.isCurrent(today) }
@@ -168,55 +180,31 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
         }
         item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
+        item(key = "available") {
+            // The savings plan holds back what is not moved yet, and the yearly costs their share of the month. Only in
+            // the budget month in progress, and never more than what is there.
+            val plan = snapshot.household.savingsPlan
+            val held = if (plan.isSet && current) {
+                com.baytna.domain.planning.SavingsPlanMonth(plan, moved, flow.income).held(flow.net - moved)
+            } else Money.ZERO
+            val heldYearly = if (current) {
+                Money(minOf(yearly.toHold(plan, moved).minor, (flow.net - moved - held).minor.coerceAtLeast(0)))
+            } else Money.ZERO
+            AvailableCard(flow, moved, held, heldYearly, current) { nav.navigateTabRoute("transactions") }
+        }
         // Account cards show each account in its own currency.
         item { AccountCards(snapshot, snapshot.nativeLedgerIn(period), onOpen = { nav.navigate(Routes.account(it)) }) { nav.navigate("accounts") } }
+        item(key = "budget") { HomeBudgetCard(budget, byCategory, period, today) { nav.navigateTabRoute("budgets") } }
         // Always about now, so it only shows with the budget month in progress.
-        if (!today.isBefore(period.startDate) && !today.isAfter(period.endDateInclusive)) {
+        if (current) {
             item(key = "forecast") { ForecastHomeCard(vm, state, showRoom = budget == null) { nav.navigate("forecast") } }
-        }
-        item {
-            SectionCard(title = stringResource(R.string.cash_flow_this_month), icon = Icons.Filled.BarChart) {
-                StatLine(stringResource(R.string.income), money(flow.income), finance.income)
-                StatLine(stringResource(R.string.expenses), money(flow.expenses), finance.expense)
-                if (flow.refunds.isPositive) {
-                    Text(stringResource(R.string.expenses_net_of_refunds, money(flow.refunds)), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                // The savings plan holds back what is not moved yet, and the yearly costs their share of the month. Only in
-                // the budget month in progress, and never more than what is there.
-                val plan = snapshot.household.savingsPlan
-                val current = !today.isBefore(period.startDate) && !today.isAfter(period.endDateInclusive)
-                val held = if (plan.isSet && current) {
-                    com.baytna.domain.planning.SavingsPlanMonth(plan, moved, flow.income).held(flow.net - moved)
-                } else Money.ZERO
-                val heldYearly = if (current) {
-                    Money(minOf(yearly.toHold(plan, moved).minor, (flow.net - moved - held).minor.coerceAtLeast(0)))
-                } else Money.ZERO
-                val setAside = moved.minor != 0L || held.isPositive || heldYearly.isPositive
-                StatLine(stringResource(R.string.net_cash_flow), money(flow.net, signed = true), netColor(flow.net), bold = !setAside)
-                if (setAside) {
-                    if (moved.minor != 0L) {
-                        StatLine(stringResource(R.string.moved_to_savings), money(Money(-moved.minor), signed = true), finance.transfer)
-                    }
-                    if (held.isPositive) {
-                        StatLine(stringResource(R.string.plan_held), money(Money(-held.minor), signed = true), finance.transfer)
-                    }
-                    if (heldYearly.isPositive) {
-                        StatLine(stringResource(R.string.yearly_held), money(Money(-heldYearly.minor), signed = true), finance.transfer)
-                    }
-                    val available = flow.net - moved - held - heldYearly
-                    StatLine(stringResource(R.string.available_to_spend), money(available, signed = true), netColor(available), bold = true)
-                }
-                Text(stringResource(R.string.transfers_excluded), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
         }
         if (!bills.isEmpty) {
             item { CommitmentsCard(planning.rules, bills, today, limit = 3, hideRuleIds = due.map { it.id }.toSet()) { nav.navigate("recurring") } }
         }
         if (highlights.isNotEmpty()) {
             item {
-                SectionCard(title = stringResource(R.string.highlights_title), icon = Icons.Filled.Lightbulb,
+                SectionCard(title = stringResource(R.string.what_stands_out), icon = Icons.Filled.Lightbulb,
                     container = MaterialTheme.colorScheme.tertiaryContainer) {
                     ObservationList(highlights, snapshot) { t ->
                         when (t) {
@@ -231,62 +219,6 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
         }
         item {
-            val b = budget
-            SectionCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle(stringResource(R.string.budget_this_month), Icons.Filled.TrackChanges, modifier = Modifier.weight(1f))
-                    if (b == null) StatusPill(stringResource(R.string.budget_not_set))
-                }
-                Spacer(Modifier.height(8.dp))
-                if (b == null) {
-                    // A real call to action instead of a one-line notice: what a budget is for, then the button.
-                    Text(stringResource(R.string.budget_empty_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.budget_empty_body), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { nav.navigateTabRoute("budgets") }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.set_up_budget)) }
-                } else {
-                    val report = BudgetMath.report(Money(b.budget.planningIncomeMinor), b.allocations.map { it.toAllocation() }, byCategory)
-                    val warning = BudgetMath.warningFor(report.totalActual, report.totalAvailable)
-                    StatLine(stringResource(R.string.budget_allocated), money(report.totalAvailable), MaterialTheme.colorScheme.onSurface)
-                    StatLine(stringResource(R.string.budget_spent), money(report.totalActual), finance.expense)
-                    StatLine(stringResource(R.string.budget_remaining), money(report.totalRemaining), netColor(report.totalRemaining), bold = true)
-                    Spacer(Modifier.height(8.dp))
-                    // Pace only for the month in progress with real limits: the bar gets a marker for where an even
-                    // pace would be today, so "on track?" reads without comparing two percentages.
-                    val pace = com.baytna.domain.finance.BudgetInsights.pace(report, period, System.currentTimeMillis())
-                    if (pace == null) {
-                        BudgetProgress(report.percentUsed, warning)
-                    } else {
-                        MarkerBar(
-                            fraction = report.percentUsed / 100f, marker = pace.elapsedPercent / 100f,
-                            fill = com.baytna.app.ui.warningColor(warning), track = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            markerColor = MaterialTheme.colorScheme.onSurface,
-                        )
-                        PaceLine(pace)
-                        Text(stringResource(R.string.pace_marker_hint), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    com.baytna.domain.finance.SafeToSpendCalculator.of(report, period, today)?.let { safe ->
-                        Spacer(Modifier.height(8.dp))
-                        StatLine(stringResource(R.string.safe_to_spend), stringResource(R.string.safe_to_spend_value, money(safe.perDay)),
-                            MaterialTheme.colorScheme.primary, bold = true)
-                        Text(stringResource(R.string.safe_to_spend_days, safe.daysLeft), style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    warningLabel(warning)?.let {
-                        Spacer(Modifier.height(4.dp))
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    val overs = report.lines.count { it.warning == BudgetWarning.OVER_100 }
-                    if (overs > 0) Text(stringResource(R.string.categories_over_limit, overs), color = finance.expense,
-                        style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { nav.navigateTabRoute("budgets") }) { Text(stringResource(R.string.view_budget)) }
-                }
-            }
-        }
-        item {
             // Home keeps only the top three as tiles; the full breakdown with shares lives on Insights.
             val openInsights = {
                 nav.navigate("insights") {
@@ -296,7 +228,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 }
             }
             SectionCard(
-                title = stringResource(R.string.top_categories),
+                title = stringResource(R.string.top_categories), icon = Icons.Filled.Category,
                 action = stringResource(R.string.see_all).takeIf { insights.categories.size > 3 },
                 onAction = openInsights,
             ) {
@@ -310,7 +242,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                             name = cat?.displayName() ?: stringResource(R.string.uncategorized),
                             icon = com.baytna.app.ui.CategoryIcons.of(cat?.icon ?: "other"),
                             color = cat?.colorValue() ?: MaterialTheme.colorScheme.primary,
-                            amount = money(row.amount),
+                            amount = money(row.amount, whole = true),
                             fraction = row.amount.minor.toFloat() / max,
                             modifier = Modifier.weight(1f),
                         ) { nav.navigate(Routes.history(com.baytna.domain.finance.HistoryFilter.spendingIn(row.categoryId))) }
@@ -322,7 +254,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         item {
             SectionCard(
-                title = stringResource(R.string.recent_transactions),
+                title = stringResource(R.string.recent_transactions), icon = Icons.AutoMirrored.Filled.ReceiptLong,
                 action = stringResource(R.string.see_all),
                 onAction = { nav.navigateTabRoute("transactions") },
             ) {
@@ -337,6 +269,137 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
 }
 
 /**
+ * The answer Home leads with: what is left to spend this month, with income, expenses and savings under it. Tapping the
+ * card shows how it is worked out, to the piastre. A finished month holds nothing back, so there it is what was left over.
+ */
+@Composable
+private fun AvailableCard(
+    flow: com.baytna.domain.finance.CashFlowSummary, moved: Money, held: Money, heldYearly: Money, current: Boolean, onTransactions: () -> Unit,
+) {
+    val finance = LocalFinanceColors.current
+    val available = flow.net - moved - held - heldYearly
+    val label = stringResource(if (current) R.string.available_to_spend else R.string.remaining_after_savings)
+    var open by remember { mutableStateOf(false) }
+    val how = stringResource(R.string.how_worked_out)
+    SectionCard(Modifier.clickable(onClickLabel = how) { open = true }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle(label, Icons.Filled.Payments, modifier = Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.height(4.dp))
+        RollingText(available.minor, money(available, whole = true)) { shown ->
+            HeroAmount(shown, color = if (available.isNegative) finance.expense else MaterialTheme.colorScheme.onSurface)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MiniFigure(Icons.Filled.ArrowDownward, stringResource(R.string.income), shortAmount(flow.income), finance.income, Modifier.weight(1f))
+            MiniFigure(Icons.Filled.ArrowUpward, stringResource(R.string.expenses), shortAmount(flow.expenses), finance.expense, Modifier.weight(1f))
+            MiniFigure(Icons.Filled.Savings, stringResource(R.string.review_saved), shortAmount(moved), finance.transfer, Modifier.weight(1f))
+        }
+    }
+    if (open) {
+        DetailsSheet(how, onDismiss = { open = false }) {
+            AvailableDetails(flow, moved, held, heldYearly, label) { open = false; onTransactions() }
+        }
+    }
+}
+
+@Composable
+internal fun AvailableDetails(
+    flow: com.baytna.domain.finance.CashFlowSummary, moved: Money, held: Money, heldYearly: Money, label: String, onTransactions: () -> Unit,
+) {
+    val finance = LocalFinanceColors.current
+    val available = flow.net - moved - held - heldYearly
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    StatLine(stringResource(R.string.income), money(flow.income), finance.income)
+    StatLine(stringResource(R.string.expenses), money(-flow.expenses), finance.expense)
+    if (flow.refunds.isPositive) {
+        Text(stringResource(R.string.expenses_net_of_refunds, money(flow.refunds)), style = MaterialTheme.typography.bodySmall, color = muted)
+    }
+    StatLine(stringResource(R.string.net_cash_flow), money(flow.net, signed = true), netColor(flow.net))
+    if (moved.minor != 0L) StatLine(stringResource(R.string.moved_to_savings), money(-moved, signed = true), finance.transfer)
+    if (held.isPositive) StatLine(stringResource(R.string.plan_held), money(-held), finance.transfer)
+    if (heldYearly.isPositive) StatLine(stringResource(R.string.yearly_held), money(-heldYearly), finance.transfer)
+    HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    StatLine(label, money(available), netColor(available), bold = true)
+    Spacer(Modifier.height(8.dp))
+    Text(stringResource(R.string.transfers_excluded), style = MaterialTheme.typography.bodySmall, color = muted)
+    Spacer(Modifier.height(16.dp))
+    Button(onClick = onTransactions, Modifier.fillMaxWidth()) { Text(stringResource(R.string.see_transactions)) }
+}
+
+/** The month's budget at a glance: what is left, a bar with today's even pace, and one tag for its state. */
+@Composable
+private fun HomeBudgetCard(
+    budget: com.baytna.app.ui.BudgetState?, byCategory: Map<String?, Money>, period: Period, today: java.time.LocalDate, onOpen: () -> Unit,
+) {
+    val title = stringResource(R.string.budget_this_month)
+    if (budget == null) {
+        SectionCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle(title, Icons.Filled.TrackChanges, modifier = Modifier.weight(1f))
+                StatusTag(stringResource(R.string.budget_not_set), Tone.NEUTRAL)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.budget_empty_short), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(12.dp))
+            Button(onClick = onOpen, Modifier.fillMaxWidth()) { Text(stringResource(R.string.set_up_budget)) }
+        }
+        return
+    }
+    val report = BudgetMath.report(Money(budget.budget.planningIncomeMinor), budget.allocations.map { it.toAllocation() }, byCategory)
+    val warning = BudgetMath.warningFor(report.totalActual, report.totalAvailable)
+    val pace = com.baytna.domain.finance.BudgetInsights.pace(report, period, System.currentTimeMillis())
+    val ahead = pace?.status == com.baytna.domain.finance.PaceStatus.AHEAD
+    val tone = when {
+        warning == BudgetWarning.OVER_100 -> Tone.BAD
+        warning == BudgetWarning.AT_90 || ahead -> Tone.WARN
+        else -> Tone.GOOD
+    }
+    SectionCard(Modifier.clickable(onClickLabel = stringResource(R.string.view_budget), onClick = onOpen)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle(title, Icons.Filled.TrackChanges, modifier = Modifier.weight(1f))
+            if (pace != null) {
+                InfoButton(title) {
+                    PaceLine(pace)
+                    Text(stringResource(R.string.pace_marker_hint), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (report.totalAvailable.isPositive) {
+                StatusTag(
+                    when {
+                        warning == BudgetWarning.OVER_100 || warning == BudgetWarning.AT_90 -> warningLabel(warning) ?: ""
+                        ahead -> stringResource(R.string.budget_ahead)
+                        else -> stringResource(R.string.budget_on_track)
+                    },
+                    tone,
+                )
+            }
+        }
+        StatLine(stringResource(R.string.budget_remaining), money(report.totalRemaining, whole = true),
+            if (report.totalRemaining.isNegative) toneColor(Tone.BAD) else MaterialTheme.colorScheme.onSurface, bold = true)
+        Spacer(Modifier.height(4.dp))
+        MarkerBar(
+            fraction = report.percentUsed / 100f, marker = pace?.let { it.elapsedPercent / 100f },
+            fill = toneColor(tone), track = MaterialTheme.colorScheme.surfaceContainerHigh,
+            markerColor = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(stringResource(R.string.budget_spent_of, money(report.totalActual, whole = true), money(report.totalAvailable, whole = true)),
+            Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        com.baytna.domain.finance.SafeToSpendCalculator.of(report, period, today)?.let { safe ->
+            StatLine(stringResource(R.string.safe_to_spend), money(safe.perDay, whole = true), MaterialTheme.colorScheme.onSurface)
+        }
+        val overs = report.lines.count { it.warning == BudgetWarning.OVER_100 }
+        if (overs > 0) {
+            Spacer(Modifier.height(4.dp))
+            StatusTag(stringResource(R.string.categories_over_limit, overs), Tone.BAD)
+        }
+    }
+}
+
+/**
  * One swipeable card per active account. Each account keeps its own purpose (cash, savings, a member's wallet),
  * so balances are shown side by side and never summed into one household number.
  */
@@ -344,7 +407,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
 fun AccountCards(snapshot: HouseholdSnapshot, monthLedger: List<LedgerEntry>, onOpen: (String) -> Unit = {}, onManage: () -> Unit) {
     val accounts = remember(snapshot) { snapshot.accounts.filter { it.isActive } }
     Column {
-        SectionTitle(stringResource(R.string.accounts), action = stringResource(R.string.see_all), onAction = onManage)
+        SectionTitle(stringResource(R.string.accounts), Icons.Filled.AccountBalanceWallet, action = stringResource(R.string.see_all), onAction = onManage)
         if (accounts.isEmpty()) {
             EmptyState(stringResource(R.string.no_active_accounts))
             return@Column
@@ -404,7 +467,7 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
         Spacer(Modifier.height(6.dp))
         Text(stringResource(R.string.account_balance), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        RollingText(balance.minor, money(balance, currency = cur)) { shown ->
+        RollingText(balance.minor, money(balance, currency = cur, whole = true)) { shown ->
             Text(shown, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                 color = if (balance.minor < 0) finance.expense else MaterialTheme.colorScheme.onSurface)
         }
@@ -425,24 +488,38 @@ private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, mon
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Spacer(Modifier.height(6.dp))
-        // Labelled as this account's own movements: household income can land in a different account.
-        Text(stringResource(R.string.account_activity_month), style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+        // Only the change here; the account's own page lists what came in and went out.
         if (activity.count == 0) {
-            Text(stringResource(R.string.account_no_activity), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.account_no_activity), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            StatLine(stringResource(R.string.account_money_in), money(activity.moneyIn, currency = cur), finance.income)
-            StatLine(stringResource(R.string.account_money_out), money(activity.moneyOut, currency = cur), finance.expense)
-            if (activity.transfersIn.isPositive) {
-                StatLine(stringResource(R.string.account_transfers_in), money(activity.transfersIn, currency = cur), MaterialTheme.colorScheme.onSurface)
-            }
-            if (activity.transfersOut.isPositive) {
-                StatLine(stringResource(R.string.account_transfers_out), money(activity.transfersOut, currency = cur), MaterialTheme.colorScheme.onSurface)
-            }
-            StatLine(stringResource(R.string.account_net_change), money(activity.net, signed = true, currency = cur), netColor(activity.net), bold = true)
+            val up = !activity.net.isNegative
+            StatusTag(stringResource(R.string.account_change_month, money(activity.net, signed = true, currency = cur, whole = true)),
+                if (up) Tone.GOOD else Tone.NEUTRAL, icon = if (up) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown)
         }
     }
+}
+
+/** What came into and went out of one account in a budget month, in the account's own currency. */
+@Composable
+internal fun AccountActivityLines(account: AccountEntity, monthLedger: List<LedgerEntry>) {
+    val finance = LocalFinanceColors.current
+    val cur = account.currency
+    val activity = remember(account.id, monthLedger) { AccountActivityCalculator.summarize(account.id, monthLedger) }
+    if (activity.count == 0) {
+        Text(stringResource(R.string.account_no_activity), style = MaterialTheme.typography.bodyMedium)
+        return
+    }
+    StatLine(stringResource(R.string.account_money_in), money(activity.moneyIn, currency = cur), finance.income)
+    StatLine(stringResource(R.string.account_money_out), money(activity.moneyOut, currency = cur), finance.expense)
+    if (activity.transfersIn.isPositive) {
+        StatLine(stringResource(R.string.account_transfers_in), money(activity.transfersIn, currency = cur), MaterialTheme.colorScheme.onSurface)
+    }
+    if (activity.transfersOut.isPositive) {
+        StatLine(stringResource(R.string.account_transfers_out), money(activity.transfersOut, currency = cur), MaterialTheme.colorScheme.onSurface)
+    }
+    StatLine(stringResource(R.string.account_net_change), money(activity.net, signed = true, currency = cur), netColor(activity.net), bold = true)
 }
 
 @Composable

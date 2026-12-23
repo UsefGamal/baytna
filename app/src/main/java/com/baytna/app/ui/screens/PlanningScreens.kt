@@ -50,6 +50,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import androidx.compose.material.icons.automirrored.filled.EventNote
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
+import androidx.compose.foundation.layout.height
 import com.baytna.app.R
 import com.baytna.app.data.db.ActivityEntity
 import com.baytna.app.data.db.GoalContributionEntity
@@ -586,17 +590,18 @@ fun CommitmentsCard(
     val byId = remember(rules) { rules.associateBy { it.id } }
     val counted = summary.occurrences.count { it.status != CommitmentStatus.SKIPPED }
     SectionCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.upcoming_commitments), style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-            onSeeAll?.let { TextButton(onClick = it) { Text(stringResource(R.string.see_all)) } }
+        com.baytna.app.ui.SectionTitle(stringResource(R.string.upcoming_commitments), Icons.AutoMirrored.Filled.EventNote,
+            stringResource(R.string.see_all).takeIf { onSeeAll != null }, onSeeAll)
+        Spacer(Modifier.height(4.dp))
+        StatLine(stringResource(R.string.still_to_pay), money(Money(summary.remainingMinor), whole = limit != null),
+            MaterialTheme.colorScheme.onSurface, bold = true)
+        // Home shows the state as a tag; the full list on Recurring also has what was paid.
+        if (limit == null) StatLine(stringResource(R.string.paid_so_far), money(Money(summary.paidMinor)), MaterialTheme.colorScheme.onSurface)
+        Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (summary.overdueCount > 0) StatusTag(stringResource(R.string.bills_overdue_count, summary.overdueCount), Tone.BAD)
+            StatusTag(stringResource(R.string.bills_paid_count, summary.paidCount, counted),
+                if (counted > 0 && summary.paidCount == counted) Tone.GOOD else Tone.NEUTRAL)
         }
-        StatLine(stringResource(R.string.still_to_pay), money(Money(summary.remainingMinor)), finance.expense, bold = true)
-        StatLine(stringResource(R.string.paid_so_far), money(Money(summary.paidMinor)), MaterialTheme.colorScheme.onSurface)
-        Muted(listOfNotNull(
-            stringResource(R.string.bills_paid_count, summary.paidCount, counted),
-            if (summary.overdueCount > 0) stringResource(R.string.bills_overdue_count, summary.overdueCount) else null,
-        ).joinToString(" · "))
         val shown = if (limit != null) summary.open.filter { it.ruleId !in hideRuleIds }.take(limit) else summary.occurrences
         if (limit != null && summary.open.isEmpty()) Muted(stringResource(R.string.all_bills_paid))
         shown.forEach { o ->
@@ -617,7 +622,7 @@ fun CommitmentsCard(
                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                     })
                 }
-                Text(money(Money(o.amountMinor)), fontWeight = FontWeight.SemiBold,
+                Text(money(Money(o.amountMinor), whole = limit != null), fontWeight = FontWeight.SemiBold,
                     color = if (o.isOpen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

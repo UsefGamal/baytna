@@ -35,6 +35,8 @@ import com.baytna.app.ui.Fmt
 import com.baytna.app.ui.IconBadge
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
@@ -54,11 +56,10 @@ internal fun TodoCard(
     val rows = buildList<@Composable () -> Unit> {
         if (salary != null) add {
             val steps = stringResource(R.string.salary_progress, salary.doneCount, salary.steps.size)
-            val next = nextStepText(salary)?.let { stringResource(it) }
             TodoRow(
-                Icons.Filled.Payments, stringResource(R.string.salary_home_title, Fmt.monthTitle(salary.arrival.month, currentLocale())),
-                listOfNotNull(steps, next).joinToString(" · "), onClick = { nav.navigate("salary-day") },
-            )
+                Icons.Filled.Payments, stringResource(R.string.home_get_ready, Fmt.monthTitle(salary.arrival.month, currentLocale())),
+                nextStepText(salary)?.let { stringResource(it) } ?: steps, onClick = { nav.navigate("salary-day") },
+            ) { StatusTag(steps, Tone.NEUTRAL) }
         }
         if (drafts > 0) add {
             TodoRow(Icons.Filled.NotificationsActive, stringResource(R.string.capture_home_banner, drafts), stringResource(R.string.capture_home_hint),
@@ -74,7 +75,7 @@ internal fun TodoCard(
                     else -> dateText(date)
                 }
                 TodoRow(
-                    Icons.Filled.EventAvailable, r.name, money(Money(r.amountMinor)) + " · " + whenText,
+                    Icons.Filled.EventAvailable, r.name, money(Money(r.amountMinor), whole = true) + " · " + whenText,
                     textColor = if (late) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurfaceVariant,
                     onClick = { nav.navigate("recurring") },
                 ) { TextButton(onClick = { onConfirm(r) }) { Text(stringResource(R.string.confirm_post)) } }

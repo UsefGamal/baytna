@@ -76,7 +76,7 @@ class SafeToSpendWidget : AppWidgetProvider() {
                 views.setViewVisibility(R.id.widget_safe_days, View.GONE)
             } else {
                 val amount = if (hidden) MASK else Fmt.money(context, safe.perDay, locale)
-                views.setTextViewText(R.id.widget_safe_value, context.getString(R.string.safe_to_spend_value, amount))
+                views.setTextViewText(R.id.widget_safe_value, amount)
                 views.setTextViewText(R.id.widget_safe_days, context.getString(R.string.safe_to_spend_days, safe.daysLeft))
                 views.setViewVisibility(R.id.widget_safe_days, View.VISIBLE)
             }

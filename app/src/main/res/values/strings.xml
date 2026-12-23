@@ -6,7 +6,7 @@
     <string name="money_format">%1$s EGP</string>
     <string name="currency_symbol">EGP</string>
     <string name="tab_home">Home</string>
-    <string name="tab_transactions">History</string>
+    <string name="tab_transactions">Transactions</string>
     <string name="tab_budgets">Budgets</string>
     <string name="tab_insights">Insights</string>
     <string name="tab_more">More</string>
@@ -513,8 +513,6 @@
     <string name="personal_of_member">%1$s\'s personal</string>
     <string name="ownership_total">Total %1$s</string>
     <string name="budget_not_set">Not set up</string>
-    <string name="budget_empty_title">Plan your spending</string>
-    <string name="budget_empty_body">Give your household income a purpose by setting limits and allocations for your spending categories.</string>
     <string name="budget_allocated">Allocated</string>
     <string name="budget_spent">Spent</string>
     <string name="budget_remaining">Remaining</string>
@@ -525,7 +523,6 @@
     <!-- Advanced Insights -->
     <string name="observations_title">Worth noticing</string>
     <string name="observations_caption">Based on this month\'s recorded transactions. Tap one to see the details.</string>
-    <string name="highlights_title">Highlights</string>
     <string name="obs_expenses_up">Expenses are up %1$s on the previous month (%2$s vs %3$s).</string>
     <string name="obs_expenses_down">Expenses were down %1$s on the previous month (%2$s vs %3$s).</string>
     <string name="obs_income_up">Income is up %1$s on the previous month (%2$s vs %3$s).</string>
@@ -614,7 +611,7 @@
     <string name="widget_quick_add_description">Add an expense or income in one tap.</string>
     <string name="widget_add_expense">Expense</string>
     <string name="widget_add_income">Income</string>
-    <string name="widget_safe_label">Baytna safe to spend</string>
+    <string name="widget_safe_label">Baytna: per day, from budget</string>
     <string name="widget_safe_description">How much you can spend a day for the rest of this budget month.</string>
     <string name="widget_safe_no_budget">No budget this month</string>
     <string name="recap_title">Your %1$s recap</string>
@@ -771,7 +768,7 @@
     <string name="cur_name_gold18">Gold 18K (grams)</string>
     <string name="approx_value">≈ %1$s</string>
     <string name="approx_value_at_rate">≈ %1$s at 1 %2$s = %3$s</string>
-    <string name="rate_missing_hint">Set a rate for %1$s in More &gt; Exchange rates to see this in EGP.</string>
+    <string name="rate_missing_hint">Set a rate for %1$s in More &gt; Prices and rates to see this in EGP.</string>
     <string name="account_currency">Currency</string>
     <string name="account_currency_fixed">Held in %1$s. An account keeps its currency.</string>
     <string name="rate_for_one">EGP for 1 %1$s</string>
@@ -780,7 +777,7 @@
     <string name="worth_in_egp">Worth in EGP</string>
     <string name="amount_received">Amount received</string>
     <string name="converted_hint">Worked out from your exchange rate. Change it if the real figure was different.</string>
-    <string name="rate_needed_hint">No exchange rate yet: type the amount, or set a rate in More &gt; Exchange rates.</string>
+    <string name="rate_needed_hint">No exchange rate yet: type the amount, or set a rate in More &gt; Prices and rates.</string>
     <string name="rates_title">Prices and rates</string>
     <string name="rates_intro">Totals, budgets and insights are in EGP. Baytna fetches dollar, euro, riyal and gold prices once a day and shares them with your household. A price you type always wins until you tap Use automatic price. Each transaction keeps the EGP value it had when you saved it.</string>
     <string name="rate_not_set">Not set</string>
@@ -877,14 +874,14 @@
     <string name="where_money_went">Where the money went</string>
     <string name="moved_into_savings">Moved into savings</string>
     <string name="net_savings_movement">Net savings movement</string>
-    <string name="remaining_after_savings">Remaining after expenses &amp; savings</string>
+    <string name="remaining_after_savings">Left over</string>
     <string name="remaining_explainer">Income remaining after recorded expenses and net savings transfers. Not an account balance.</string>
     <string name="net_cash_flow_def">Income minus expenses. Savings transfers are not included.</string>
     <string name="expense_ratio">Expense ratio</string>
-    <string name="savings_transfer_rate">Savings transfer rate</string>
+    <string name="savings_transfer_rate">Savings rate</string>
     <string name="remaining_ratio">Remaining ratio</string>
     <string name="ratios_need_income">Ratios appear when the month has income.</string>
-    <string name="ratio_defs">Expense ratio is expenses ÷ income. Savings transfer rate is net savings movement ÷ income.</string>
+    <string name="ratio_defs">Expense ratio is expenses ÷ income. Savings rate is net savings movement ÷ income.</string>
     <string name="ratio_defs_expense">Expense ratio is expenses ÷ income.</string>
     <string name="income_vs_expenses_trend">Income vs expenses · 6 months</string>
     <string name="trend_subtitle_ie">Income and expenses for each budget month on one scale. Tap a month for its numbers.</string>
@@ -956,7 +953,7 @@
     <string name="holding_no_price">No price yet</string>
     <string name="holding_next_payout">next payout %1$s</string>
     <string name="holding_units">%1$s units</string>
-    <string name="holding_price_each">EGP %1$s each</string>
+    <string name="holding_price_each">%1$s EGP each</string>
     <string name="holding_not_found">This investment was removed.</string>
     <string name="holding_amount_held">Holding</string>
     <string name="holding_cost">Cost</string>
@@ -1207,7 +1204,7 @@
     <string name="week_logged_days">Entries on %1$d of 7 days</string>
     <string name="week_no_entries">No entries last week. Tap + to add what you spent.</string>
     <string name="week_bars_description">Spending per day, Saturday to Friday. Highest on %1$s.</string>
-    <string name="safe_to_spend">Safe to spend</string>
+    <string name="safe_to_spend">Per day, from budget</string>
     <string name="safe_to_spend_value">%1$s a day</string>
     <string name="safe_to_spend_days">%1$d days left in this budget month</string>
     <string name="forecast_title">Balance until salary</string>
@@ -1215,7 +1212,7 @@
     <string name="forecast_now">Balance now</string>
     <string name="forecast_before_salary">Left just before salary</string>
     <string name="forecast_lowest">Lowest, on %1$s</string>
-    <string name="forecast_room">Room to spend</string>
+    <string name="forecast_room">Per day, until salary</string>
     <string name="forecast_room_hint">What you can spend each day from this account without it going below zero before salary.</string>
     <string name="forecast_short">Goes below zero on %1$s, short by up to %2$s before salary.</string>
     <string name="forecast_chart_description">Balance each day: %1$s at the end of today, %2$s just before salary. Lowest is %3$s on %4$s.</string>
@@ -1388,4 +1385,18 @@
     <string name="forecast_yearly">Yearly costs, this month\'s share</string>
     <string name="tour_plan_title">Plan the month</string>
     <string name="tour_plan_body">Set how much to save and invest each month. When your salary arrives, Home shows a short checklist and the balance you will have until the next one. More also has Yearly costs, for school fees and Eid, and a Zakat calculator.</string>
+
+    <!-- Home at a glance -->
+    <string name="home_get_ready">Get %1$s ready</string>
+    <string name="how_worked_out">How it is worked out</string>
+    <string name="see_transactions">See transactions</string>
+    <string name="about_title">About: %1$s</string>
+    <string name="budget_empty_short">Set limits for your categories and see what is left.</string>
+    <string name="budget_on_track">On track</string>
+    <string name="budget_ahead">Ahead of pace</string>
+    <string name="budget_spent_of">Spent %1$s of %2$s</string>
+    <string name="account_change_month">%1$s this month</string>
+    <string name="account_month_activity">Activity in %1$s</string>
+    <string name="forecast_account_room">%1$s · %2$s</string>
+    <string name="delete_payment_body">The amount still owed will be recalculated.</string>
 </resources>

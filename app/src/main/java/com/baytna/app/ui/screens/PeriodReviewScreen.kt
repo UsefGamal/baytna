@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.baytna.app.R
+import com.baytna.app.ui.Fmt
 import com.baytna.app.data.repo.isSubscription
 import com.baytna.app.data.repo.monthlyMinor
 import com.baytna.app.ui.AppState
@@ -50,7 +51,6 @@ import com.baytna.domain.invest.PortfolioWaterfall
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
 import java.text.NumberFormat
-import java.time.format.DateTimeFormatter
 
 /** Quarter or year review on its own screen, opened from the quarter-end notification. */
 @Composable
@@ -140,7 +140,7 @@ private fun HeadlineCard(review: PeriodReview) {
 private fun MonthsCard(review: PeriodReview) {
     val locale = currentLocale()
     val finance = LocalFinanceColors.current
-    val fmt = remember(locale) { DateTimeFormatter.ofPattern(if (review.months.size > 3) "MMMMM" else "MMM", locale) }
+    val fmt = remember(locale) { Fmt.dateFormat(if (review.months.size > 3) "MMMMM" else "MMM", locale) }
     val top = review.months.maxOf { maxOf(it.income.minor, it.expenses.minor, it.savedNet.minor) }.coerceAtLeast(1)
     val colors = listOf(finance.income, finance.warning, MaterialTheme.colorScheme.primary)
     val spoken = stringResource(R.string.period_months_description)
@@ -232,7 +232,7 @@ private fun NetWorthWaterfallCard(w: PortfolioWaterfall) {
             if (w.marketChange.minor >= 0) finance.income else finance.expense, true),
         Step(stringResource(R.string.period_worth_end), 0, w.end.minor, w.end, primary, false),
     )
-    val fmt = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+    val fmt = Fmt.dateFormat("d MMM yyyy", locale)
     SectionCard(title = stringResource(R.string.period_worth_title)) {
         Text(stringResource(R.string.period_worth_dates, w.from.format(fmt), w.to.format(fmt)),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

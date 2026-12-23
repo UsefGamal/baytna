@@ -33,4 +33,7 @@
     <string name="reminder_offer_text">One check a day at 9 AM. It stays quiet when nothing needs you.</string>
     <string name="reminder_offer_on">Turn on reminders</string>
     <string name="reminder_offer_later">Not now</string>
+    <string name="settings_title">Settings</string>
+    <string name="more_app">Settings and help</string>
+    <string name="todo_title">To do</string>
 </resources>

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.baytna.app.R
+import com.baytna.app.ui.Fmt
 import com.baytna.app.data.db.MemberStatus
 import com.baytna.app.data.repo.zakatAssets
 import com.baytna.app.data.repo.zakatDebts
@@ -63,7 +64,6 @@ import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /** The Dar al-Ifta rulings the calculator follows, linked at the bottom of the screen. */
@@ -240,7 +240,7 @@ private fun ZakatDayCard(day: ZakatDay?, onSet: (ZakatDay) -> Unit) {
         } else {
             val hijri = ZakatDay.of(next)
             val hijriText = NumberFormat.getIntegerInstance(locale).format(hijri.day) + " " + stringArrayResource(R.array.hijri_months)[hijri.month - 1]
-            val gregorian = next.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
+            val gregorian = next.format(Fmt.dateFormat(FormatStyle.LONG, locale))
             val left = day.daysLeft(today)
             Text(
                 if (left == 0L) stringResource(R.string.zakat_day_today) else stringResource(R.string.zakat_day_next, hijriText, gregorian),

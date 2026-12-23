@@ -314,7 +314,7 @@ private fun AllocationBar(summary: PortfolioSummary) {
                 Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(bucketColor(b.bucket)))
                 Spacer(Modifier.size(8.dp))
                 Text(stringResource(bucketLabel(b.bucket)), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text("${b.percent}% · ${money(b.value)}", style = MaterialTheme.typography.bodyMedium)
+                Text("${Fmt.percent(b.percent.toLong(), currentLocale())} · ${money(b.value)}", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

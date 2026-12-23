@@ -52,7 +52,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 
@@ -187,7 +186,7 @@ class Reminders(
         val planning = PlanningState(
             repo.observeGoals(id).first(), repo.observeContributions(id).first(), repo.observeRecurring(id).first(), emptyList(),
         )
-        val dayMonth = DateTimeFormatter.ofPattern("d MMMM", locale)
+        val dayMonth = Fmt.dateFormat("d MMMM", locale)
         fun planned(key: String, title: String, text: String, route: String) = Reminder(key, title, text, route, ReminderTopic.PLANNING)
         val out = mutableListOf<Reminder>()
 
@@ -277,7 +276,7 @@ class Reminders(
         Reminder(
             "cert:${c.id}:$maturity:$step",
             if (step == 0) context.getString(R.string.reminder_certificate_now, c.name)
-            else context.getString(R.string.reminder_certificate_soon, c.name, maturity.format(DateTimeFormatter.ofPattern("d MMMM", locale))),
+            else context.getString(R.string.reminder_certificate_soon, c.name, maturity.format(Fmt.dateFormat("d MMMM", locale))),
             context.getString(R.string.reminder_certificate_text, amount(Money(c.principalMinor), locale, hide)),
             route = "holding/${c.id}", topic = ReminderTopic.PLANNING,
         )

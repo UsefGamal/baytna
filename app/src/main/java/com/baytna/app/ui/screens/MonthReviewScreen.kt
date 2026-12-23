@@ -309,9 +309,9 @@ private fun CategoriesPage(state: AppState.Ready, trends: com.baytna.domain.fina
                     when {
                         !trends.hasPreviousData -> null
                         change == null -> stringResource(R.string.review_new)
-                        change > 0 -> "+$change%"
-                        change < 0 -> "−${-change}%"
-                        else -> "±0%"
+                        change > 0 -> "+" + Fmt.percent(change.toLong(), currentLocale())
+                        change < 0 -> "−" + Fmt.percent(-change.toLong(), currentLocale())
+                        else -> "±" + Fmt.percent(0, currentLocale())
                     }).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

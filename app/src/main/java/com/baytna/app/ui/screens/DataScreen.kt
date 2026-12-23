@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import com.baytna.app.R
+import com.baytna.app.ui.Fmt
 import com.baytna.app.data.backup.BackupError
 import com.baytna.app.data.backup.BackupException
 import com.baytna.app.data.backup.CsvFormatException
@@ -58,7 +59,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
@@ -181,7 +181,7 @@ fun DataScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         val locale = currentLocale()
         val date = remember(backup, locale) {
             Instant.ofEpochMilli(backup.summary.exportedAt).atZone(CAIRO).toLocalDate()
-                .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+                .format(Fmt.dateFormat(FormatStyle.MEDIUM, locale))
         }
         AlertDialog(
             onDismissRequest = { pendingRestore = null },

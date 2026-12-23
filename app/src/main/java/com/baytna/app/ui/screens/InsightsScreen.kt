@@ -640,7 +640,7 @@ private fun TrendCard(trend: Trend, selected: Int, onSelect: (Int) -> Unit) {
     val hasHistory = trend.hasHistory
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
-    val fmt = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
+    val fmt = remember(locale) { Fmt.dateFormat("MMM", locale) }
     SectionCard(title = stringResource(R.string.income_vs_expenses_trend), icon = Icons.Filled.Timeline) {
         if (!hasHistory) {
             Caption(stringResource(R.string.trend_empty))
@@ -769,7 +769,7 @@ private fun SavingsMovementsCard(trend: Trend, selected: Int, onSelect: (Int) ->
     val months = trend.months
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
-    val fmt = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
+    val fmt = remember(locale) { Fmt.dateFormat("MMM", locale) }
     SectionCard(title = stringResource(R.string.savings_movements), icon = Icons.Filled.Savings) {
         Caption(stringResource(R.string.savings_movements_helper))
         if (!trend.savingsTracked) {

@@ -292,6 +292,7 @@ private fun MainScaffold(
                         )
                         TransactionsScreen(vm, state, nav, initial = filter, standalone = true)
                     }
+                    composable("settings") { com.baytna.app.ui.screens.SettingsScreen(vm, state, nav) }
                     composable("more") { MoreScreen(vm, state, nav) }
                     composable("tour") {
                         TourScreen(

@@ -93,8 +93,8 @@ val tourSteps: List<TourStep> = listOf(
     TourStep(Icons.Filled.Group, R.string.tour_members_title, R.string.tour_members_body, "members"),
     TourStep(Icons.Filled.Cloud, R.string.tour_cloud_title, R.string.tour_cloud_body, "cloud"),
     TourStep(Icons.Filled.Backup, R.string.tour_data_title, R.string.tour_data_body, "data"),
-    TourStep(Icons.Filled.Settings, R.string.tour_settings_title, R.string.tour_settings_body, "more"),
-    TourStep(Icons.Filled.Palette, R.string.tour_theme_title, R.string.tour_theme_body, "more"),
+    TourStep(Icons.Filled.Settings, R.string.tour_settings_title, R.string.tour_settings_body, "settings"),
+    TourStep(Icons.Filled.Palette, R.string.tour_theme_title, R.string.tour_theme_body, "settings"),
     TourStep(Icons.Filled.Widgets, R.string.tour_widget_title, R.string.tour_widget_body),
     TourStep(Icons.Filled.CheckCircle, R.string.tour_end_title, R.string.tour_end_body),
 )

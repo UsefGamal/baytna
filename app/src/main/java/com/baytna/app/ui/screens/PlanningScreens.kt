@@ -97,7 +97,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 internal fun today(): LocalDate = LocalDate.now(CAIRO)
 
@@ -200,7 +199,7 @@ private fun GoalCard(goal: SavingsGoalEntity, p: com.baytna.domain.planning.Goal
     SectionCard(Modifier.clickable(onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(goal.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text("${p.percent}%", fontWeight = FontWeight.SemiBold)
+            Text(Fmt.percent(p.percent, currentLocale()), fontWeight = FontWeight.SemiBold)
         }
         BudgetProgress(p.percent, BudgetWarning.NONE)
         Text(stringResource(R.string.saved_of_target, money(p.current), money(p.target)), style = MaterialTheme.typography.bodyMedium)
@@ -823,7 +822,7 @@ fun ActivityScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     val locale = currentLocale()
     val snapshot = state.snapshot
     val byDay = remember(planning.activity) { planning.activity.groupBy { Fmt.localDate(it.createdAt) } }
-    val timeFmt = remember(locale) { DateTimeFormatter.ofPattern("HH:mm", locale) }
+    val timeFmt = remember(locale) { Fmt.dateFormat("HH:mm", locale) }
     SubScreen(stringResource(R.string.activity), nav) {
         LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
             if (planning.activity.isEmpty()) item { EmptyState(stringResource(R.string.no_activity), Modifier.padding(16.dp)) }
@@ -875,7 +874,7 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
     }
     val byCategory = remember(ledger) { CashFlowCalculator.spendingByCategory(ledger) }
     val byPayer = remember(ledger) { CashFlowCalculator.spendingByPayer(ledger) }
-    val monthFmt = remember(locale) { DateTimeFormatter.ofPattern("MMM", locale) }
+    val monthFmt = remember(locale) { Fmt.dateFormat("MMM", locale) }
 
     SubScreen(stringResource(R.string.reports), nav) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -931,7 +930,7 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
                     val sum = rows.sumOf { it.value.minor }.coerceAtLeast(1)
                     rows.forEach { (catId, amount) ->
                         val name = catId?.let { snapshot.categoriesById[it] }?.displayName() ?: stringResource(R.string.uncategorized)
-                        StatLine(name, "${money(amount)} · ${com.baytna.domain.finance.Percent.of(amount.minor, sum) ?: 0}%", MaterialTheme.colorScheme.onSurface)
+                        StatLine(name, "${money(amount)} · ${Fmt.percent((com.baytna.domain.finance.Percent.of(amount.minor, sum) ?: 0).toLong(), currentLocale())}", MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
@@ -954,7 +953,7 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
                     val today = today()
                     planning.goals.forEach { g ->
                         val p = planning.progress(g, today, state.snapshot.ledger)
-                        StatLine(g.name, "${money(p.saved)} · ${p.percent}%", MaterialTheme.colorScheme.onSurface)
+                        StatLine(g.name, "${money(p.saved)} · ${Fmt.percent(p.percent, currentLocale())}", MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }

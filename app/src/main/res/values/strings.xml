@@ -468,7 +468,7 @@
     <string name="month_own_start_button">Starts %1$s</string>
     <string name="month_own_start_reset">Use the usual day</string>
     <string name="month_own_start_list">Months with their own date: %1$s</string>
-    <string name="reminders_hint">A daily check at 9 AM for bills, cards, debts and gam\'eya that are due, budgets at 90% or over, and certificates about to mature, plus week, month and quarter reviews. Turn single topics off in the phone\'s notification settings.</string>
+    <string name="reminders_hint">One check a day at 9 AM for bills, cards, debts, budgets, salary day, yearly costs, certificates and zakat, plus week, month and quarter reviews. It stays quiet when nothing needs you.</string>
     <string name="reminders_denied">Notifications are blocked for Baytna. Allow them in the phone\'s settings.</string>
     <string name="reminder_due_today">%1$s is due today</string>
     <string name="reminder_due_tomorrow">%1$s is due tomorrow</string>

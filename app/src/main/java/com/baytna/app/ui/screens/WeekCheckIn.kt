@@ -24,12 +24,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.baytna.app.R
+import com.baytna.app.ui.Fmt
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.animatedFraction
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.money
 import com.baytna.domain.finance.WeekSummary
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
 /**
@@ -41,7 +41,7 @@ fun WeekCheckInCard(summary: WeekSummary, partial: Boolean = false) {
     val locale = currentLocale()
     val onCard = MaterialTheme.colorScheme.onPrimary
     val soft = onCard.copy(alpha = 0.82f)
-    val fmt = DateTimeFormatter.ofPattern("d MMM", locale)
+    val fmt = Fmt.dateFormat("d MMM", locale)
     val range = fmt.format(summary.week.startDate) + " – " + fmt.format(summary.week.endDateInclusive)
     SectionCard(container = MaterialTheme.colorScheme.primary) {
         Text(stringResource(R.string.week_check_in_range, range), style = MaterialTheme.typography.labelLarge, color = soft)

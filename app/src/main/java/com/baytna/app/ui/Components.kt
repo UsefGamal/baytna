@@ -317,7 +317,7 @@ fun whenLabel(epochMs: Long): String {
     return when (at.toLocalDate()) {
         today -> stringResource(R.string.today_at, time)
         today.minusDays(1) -> stringResource(R.string.yesterday_at, time)
-        else -> at.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", locale)) + ", " + time
+        else -> at.format(Fmt.dateFormat("d MMM", locale)) + ", " + time
     }
 }
 

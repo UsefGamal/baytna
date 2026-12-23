@@ -423,6 +423,11 @@
     <string name="month_start_later">ابدأ بعدها بيوم</string>
     <string name="month_start_hint_calendar">الشهر من أول يوم لآخر يوم. لو مرتبك بينزل قبل الشهر اللي بيصرف عليه، اختار اليوم اللي بينزل فيه عادةً.</string>
     <string name="month_start_hint">كل شهر باسم الشهر اللي المرتب بيصرف عليه. مثلاً %1$s من %2$s. الميزانيات والتقارير وحركة الحسابات بتمشي على كده. الإعداد ده واحد للموبايلين.</string>
+    <string name="month_own_start_title">تاريخ مختلف لشهر معين</string>
+    <string name="month_own_start_hint">لو مرتبك نزل في يوم تاني، اختار الشهر اللي المرتب بيصرف عليه وحدد تاريخ بدايته. الشهر اللي قبله هيخلص قبلها بيوم. باقي الشهور هتفضل على اليوم المعتاد.</string>
+    <string name="month_own_start_button">يبدأ %1$s</string>
+    <string name="month_own_start_reset">ارجع لليوم المعتاد</string>
+    <string name="month_own_start_list">شهور ليها تاريخ خاص: %1$s</string>
     <string name="reminders_hint">تذكير يومي الساعة 9 صباحاً بالفواتير والدخل المستحق، وبالميزانيات التي بلغت 90% أو تجاوزتها. وفي أول أيام كل شهر ميزانية، ملخص قصير للشهر السابق.</string>
     <string name="reminders_denied">الإشعارات محظورة لتطبيق بيتنا. اسمح بها من إعدادات الهاتف.</string>
     <string name="reminders_channel">التذكيرات</string>

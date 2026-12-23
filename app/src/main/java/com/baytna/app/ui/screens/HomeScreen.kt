@@ -104,8 +104,8 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val month by vm.month.collectAsStateWithLifecycle()
     val budget by vm.budget.collectAsStateWithLifecycle()
     val snapshot = state.snapshot
-    val startDay = state.settings.monthStartDay
-    val period = remember(month, startDay) { Period.month(month, startDay) }
+    val starts = state.monthStarts
+    val period = remember(month, starts) { Period.month(month, starts) }
     val monthLedger = remember(snapshot, period) { snapshot.ledgerIn(period) }
     // Savings accounts stay out of income/expense figures; account cards still use the full ledger.
     val spendable = remember(snapshot, period) { snapshot.spendableLedgerIn(period) }
@@ -114,9 +114,9 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val byCategory = remember(spendable) { CashFlowCalculator.spendingByCategory(spendable) }
     val insights = remember(spendable, snapshot.members) { InsightsCalculator.forPeriod(spendable, snapshot.members.map { it.id }) }
     // Same engine as Insights; Home shows only the first two observations.
-    val highlights = remember(snapshot, month, startDay) {
+    val highlights = remember(snapshot, month, starts) {
         com.baytna.domain.finance.AdvancedInsightsCalculator.build(
-            snapshot.spendableLedger, month, startDay, System.currentTimeMillis(), snapshot.members.map { it.id }, largestLimit = 1,
+            snapshot.spendableLedger, month, starts, System.currentTimeMillis(), snapshot.members.map { it.id }, largestLimit = 1,
         ).observations.take(2)
     }
     val recent = remember(snapshot, period) { snapshot.active.filter { period.contains(it.occurredAt) }.take(5) }
@@ -185,7 +185,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
             items(due.take(3), key = { "due_" + it.id }) { r -> DueRow(vm, state, r, today) { confirming = r } }
         }
-        item { MonthSelector(month, vm::setMonth, startDay = state.settings.monthStartDay) }
+        item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
         // Account cards show each account in its own currency.
         item { AccountCards(snapshot, snapshot.nativeLedgerIn(period), onOpen = { nav.navigate(Routes.account(it)) }) { nav.navigate("accounts") } }
         item {

@@ -1,5 +1,6 @@
 package com.baytna.domain.finance
 
+import com.baytna.domain.time.MonthStarts
 import com.baytna.domain.model.LedgerEntry
 import com.baytna.domain.money.Money
 import com.baytna.domain.time.Period
@@ -11,8 +12,8 @@ import java.time.YearMonth
 data class ReviewSpan(val months: List<YearMonth>, val kind: Kind, val year: Int, val quarter: Int? = null) {
     enum class Kind { QUARTER, YEAR }
 
-    fun period(startDay: Int): Period =
-        Period(Period.month(months.first(), startDay).startDate, Period.month(months.last(), startDay).endDateInclusive)
+    fun period(starts: MonthStarts): Period =
+        Period(Period.month(months.first(), starts).startDate, Period.month(months.last(), starts).endDateInclusive)
 
     /** The span just before this one, of the same length. */
     fun previous(): ReviewSpan = when (kind) {
@@ -34,7 +35,7 @@ data class ReviewSpan(val months: List<YearMonth>, val kind: Kind, val year: Int
         fun quarterOf(month: YearMonth): ReviewSpan = quarter(month.year, (month.monthValue - 1) / 3 + 1)
 
         /** The last quarter whose final budget month has ended before [today]. */
-        fun lastCompleteQuarter(today: LocalDate, startDay: Int): ReviewSpan = quarterOf(budgetMonthOf(today, startDay)).previous()
+        fun lastCompleteQuarter(today: LocalDate, starts: MonthStarts): ReviewSpan = quarterOf(budgetMonthOf(today, starts)).previous()
 
         fun parse(id: String): ReviewSpan? {
             val q = Regex("""(\d{4})-Q([1-4])""").matchEntire(id)
@@ -76,10 +77,10 @@ object PeriodReviewCalculator {
      * savings movements can be found with [savingsAccountIds]). Category drift compares monthly averages, so a quarter
      * and the quarter before compare fairly even when one has a missing month.
      */
-    fun build(spendable: List<LedgerEntry>, span: ReviewSpan, startDay: Int, savingsAccountIds: Set<String>): PeriodReview {
+    fun build(spendable: List<LedgerEntry>, span: ReviewSpan, starts: MonthStarts, savingsAccountIds: Set<String>): PeriodReview {
         val live = spendable.filter { !it.deleted }
         fun inMonth(ym: YearMonth): List<LedgerEntry> {
-            val p = Period.month(ym, startDay)
+            val p = Period.month(ym, starts)
             return live.filter { p.contains(it.occurredAtEpochMs) }
         }
         val months = span.months.map { ym ->
@@ -88,13 +89,13 @@ object PeriodReviewCalculator {
             val saved = CashFlowCalculator.savingsMovements(entries, savingsAccountIds)
             MonthFigures(ym, flow.income, flow.expenses, saved.net, entries.isNotEmpty())
         }
-        val period = span.period(startDay)
+        val period = span.period(starts)
         val current = live.filter { period.contains(it.occurredAtEpochMs) }
         val flow = CashFlowCalculator.summarize(current)
         val savings = CashFlowCalculator.savingsMovements(current, savingsAccountIds)
 
         val prevSpan = span.previous()
-        val prevPeriod = prevSpan.period(startDay)
+        val prevPeriod = prevSpan.period(starts)
         val previous = live.filter { prevPeriod.contains(it.occurredAtEpochMs) }
         val prevMonthsWithData = prevSpan.months.count { inMonth(it).isNotEmpty() }
         val monthsWithData = months.count { it.hasData }

@@ -122,7 +122,7 @@ private fun HistoryList(vm: MainViewModel, state: AppState.Ready, nav: NavContro
     val locale = currentLocale()
 
     val filtered = remember(snapshot, month, query, typeFilter, showDeleted, filter) {
-        val period = Period.month(month, state.settings.monthStartDay)
+        val period = Period.month(month, state.monthStarts)
         val q = query.trim().lowercase(locale)
         snapshot.transactions.filter { tx ->
             period.contains(tx.occurredAt) &&
@@ -155,7 +155,7 @@ private fun HistoryList(vm: MainViewModel, state: AppState.Ready, nav: NavContro
     )
 
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-        item { MonthSelector(month, vm::setMonth, startDay = state.settings.monthStartDay) }
+        item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
         item {
             Column(Modifier.padding(top = 12.dp)) {
                 OutlinedTextField(

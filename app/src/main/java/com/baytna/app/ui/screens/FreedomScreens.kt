@@ -1,5 +1,6 @@
 package com.baytna.app.ui.screens
 
+import com.baytna.domain.time.MonthStarts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,13 +84,13 @@ internal fun fiStatus(
     holdings: List<HoldingEntity>,
     planning: PlanningState,
     gains: Map<String, Money>,
-    startDay: Int,
+    starts: MonthStarts,
     settings: FiSettings,
     today: LocalDate = LocalDate.now(CAIRO),
     now: Long = System.currentTimeMillis(),
 ): FiStatus? {
     val trend = InsightsCalculator.trend(
-        snapshot.spendableLedger, budgetMonthOf(today, startDay), startDay, now, count = 13,
+        snapshot.spendableLedger, budgetMonthOf(today, starts), starts, now, count = 13,
         savingsAccountIds = snapshot.savingsAccountIds,
     )
     val invested = summarize(holdings, snapshot.rates, stockPrices(snapshot.autoPriceRows)).total
@@ -113,11 +114,11 @@ internal fun rememberFiStatus(vm: MainViewModel, state: AppState.Ready): FiStatu
     val holdings by vm.holdings.collectAsStateWithLifecycle()
     val planning by vm.planning.collectAsStateWithLifecycle()
     val snapshot = state.snapshot
-    val startDay = state.settings.monthStartDay
+    val starts = state.monthStarts
     val settings = state.settings.fiSettings
-    return remember(snapshot, holdings, planning, startDay, settings) {
+    return remember(snapshot, holdings, planning, starts, settings) {
         val gains = accountGains(holdings, snapshot.rates, stockPrices(snapshot.autoPriceRows))
-        fiStatus(snapshot, holdings, planning, gains, startDay, settings)
+        fiStatus(snapshot, holdings, planning, gains, starts, settings)
     }
 }
 

@@ -96,6 +96,22 @@ class BaytnaRepositoryTest {
         assertEquals(1, db.outboxDao().getAll().count { it.entityType == "household" && it.operation == "UPDATE" })
     }
 
+    @Test fun aSingleMonthCanHaveItsOwnStart() = runTest {
+        setup()
+        repo.setMonthStartDay(25)
+        val jan = YearMonth.of(2027, 1)
+        val date = java.time.LocalDate.of(2026, 12, 28)
+        repo.setMonthStart(jan, date)
+        repo.setMonthStart(jan, date)
+        assertEquals("2027-01=2026-12-28", repo.currentHousehold()!!.monthStartDates)
+        // The usual day and the single month are separate settings.
+        repo.setMonthStartDay(26)
+        assertEquals("2027-01=2026-12-28", repo.currentHousehold()!!.monthStartDates)
+        repo.setMonthStart(jan, null)
+        assertEquals(null, repo.currentHousehold()!!.monthStartDates)
+        assertEquals(4, db.outboxDao().getAll().count { it.entityType == "household" && it.operation == "UPDATE" })
+    }
+
     @Test fun savingsPlanIsSharedThroughTheHousehold() = runTest {
         setup()
         fun updates(rows: List<com.baytna.app.data.db.SyncOutboxEntity>) = rows.count { it.entityType == "household" && it.operation == "UPDATE" }

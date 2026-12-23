@@ -1,5 +1,7 @@
 package com.baytna.app.ui
 
+import com.baytna.app.data.db.monthStarts
+import com.baytna.domain.time.MonthStarts
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.baytna.app.AppContainer
@@ -49,7 +51,10 @@ sealed interface AppState {
         val settings: Settings,
         val me: MemberEntity,
         val pendingSync: Int,
-    ) : AppState
+    ) : AppState {
+        /** When each budget month starts, shared by the household. */
+        val monthStarts: MonthStarts = snapshot.household.monthStarts()
+    }
 }
 
 fun SavingsGoalEntity.targetDate(): LocalDate? = targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -244,10 +249,10 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
     }
 
     init {
-        // Open on the budget month that contains today, and jump back to it when the month start day changes.
+        // Open on the budget month that contains today, and jump back to it when the month starts change.
         viewModelScope.launch {
-            repo.observeHousehold().map { it?.monthStartDay ?: 1 }.distinctUntilChanged().collect { day ->
-                container.selectedMonth.value = budgetMonthOf(LocalDate.now(CAIRO), clampStartDay(day))
+            repo.observeHousehold().map { it?.monthStarts() ?: MonthStarts.CALENDAR }.distinctUntilChanged().collect { starts ->
+                container.selectedMonth.value = budgetMonthOf(LocalDate.now(CAIRO), starts)
             }
         }
         viewModelScope.launch { runCatching { runOneTimeSteps() } }
@@ -276,6 +281,9 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
     fun setTourSeen() = viewModelScope.launch { container.settings.setTourSeen() }
 
     fun setMonthStartDay(day: Int) = launch { this.setMonthStartDay(day) }
+
+    /** Gives one budget month its own start date; null returns it to the usual day. */
+    fun setMonthStart(month: YearMonth, date: LocalDate?) = launch { this.setMonthStart(month, date) }
 
     fun setMonth(m: YearMonth) {
         container.selectedMonth.value = m

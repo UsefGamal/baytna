@@ -75,7 +75,7 @@ fun SavingsPlanScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
     var editingMix by rememberSaveable { mutableStateOf(false) }
     val fi = rememberFiStatus(vm, state)
     val planning by vm.planning.collectAsStateWithLifecycle()
-    val suggestion = remember(snapshot, planning, fi, state.settings.monthStartDay) { fi?.let { suggestion(state, planning, it) } }
+    val suggestion = remember(snapshot, planning, fi, state.monthStarts) { fi?.let { suggestion(state, planning, it) } }
 
     SubScreen(stringResource(R.string.plan_title), nav) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -109,16 +109,16 @@ fun SavingsPlanScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
 
 /** Suggested amount and share from the last three complete months' income, the card and the emergency fund. */
 private fun suggestion(state: AppState.Ready, planning: PlanningState, fi: FiStatus): PlanSuggestion {
-    val startDay = state.settings.monthStartDay
+    val starts = state.monthStarts
     val months = InsightsCalculator.trend(
-        state.snapshot.spendableLedger, budgetMonthOf(today(), startDay), startDay, System.currentTimeMillis(), count = 4,
+        state.snapshot.spendableLedger, budgetMonthOf(today(), starts), starts, System.currentTimeMillis(), count = 4,
         savingsAccountIds = state.snapshot.savingsAccountIds,
     ).months.filter { it.isComplete }
     val income = if (months.isEmpty()) null else Money(months.sumOf { it.flow.income.minor } / months.size)
     fun reached(kind: MilestoneKind) = fi.milestones.first { it.kind == kind }.reached
     // What the fund was missing when the budget month began: today's amount without what was added since.
     val snapshot = state.snapshot
-    val period = Period.month(budgetMonthOf(today(), startDay), startDay)
+    val period = Period.month(budgetMonthOf(today(), starts), starts)
     val added = emergencyGoal(planning)?.let { g ->
         SavingsMath.saved(planning.movements(g, snapshot.ledger).filter { !it.date.isBefore(period.startDate) })
     } ?: CashFlowCalculator.movedToSavings(snapshot.ledgerIn(period), snapshot.savingsAccountIds)
@@ -276,9 +276,9 @@ private fun PlanSplit(plan: SavingsPlan) {
 @Composable
 private fun PlanMonthCard(vm: MainViewModel, state: AppState.Ready, plan: SavingsPlan, onOpenInvestments: () -> Unit) {
     val snapshot = state.snapshot
-    val startDay = state.settings.monthStartDay
+    val starts = state.monthStarts
     val today = today()
-    val period = remember(today, startDay) { Period.month(budgetMonthOf(today, startDay), startDay) }
+    val period = remember(today, starts) { Period.month(budgetMonthOf(today, starts), starts) }
     val month = remember(snapshot, period, plan) {
         SavingsPlanMonth.of(
             plan,

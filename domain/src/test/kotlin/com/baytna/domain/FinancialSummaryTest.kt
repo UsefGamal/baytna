@@ -1,5 +1,6 @@
 package com.baytna.domain
 
+import com.baytna.domain.time.MonthStarts
 import com.baytna.domain.finance.AdvancedInsightsCalculator
 import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.CashFlowSummary
@@ -110,7 +111,7 @@ class FinancialSummaryTest {
             entry(TRANSFER, 4_000_00, account = "bank", destination = "savings", at = at),
             entry(TRANSFER, 1_000_00, account = "savings", destination = "bank", at = at),
         )
-        val a = AdvancedInsightsCalculator.build(ledger, dec, 1, at, listOf("yusuf"), savingsAccountIds = savings)
+        val a = AdvancedInsightsCalculator.build(ledger, dec, MonthStarts.CALENDAR, at, listOf("yusuf"), savingsAccountIds = savings)
         assertEquals(Money(20_000_00), a.summary.income)
         assertEquals(Money(9_000_00), a.summary.expenses) // 10,000 gross - 1,000 refund
         assertEquals(Money(4_000_00), a.summary.savings.movedIn)
@@ -121,7 +122,7 @@ class FinancialSummaryTest {
         assertEquals(Money(8_800_00), a.topExpensesTotal)
         assertEquals(98, a.topExpensesPercent)
 
-        val none = AdvancedInsightsCalculator.build(ledger, dec, 1, at, listOf("yusuf"))
+        val none = AdvancedInsightsCalculator.build(ledger, dec, MonthStarts.CALENDAR, at, listOf("yusuf"))
         assertFalse(none.savingsTracked)
         assertTrue(none.summary.savings.isEmpty)
     }

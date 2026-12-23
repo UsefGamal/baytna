@@ -109,12 +109,12 @@ private enum class ReviewPage { HEADLINE, CATEGORIES, BUDGET, DAYS, GOALS }
 @Composable
 fun MonthReviewScreen(vm: MainViewModel, state: AppState.Ready, monthArg: String, nav: NavController) {
     val snapshot = state.snapshot
-    val startDay = state.settings.monthStartDay
+    val starts = state.monthStarts
     val month = remember(monthArg) { runCatching { YearMonth.parse(monthArg) }.getOrElse { YearMonth.now(CAIRO).minusMonths(1) } }
-    val period = remember(month, startDay) { Period.month(month, startDay) }
+    val period = remember(month, starts) { Period.month(month, starts) }
     val today = LocalDate.now(CAIRO)
-    val all = remember(snapshot, month, startDay) {
-        AdvancedInsightsCalculator.build(snapshot.spendableLedger, month, startDay, System.currentTimeMillis(),
+    val all = remember(snapshot, month, starts) {
+        AdvancedInsightsCalculator.build(snapshot.spendableLedger, month, starts, System.currentTimeMillis(),
             snapshot.members.map { it.id }, savingsAccountIds = snapshot.savingsAccountIds)
     }
     val averages = remember(all, month) { MonthReviewCalculator.averages(all.trend, month) }

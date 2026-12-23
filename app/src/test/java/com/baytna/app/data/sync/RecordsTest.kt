@@ -30,11 +30,13 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class)
 class RecordsTest {
     @Test fun payloadsRoundTrip() {
-        val h = HouseholdEntity("h", "Home", "EGP", "ar", "Africa/Cairo", 1, 2, 3, monthStartDay = 25, monthlySavingsMinor = 10_000_00, investPercent = 60, investMix = "GOLD:40,CERTIFICATES:60")
+        val h = HouseholdEntity("h", "Home", "EGP", "ar", "Africa/Cairo", 1, 2, 3, monthStartDay = 25, monthStartDates = "2027-01=2026-12-28",
+            monthlySavingsMinor = 10_000_00, investPercent = 60, investMix = "GOLD:40,CERTIFICATES:60")
         assertEquals(h, Records.household(JSONObject(Payloads.of(h))))
         // A payload from before the shared start day keeps calendar months.
-        val legacy = JSONObject(Payloads.of(h)).apply { remove("monthStartDay") }
+        val legacy = JSONObject(Payloads.of(h)).apply { remove("monthStartDay"); remove("monthStartDates") }
         assertEquals(1, Records.household(legacy).monthStartDay)
+        assertEquals(null, Records.household(legacy).monthStartDates)
         // A payload from before the savings plan has no plan.
         val noPlan = JSONObject(Payloads.of(h)).apply { remove("monthlySavingsMinor"); remove("investPercent") }
         assertEquals(false, Records.household(noPlan).savingsPlan.isSet)

@@ -423,6 +423,11 @@
     <string name="month_start_later">Start one day later</string>
     <string name="month_start_hint_calendar">Months run from the 1st to the last day. If your salary comes before the month it pays for, set the day it usually arrives.</string>
     <string name="month_start_hint">Each month is named for the month it pays for. For example, %1$s runs %2$s. Budgets, reports and account activity follow this. Both phones use this setting.</string>
+    <string name="month_own_start_title">Different date for one month</string>
+    <string name="month_own_start_hint">If your salary comes on another day, choose the month it pays for and set its start date. The month before it ends the day before. Other months keep the usual day.</string>
+    <string name="month_own_start_button">Starts %1$s</string>
+    <string name="month_own_start_reset">Use the usual day</string>
+    <string name="month_own_start_list">Months with their own date: %1$s</string>
     <string name="reminders_hint">A daily reminder at 9 AM for bills and income that are due, and for budgets at 90% or over. On the first days of each budget month, a short recap of the month before.</string>
     <string name="reminders_denied">Notifications are blocked for Baytna. Allow them in the phone\'s settings.</string>
     <string name="reminders_channel">Reminders</string>

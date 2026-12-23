@@ -1,5 +1,24 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DatePicker
+import java.time.ZoneOffset
+import java.time.Instant
+import java.time.LocalDate
+import com.baytna.app.ui.MonthSelector
+import com.baytna.domain.time.budgetMonthOf
+import com.baytna.domain.time.CAIRO
+import com.baytna.domain.time.MonthStarts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -129,7 +148,7 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         item {
             SectionCard(title = stringResource(R.string.budget_month)) {
-                val day = state.settings.monthStartDay
+                val day = state.monthStarts.usualDay
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         if (day == 1) stringResource(R.string.month_starts_calendar) else stringResource(R.string.month_starts_on_day, day),
@@ -146,9 +165,10 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 Text(
                     if (day == 1) stringResource(R.string.month_start_hint_calendar)
                     else stringResource(R.string.month_start_hint, Fmt.monthTitle(example, currentLocale()),
-                        Fmt.periodRange(Period.month(example, day), currentLocale())),
+                        Fmt.periodRange(Period.month(example, MonthStarts(day)), currentLocale())),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                SingleMonthStart(state.monthStarts, vm::setMonthStart)
             }
         }
         item {
@@ -227,3 +247,55 @@ internal fun NavRow(icon: ImageVector, label: String, onClick: () -> Unit) {
         modifier = Modifier.clickable(onClick = onClick),
     )
 }
+
+/** Picks a budget month and gives it its own start date, for a salary that comes on a different day each month. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SingleMonthStart(starts: MonthStarts, onSet: (YearMonth, LocalDate?) -> Unit) {
+    val locale = currentLocale()
+    var month by rememberSaveable { mutableStateOf(budgetMonthOf(LocalDate.now(CAIRO), starts)) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val start = starts.startOf(month)
+
+    Text(stringResource(R.string.month_own_start_title), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.month_own_start_hint), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    MonthSelector(month, { month = it }, starts = starts)
+    OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.month_own_start_button, Fmt.dayHeader(start, locale)))
+    }
+    if (month in starts.dates) {
+        TextButton(onClick = { onSet(month, null) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.month_own_start_reset))
+        }
+    }
+    if (starts.dates.isNotEmpty()) {
+        Text(
+            stringResource(R.string.month_own_start_list, starts.dates.keys.sorted().joinToString(" · ") { Fmt.monthTitle(it, locale) }),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
+    if (picking) {
+        val allowed = remember(starts, month) { starts.allowedStarts(month) }
+        val pickerState = rememberDatePickerState(
+            initialSelectedDateMillis = start.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcDate(utcTimeMillis) in allowed
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { picking = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    pickerState.selectedDateMillis?.let(::utcDate)?.takeIf { it in allowed }?.let { onSet(month, it) }
+                    picking = false
+                }) { Text(stringResource(R.string.set_date)) }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.cancel)) } },
+        ) { DatePicker(pickerState) }
+    }
+}
+
+/** The date picker reports days as UTC midnights. */
+private fun utcDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()

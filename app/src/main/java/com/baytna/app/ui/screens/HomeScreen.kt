@@ -190,6 +190,10 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
         // Account cards show each account in its own currency.
         item { AccountCards(snapshot, snapshot.nativeLedgerIn(period), onOpen = { nav.navigate(Routes.account(it)) }) { nav.navigate("accounts") } }
+        // Always about now, so it only shows with the budget month in progress.
+        if (!today.isBefore(period.startDate) && !today.isAfter(period.endDateInclusive)) {
+            item(key = "forecast") { ForecastHomeCard(vm, state) { nav.navigate("forecast") } }
+        }
         item {
             SectionCard(title = stringResource(R.string.cash_flow_this_month), icon = Icons.Filled.BarChart) {
                 StatLine(stringResource(R.string.income), money(flow.income), finance.income)

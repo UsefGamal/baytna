@@ -1072,6 +1072,70 @@
     <string name="fi_target_more">هدف أعلى</string>
     <string name="fi_settings_hint">×30 يترك مساحة أكبر من ×25 الأمريكي للتضخم وسعر الجنيه. هذه الإعدادات محفوظة على هذا الهاتف.</string>
     <string name="fi_note">تقديرات بجنيه اليوم، بالعائد المذكور أعلاه. ليست نصيحة مالية.</string>
+    <string name="zakat_title">حاسبة الزكاة</string>
+    <string name="zakat_together">معًا</string>
+    <string name="zakat_estimate">الزكاة التقديرية عن السنة</string>
+    <string name="zakat_below">أقل من النصاب، فلا زكاة على هذا المبلغ.</string>
+    <string name="zakat_rate">2.5%% من %1$s</string>
+    <string name="zakat_rate_interest">10%% من عائد الشهادات السنوي %1$s</string>
+    <string name="zakat_counted">المحسوب</string>
+    <string name="zakat_debts">ديون مخصومة</string>
+    <string name="zakat_net">بعد الديون</string>
+    <string name="zakat_nisab">النصاب (85 جرام ذهب عيار 21)</string>
+    <string name="zakat_no_price">حددوا سعر الذهب لحساب النصاب والزكاة.</string>
+    <string name="zakat_unpriced">بنود غير محسوبة لأنها بلا سعر: %1$d</string>
+    <string name="zakat_together_note">كل شخص عليه زكاة ماله وحده وبنصابه. اختيار «معًا» يحسب المال كأنه لشخص واحد. اختاروا اسمًا لرؤية نصيبه.</string>
+    <string name="zakat_person_note">ما يملكه %1$s وحده، مع نصيب متساوٍ من المشترك.</string>
+    <string name="zakat_day_title">موعد الزكاة</string>
+    <string name="zakat_day_none">تجب الزكاة بعد مرور سنة هجرية والمال عند النصاب أو أكثر. حددوا تاريخ بلوغ النصاب أول مرة، أو التاريخ المعتاد لإخراج الزكاة.</string>
+    <string name="zakat_day_next">الموعد القادم %1$s (%2$s)</string>
+    <string name="zakat_day_today">موعد زكاتكم اليوم.</string>
+    <string name="zakat_day_left">الأيام المتبقية: %1$d</string>
+    <string name="zakat_day_note">قد يختلف التاريخ الهجري عن تقويم مصر بيوم.</string>
+    <string name="zakat_items_title">ما يدخل في الحساب</string>
+    <string name="zakat_items_hint">أوقفوا أي بند لا زكاة عليه.</string>
+    <string name="zakat_items_empty">لا يوجد ما يُحسب بعد. أضيفوا الحسابات والاستثمارات أولًا.</string>
+    <string name="zakat_kind_everyday">النقد والحسابات اليومية</string>
+    <string name="zakat_kind_everyday_hint">يُحسب ما يزيد عن الاحتياجات الأساسية للبيت.</string>
+    <string name="zakat_kind_savings">المدخرات</string>
+    <string name="zakat_kind_savings_hint">المال في حسابات الادخار غير الموجود في الاستثمارات بالأسفل.</string>
+    <string name="zakat_kind_certificate">الشهادات</string>
+    <string name="zakat_kind_cash_fund">صناديق أسواق النقد</string>
+    <string name="zakat_kind_fund">صناديق أخرى</string>
+    <string name="zakat_kind_stock">الأسهم</string>
+    <string name="zakat_kind_stock_hint">تُحسب بالقيمة السوقية للأسهم المشتراة للبيع أو في شركات تجارية. أوقفوا أسهم الشركات الخدمية أو الصناعية المحتفظ بها للأرباح، فزكاتها على الربح فقط.</string>
+    <string name="zakat_kind_gold">الذهب</string>
+    <string name="zakat_kind_gold_hint">الذهب المدخر عليه زكاة. أوقفوا الحلي المستخدم للزينة.</string>
+    <string name="zakat_kind_foreign_currency">العملات الأجنبية</string>
+    <string name="zakat_item_no_price">بلا سعر حتى الآن</string>
+    <string name="zakat_cert_rule">طريقة حساب الشهادات</string>
+    <string name="zakat_cert_value" formatted="false">2.5% من القيمة</string>
+    <string name="zakat_cert_interest" formatted="false">10% من العائد</string>
+    <string name="zakat_cert_hint" formatted="false">القاعدة المعتادة 2.5% من القيمة. ويجيز علماء بدار الإفتاء 10% من العائد لمن يعيش عليه.</string>
+    <string name="zakat_debts_title">الديون</string>
+    <string name="zakat_debts_hint">ما عليكم من ديون يُخصم أولًا. أوقفوا أي دين لا تريدون خصمه.</string>
+    <string name="zakat_debt_gameya">%1$s (أقساط الجمعية المتبقية)</string>
+    <string name="zakat_rules_title">عن هذا التقدير</string>
+    <string name="zakat_rules">يتبع الفتاوى المنشورة لدار الإفتاء المصرية بأسعار اليوم. يختلف العلماء في الشهادات والأسهم والحلي والديون، فاسألوا دار الإفتاء عن حالتكم.</string>
+    <string name="zakat_not_counted">غير محسوب: المال الذي أقرضتموه (زكاته عن سنة واحدة عند استرداده)، وأقساط الجمعية المدفوعة قبل دوركم، وأي شيء غير مسجل في بيتنا.</string>
+    <string name="zakat_src_nisab">فتوى النصاب</string>
+    <string name="zakat_src_certificates">فتوى الشهادات</string>
+    <string name="zakat_src_stocks">فتوى الأسهم</string>
+    <string name="zakat_src_gold">فتوى الحلي الذهب</string>
+    <string-array name="hijri_months">
+        <item>المحرم</item>
+        <item>صفر</item>
+        <item>ربيع الأول</item>
+        <item>ربيع الآخر</item>
+        <item>جمادى الأولى</item>
+        <item>جمادى الآخرة</item>
+        <item>رجب</item>
+        <item>شعبان</item>
+        <item>رمضان</item>
+        <item>شوال</item>
+        <item>ذو القعدة</item>
+        <item>ذو الحجة</item>
+    </string-array>
     <string name="fi_see_details">عرض التفاصيل</string>
     <string name="goal_put_in_worth">وضعتم %1$s، وقيمتها الآن %2$s</string>
 <string name="week_check_in">مراجعة الأسبوع</string>

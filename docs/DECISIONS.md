@@ -109,3 +109,15 @@
 | FI milestones | Six milestones track themselves: emergency fund (a goal whose name contains "Emergency"/"طوارئ", else 6 months of spending in Savings accounts), no overdue card statement, one year of spending invested, 25/50/100% of FI. | No setup needed; Yusuf's Emergency Fund goal already exists. |
 | FI settings | Multiplier, real return and savings-rate target are per phone (DataStore), not synced. | No schema or rules change; defaults suit most households. |
 | Linked goals by market value | A goal that follows a Savings account with priced investments shows put-in + the holdings' gain as its bar, with "You put in X, now worth Y". | Decided by Yusuf (20 Dec 2026). |
+
+# Decisions for the zakat calculator
+
+| Topic | Decision | Why |
+|---|---|---|
+| Rule | 2.5% of everything counted, after debts, once it reaches 85 g of 21K gold at today's price and a lunar year has passed (`ZakatCalculator`, domain). Without a 21K price the nisab is worked out from 24K or 18K. | Dar al-Ifta fatwas 17117 and 21692 on dar-alifta.org. The amount is an estimate and the screen says so. |
+| What counts | Every account with a positive balance and every open investment at today's value. A Savings account counts its balance less the cost of the investments in it, so nothing counts twice. Each item has its own switch. | Jewelry that is worn (22484) and shares in service or industrial companies kept for dividends (22181) owe nothing on their value, and only the household knows which those are. |
+| Certificates | 2.5% of the value by default; 10% of the yearly interest as an option. The principal still counts towards the nisab. | Fatwa 17026 uses the value; Dar al-Ifta scholars allow the interest for people who live on it. |
+| Debts | Card balances, money borrowed, and rounds left in a gam'eya whose pot was taken come off first. Money lent and gam'eya rounds paid before our turn are not counted. | Fatwa 15928 (debt that takes wealth below the nisab lifts zakat); 14460 (a loan owes one year's zakat when it is paid back). |
+| Whose money | Together pools the household; picking a member counts their own items and an equal share of shared ones. | Each spouse owes zakat separately (15285), but shared accounts have no recorded split. |
+| Zakat date | A Hijri day and month (Umm al-Qura), so it moves with the lunar year. | Zakat follows the Hijri year; 2.5% is wrong for a Gregorian one (19862). |
+| Settings | Switches, certificate rule and date are per phone (DataStore), not synced. | No schema or rules change. |

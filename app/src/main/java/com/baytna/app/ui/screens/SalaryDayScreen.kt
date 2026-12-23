@@ -1,5 +1,6 @@
 package com.baytna.app.ui.screens
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.foundation.layout.height

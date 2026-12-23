@@ -335,7 +335,14 @@ private fun MainScaffold(
                     composable("categories") { CategoriesScreen(vm, state, nav) }
                     composable("members") { MembersScreen(vm, state, nav) }
                     composable("savings") { SavingsScreen(vm, state, nav) }
+                    composable("forecast") { com.baytna.app.ui.screens.ForecastScreen(vm, state, nav) }
+                    composable("savings-plan") { com.baytna.app.ui.screens.SavingsPlanScreen(vm, state, nav) }
+                    composable("salary-day") { com.baytna.app.ui.screens.SalaryDayScreen(vm, state, nav) }
                     composable("goal/{id}") { entry -> GoalDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
+                    composable("yearly") { com.baytna.app.ui.screens.YearlyCostsScreen(vm, state, nav) }
+                    composable("yearly/{id}") { entry ->
+                        com.baytna.app.ui.screens.YearlyCostDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav)
+                    }
                     composable("recurring") { RecurringScreen(vm, state, nav) }
                     composable("subscriptions") { SubscriptionsScreen(vm, state, nav) }
                     composable("captured") { CapturedScreen(vm, state, nav) }
@@ -343,6 +350,7 @@ private fun MainScaffold(
                     composable("rates") { RatesScreen(vm, state, nav) }
                     composable("investments") { InvestmentsScreen(vm, state, nav) }
                     composable("freedom") { com.baytna.app.ui.screens.FreedomScreen(vm, state, nav) }
+                    composable("zakat") { com.baytna.app.ui.screens.ZakatScreen(vm, state, nav) }
                     composable("holding/new") { HoldingEditScreen(vm, state, null, nav) }
                     composable("invest/import") { InvestImportScreen(vm, state, nav) }
                     composable("holding/edit/{id}") { entry -> HoldingEditScreen(vm, state, entry.arguments?.getString("id"), nav) }

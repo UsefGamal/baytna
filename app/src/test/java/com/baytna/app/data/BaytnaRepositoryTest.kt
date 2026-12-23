@@ -112,6 +112,26 @@ class BaytnaRepositoryTest {
         assertEquals(4, db.outboxDao().getAll().count { it.entityType == "household" && it.operation == "UPDATE" })
     }
 
+    @Test fun savingsPlanIsSharedThroughTheHousehold() = runTest {
+        setup()
+        fun updates(rows: List<com.baytna.app.data.db.SyncOutboxEntity>) = rows.count { it.entityType == "household" && it.operation == "UPDATE" }
+        repo.setSavingsPlan(10_000_00, 60)
+        val plan = repo.currentHousehold()!!.savingsPlan
+        assertEquals(6_000_00, plan.toInvest.minor)
+        assertEquals(4_000_00, plan.toKeep.minor)
+        repo.setSavingsPlan(10_000_00, 60)
+        assertEquals(1, updates(db.outboxDao().getAll()))
+        val mix = com.baytna.domain.planning.InvestMix(mapOf(com.baytna.domain.invest.Bucket.GOLD to 100))
+        repo.setInvestMix(mix)
+        assertEquals(mix, repo.currentHousehold()!!.savingsPlan.mix)
+        repo.setInvestMix(com.baytna.domain.planning.InvestMix.SUGGESTED)
+        assertEquals(null, repo.currentHousehold()!!.investMix)
+        assertEquals(3, updates(db.outboxDao().getAll()))
+        repo.setSavingsPlan(0, 60)
+        assertEquals(false, repo.currentHousehold()!!.savingsPlan.isSet)
+        assertEquals(4, updates(db.outboxDao().getAll()))
+    }
+
     @Test fun everyMutationWritesExactlyOneOutboxRow() = runTest {
         val ids = setup()
         val before = db.outboxDao().getAll().size

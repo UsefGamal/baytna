@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.baytna.domain.time.clampStartDay
+import com.baytna.domain.zakat.ZakatDay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -50,6 +51,16 @@ data class Settings(
     val fiRealReturnBps: Int = com.baytna.domain.invest.FiSettings.DEFAULT_REAL_RETURN_BPS,
     /** Financial freedom: savings-rate target in whole percent; 0 = none. */
     val savingsRateTarget: Int = 0,
+    /** Salary day checklist: steps ticked by hand on this phone, as "2027-01:INVEST". */
+    val salaryStepsMarked: Set<String> = emptySet(),
+    /** Balance forecast: the account that pays gam'eyas, debts and savings; null = the one the salary goes into. */
+    val forecastAccountId: String? = null,
+    /** Zakat calculator: ids of accounts, holdings and debts switched off on this phone. */
+    val zakatExcluded: Set<String> = emptySet(),
+    /** Zakat calculator: count certificates by 10% of their interest instead of 2.5% of their value. */
+    val zakatCertificateInterest: Boolean = false,
+    /** Zakat calculator: the Hijri day zakat falls due, or null until it is set. */
+    val zakatDay: ZakatDay? = null,
 ) {
     val fiSettings: com.baytna.domain.invest.FiSettings get() = com.baytna.domain.invest.FiSettings(
         fiMultiplier, fiRealReturnBps, savingsRateTarget.takeIf { it > 0 },
@@ -74,6 +85,11 @@ class SettingsStore(private val context: Context) {
     private val fiMultiplierKey = intPreferencesKey("fi_multiplier")
     private val fiReturnKey = intPreferencesKey("fi_real_return_bps")
     private val savingsTargetKey = intPreferencesKey("savings_rate_target")
+    private val salaryStepsKey = stringSetPreferencesKey("salary_steps_marked")
+    private val forecastAccountKey = stringPreferencesKey("forecast_account_id")
+    private val zakatExcludedKey = stringSetPreferencesKey("zakat_excluded")
+    private val zakatInterestKey = booleanPreferencesKey("zakat_certificate_interest")
+    private val zakatDayKey = stringPreferencesKey("zakat_day")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
     private val doneStepsKey = stringSetPreferencesKey("done_one_time_steps")
 
@@ -96,6 +112,11 @@ class SettingsStore(private val context: Context) {
             fiRealReturnBps = (p[fiReturnKey] ?: com.baytna.domain.invest.FiSettings.DEFAULT_REAL_RETURN_BPS)
                 .coerceIn(com.baytna.domain.invest.FiSettings.REAL_RETURNS_BPS),
             savingsRateTarget = (p[savingsTargetKey] ?: 0).coerceIn(0, 90),
+            salaryStepsMarked = p[salaryStepsKey] ?: emptySet(),
+            forecastAccountId = p[forecastAccountKey],
+            zakatExcluded = p[zakatExcludedKey].orEmpty(),
+            zakatCertificateInterest = p[zakatInterestKey] ?: false,
+            zakatDay = ZakatDay.decode(p[zakatDayKey]),
         )
     }
 
@@ -124,6 +145,27 @@ class SettingsStore(private val context: Context) {
             it[fiReturnKey] = realReturnBps.coerceIn(com.baytna.domain.invest.FiSettings.REAL_RETURNS_BPS)
             it[savingsTargetKey] = savingsRateTarget.coerceIn(0, 90)
         }
+    }
+
+    /** Ticks or unticks a salary day step for [month]; ticks from other months are dropped. */
+    suspend fun markSalaryStep(month: java.time.YearMonth, step: com.baytna.domain.planning.SalaryStep, done: Boolean) {
+        context.dataStore.edit { p ->
+            val kept = p[salaryStepsKey].orEmpty().filter { it.startsWith("$month:") }.toSet()
+            val key = "$month:${step.name}"
+            p[salaryStepsKey] = if (done) kept + key else kept - key
+        }
+    }
+
+    suspend fun setZakatCounted(id: String, counted: Boolean) {
+        context.dataStore.edit { it[zakatExcludedKey] = it[zakatExcludedKey].orEmpty().let { off -> if (counted) off - id else off + id } }
+    }
+
+    suspend fun setZakatCertificateInterest(on: Boolean) {
+        context.dataStore.edit { it[zakatInterestKey] = on }
+    }
+
+    suspend fun setZakatDay(day: ZakatDay) {
+        context.dataStore.edit { it[zakatDayKey] = day.encode() }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
@@ -162,6 +204,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setAppLock(on: Boolean) {
         context.dataStore.edit { it[appLockKey] = on }
+    }
+
+    suspend fun setForecastAccount(id: String) {
+        context.dataStore.edit { it[forecastAccountKey] = id }
     }
 
     suspend fun setTourSeen() {

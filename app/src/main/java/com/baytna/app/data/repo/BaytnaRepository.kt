@@ -37,6 +37,8 @@ import com.baytna.domain.money.Money
 import com.baytna.domain.planning.ContributionType
 import com.baytna.domain.planning.Frequency
 import com.baytna.domain.planning.GoalMovement
+import com.baytna.domain.planning.YearlyCostDates
+import com.baytna.domain.planning.YearlyCostKind
 import com.baytna.domain.planning.Recurrence
 import com.baytna.domain.planning.SavingsMath
 import com.baytna.domain.time.CAIRO
@@ -550,6 +552,28 @@ class BaytnaRepository(
         enqueue(h.id, "household", h.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), h.version)
     }
 
+    /** Sets the household's monthly savings plan; it syncs. An amount of zero removes the plan. */
+    suspend fun setSavingsPlan(monthlyMinor: Long, investPercent: Int) = db.withTransaction {
+        val h = households.getHousehold() ?: return@withTransaction
+        val plan = com.baytna.domain.planning.SavingsPlan.of(monthlyMinor, investPercent)
+        if (h.monthlySavingsMinor == plan.monthly.minor && h.investPercent == plan.investPercent) return@withTransaction
+        val u = h.copy(monthlySavingsMinor = plan.monthly.minor, investPercent = plan.investPercent, updatedAt = now(), version = h.version + 1)
+        households.update(u)
+        enqueue(h.id, "household", h.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), h.version)
+    }
+
+    /** Sets the target investment mix of the savings plan; it syncs. The suggested mix is stored as null. */
+    suspend fun setInvestMix(mix: com.baytna.domain.planning.InvestMix) = db.withTransaction {
+        require(mix.isValid) { "Investment mix must add up to 100" }
+        val h = households.getHousehold() ?: return@withTransaction
+        val suggested = com.baytna.domain.planning.InvestMix.SUGGESTED.encode()
+        val encoded = mix.encode().takeIf { it != suggested }
+        if (h.investMix == encoded) return@withTransaction
+        val u = h.copy(investMix = encoded, updatedAt = now(), version = h.version + 1)
+        households.update(u)
+        enqueue(h.id, "household", h.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), h.version)
+    }
+
     /** Archives a seeded category if it is still active. Its past transactions keep it; it can be restored in Categories. */
     suspend fun archiveSystemCategory(key: String) = db.withTransaction {
         val h = households.getHousehold() ?: return@withTransaction
@@ -940,6 +964,23 @@ class BaytnaRepository(
         planning.insertContribution(c)
         enqueue(g.householdId, Records.CONTRIBUTION, c.id, SyncOutboxEntity.OP_CREATE, Payloads.of(c), null)
         c.id
+    }
+
+    /**
+     * Closes this year of a yearly cost: what was saved for it is taken out, and the next year starts with
+     * [nextCostMinor] and the next date. The payment itself is an ordinary transaction, recorded separately.
+     */
+    suspend fun markYearlyCostPaid(id: String, expectedVersion: Int, nextCostMinor: Long, memberId: String) = db.withTransaction {
+        val g = planning.getGoal(id)?.takeIf { it.deletedAt == null } ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+        val kind = YearlyCostKind.fromKey(g.icon)
+        val due = g.targetDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+        if (kind == null || due == null) throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+        val saved = SavingsMath.saved(planning.activeContributions(id).map { it.toMovement() })
+        val t = now()
+        if (saved.isPositive) addGoalMovement(id, ContributionType.WITHDRAWAL, saved, memberId, "", t)
+        val today = Instant.ofEpochMilli(t).atZone(CAIRO).toLocalDate()
+        saveGoal(g.householdId, id, expectedVersion, g.name, nextCostMinor, g.ownerUserId,
+            YearlyCostDates.nextAfterPayment(kind, due, today), g.icon)
     }
 
     suspend fun deleteGoalMovement(id: String, expectedVersion: Int) = db.withTransaction {

@@ -36,6 +36,7 @@ import com.baytna.domain.planning.Frequency
 import com.baytna.domain.planning.YearlyCostKind
 import com.baytna.domain.time.CAIRO
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -107,10 +108,16 @@ class ScreensTemp {
         }
         pump { vm.state.value is AppState.Ready && vm.planning.value.yearlyCosts.size == 2 && vm.holdings.value.size == 2 }
         pump { (vm.state.value as AppState.Ready).snapshot.accounts.size == 3 }
+        if (budget) {
+            @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class)
+            kotlinx.coroutines.GlobalScope.launch(kotlinx.coroutines.Dispatchers.Default) { vm.budget.collect { } }
+            pump { vm.budget.value?.allocations?.size == 1 }
+        }
         val screens: List<Pair<String, @Composable (AppState.Ready, NavController) -> Unit>> = listOf(
             "home" to { s, n -> HomeScreen(vm, s, n) },
             "account" to { s, n -> AccountDetailScreen(vm, s, s.snapshot.accounts.first { it.name == "Bank" }.id, n) },
             "recurring" to { s, n -> RecurringScreen(vm, s, n) },
+            "bsheet" to { s, _ -> androidx.compose.foundation.layout.Column { com.baytna.app.ui.StatusTag("Ahead of pace", com.baytna.app.ui.Tone.WARN); com.baytna.app.ui.StatusTag("1 overdue", com.baytna.app.ui.Tone.BAD) } },
             "sheet" to { s, _ -> androidx.compose.foundation.layout.Column { com.baytna.app.ui.DetailsSheetBody(androidx.compose.ui.res.stringResource(R.string.how_worked_out), {}) {
                 val l = s.snapshot.spendableLedgerIn(com.baytna.domain.time.Period.month(vm.month.value, s.monthStarts))
                 AvailableDetails(com.baytna.domain.finance.CashFlowCalculator.summarize(l), Money(3_000_00), Money(5_000_00), Money(9_666_67), androidx.compose.ui.res.stringResource(R.string.available_to_spend)) {}

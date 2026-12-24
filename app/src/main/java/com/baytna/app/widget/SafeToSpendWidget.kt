@@ -15,7 +15,6 @@ import com.baytna.app.R
 import com.baytna.app.data.repo.toAllocation
 import com.baytna.app.ui.Fmt
 import com.baytna.domain.finance.BudgetMath
-import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.SafeToSpendCalculator
 import com.baytna.domain.money.Money
 import com.baytna.domain.time.CAIRO
@@ -65,7 +64,7 @@ class SafeToSpendWidget : AppWidgetProvider() {
                 val period = Period.month(month, starts)
                 val (budget, allocations) = repo.budgetWithAllocations(h.id, month) ?: return@runCatching null
                 val snapshot = repo.observeSnapshot().first() ?: return@runCatching null
-                val spending = CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(period))
+                val spending = snapshot.spendableLedgerIn(period)
                 val report = BudgetMath.report(Money(budget.planningIncomeMinor), allocations.map { it.toAllocation() }, spending)
                 SafeToSpendCalculator.of(report, period, today)
             }.getOrNull()

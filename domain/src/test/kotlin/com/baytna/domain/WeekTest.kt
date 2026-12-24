@@ -88,7 +88,7 @@ class WeekTest {
 
     @Test fun safeToSpendSpreadsRemainingOverDaysLeftIncludingToday() {
         val report = BudgetMath.report(Money.ZERO,
-            listOf(Allocation("a", AllocationType.CATEGORY_LIMIT, "food", Money(10_000_00))), mapOf("food" to Money(6_000_00)))
+            listOf(Allocation("a", AllocationType.CATEGORY_LIMIT, "food", Money(10_000_00))), listOf(entry(com.baytna.domain.model.TransactionType.EXPENSE, Money(6_000_00).minor, category = "food")))
         val period = Period(LocalDate.of(2026, 11, 25), LocalDate.of(2026, 12, 24))
         val safe = SafeToSpendCalculator.of(report, period, LocalDate.of(2026, 12, 20))!!
         assertEquals(5, safe.daysLeft)
@@ -98,7 +98,7 @@ class WeekTest {
 
     @Test fun safeToSpendNeverNegative() {
         val report = BudgetMath.report(Money.ZERO,
-            listOf(Allocation("a", AllocationType.CATEGORY_LIMIT, "food", Money(1_000_00))), mapOf("food" to Money(2_000_00)))
+            listOf(Allocation("a", AllocationType.CATEGORY_LIMIT, "food", Money(1_000_00))), listOf(entry(com.baytna.domain.model.TransactionType.EXPENSE, Money(2_000_00).minor, category = "food")))
         val period = Period(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31))
         assertEquals(Money.ZERO, SafeToSpendCalculator.of(report, period, LocalDate.of(2026, 12, 20))!!.perDay)
     }

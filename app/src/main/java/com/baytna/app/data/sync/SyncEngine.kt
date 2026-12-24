@@ -177,7 +177,11 @@ class SyncEngine(
                     }
                     dao.upsertBudget(b)
                 }
-                Records.ALLOCATION -> if (r.deleted) dao.deleteAllocation(r.id) else dao.upsertAllocation(Records.allocation(j))
+                Records.ALLOCATION -> if (r.deleted) dao.deleteAllocation(r.id) else {
+                    val a = Records.allocation(j)
+                    // An app from before schema 16 does not send the account; its edit must not turn the limit into an all-accounts one.
+                    dao.upsertAllocation(if (j.has("accountId")) a else a.copy(accountId = db.budgetDao().getAllocation(a.id)?.accountId))
+                }
                 Records.GOAL -> dao.upsertGoal(Records.goal(j))
                 Records.CONTRIBUTION -> dao.upsertContribution(Records.contribution(j))
                 Records.RULE -> dao.upsertRule(Records.rule(j))

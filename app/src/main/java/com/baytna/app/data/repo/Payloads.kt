@@ -75,7 +75,7 @@ internal object Payloads {
     )
 
     fun of(a: BudgetAllocationEntity) = obj(
-        "id" to a.id, "budgetId" to a.budgetId, "categoryId" to a.categoryId,
+        "id" to a.id, "budgetId" to a.budgetId, "categoryId" to a.categoryId, "accountId" to a.accountId,
         "allocationType" to a.allocationType.name, "allocatedMinor" to a.allocatedMinor,
         "rolloverMinor" to a.rolloverMinor, "label" to a.label, "createdAt" to a.createdAt, "updatedAt" to a.updatedAt, "version" to a.version,
     )

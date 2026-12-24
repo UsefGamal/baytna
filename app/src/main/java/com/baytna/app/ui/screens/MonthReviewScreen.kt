@@ -86,7 +86,6 @@ import com.baytna.app.ui.warningColor
 import com.baytna.domain.finance.AdvancedInsightsCalculator
 import com.baytna.domain.finance.BudgetInsights
 import com.baytna.domain.finance.BudgetMath
-import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.MonthReviewCalculator
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.money.Money
@@ -122,7 +121,7 @@ fun MonthReviewScreen(vm: MainViewModel, state: AppState.Ready, monthArg: String
     val report by produceState<com.baytna.domain.finance.BudgetReport?>(null, snapshot, month) {
         value = vm.repo.budgetWithAllocations(snapshot.household.id, month)?.let { (b, a) ->
             BudgetMath.report(Money(b.planningIncomeMinor), a.map { it.toAllocation() },
-                CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(period)))
+                snapshot.spendableLedgerIn(period))
         }
     }
     val planning by vm.planning.collectAsState()
@@ -330,7 +329,7 @@ private fun BudgetPage(state: AppState.Ready, report: com.baytna.domain.finance.
     Text(stringResource(R.string.review_budget_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     SectionCard {
         report.lines.filter { it.available.isPositive }.sortedByDescending { it.percentUsed }.forEach { line ->
-            val name = line.allocation.categoryId?.let { state.snapshot.categoriesById[it] }?.displayName() ?: uncategorized
+            val name = limitLabel(line.allocation.categoryId?.let { state.snapshot.categoriesById[it] }?.displayName() ?: uncategorized, line, state.snapshot)
             val (label, color) = when (line.warning) {
                 BudgetWarning.OVER_100 -> stringResource(R.string.review_budget_over, money(-line.remaining)) to finance.expense
                 BudgetWarning.NONE -> stringResource(R.string.review_budget_inside, line.percentUsed) to finance.income

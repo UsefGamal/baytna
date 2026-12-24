@@ -13,6 +13,7 @@ import com.baytna.app.data.repo.TransactionInput
 import com.baytna.app.data.repo.ValidationException
 import com.baytna.app.data.repo.VersionConflictException
 import com.baytna.domain.finance.ValidationError
+import com.baytna.domain.finance.DraftLimit
 import com.baytna.domain.model.AccountType
 import com.baytna.domain.model.AllocationType
 import com.baytna.domain.model.CategoryType
@@ -276,7 +277,7 @@ class BaytnaRepositoryTest {
         val other = s.categories.first { it.type == CategoryType.EXPENSE && it.id != ids.groceries }.id
         suspend fun activity() = db.outboxDao().getAll().count { it.entityType == "activity" }
         val before = activity()
-        val id = repo.createBudgetWithLimits(s.household.id, month, 20_000_00, mapOf(ids.groceries to 4_000_00L, other to 0L), 2_500_00)
+        val id = repo.createBudgetWithLimits(s.household.id, month, 20_000_00, listOf(DraftLimit(ids.groceries, Money(4_000_00L)), DraftLimit(other, Money(0L))), 2_500_00)
         assertEquals(before + 1, activity())
 
         assertEquals(20_000_00L, repo.observeMonthlyBudget(s.household.id, month).first()!!.planningIncomeMinor)
@@ -285,7 +286,7 @@ class BaytnaRepositoryTest {
             mapOf(AllocationType.CATEGORY_LIMIT to (ids.groceries to 4_000_00L), AllocationType.SAVINGS to (null to 2_500_00L)), saved,
         )
 
-        assertEquals(id, repo.createBudgetWithLimits(s.household.id, month, 1_00, mapOf(other to 1_00L), 0))
+        assertEquals(id, repo.createBudgetWithLimits(s.household.id, month, 1_00, listOf(DraftLimit(other, Money(1_00L))), 0))
         assertEquals(2, repo.observeAllocations(id).first().size)
         assertEquals(20_000_00L, repo.observeMonthlyBudget(s.household.id, month).first()!!.planningIncomeMinor)
     }
@@ -296,10 +297,10 @@ class BaytnaRepositoryTest {
         val hh = s.household.id
         val other = s.categories.first { it.type == CategoryType.EXPENSE && it.id != ids.groceries }.id
         suspend fun lines() = repo.budgetWithAllocations(hh, month)!!.second.map { it.categoryId to it.allocatedMinor }
-        val id = repo.createBudgetWithLimits(hh, month, 20_000_00, mapOf(ids.groceries to 4_000_00L), 2_500_00)
+        val id = repo.createBudgetWithLimits(hh, month, 20_000_00, listOf(DraftLimit(ids.groceries, Money(4_000_00L))), 2_500_00)
 
         repo.updateBudget(id, 1, 20_000_00, rolloverEnabled = true)
-        assertEquals(id, repo.createBudgetWithLimits(hh, month, 10_000_00, mapOf(other to 1_000_00L), 0, replaceVersion = 2))
+        assertEquals(id, repo.createBudgetWithLimits(hh, month, 10_000_00, listOf(DraftLimit(other, Money(1_000_00L))), 0, replaceVersion = 2))
         assertEquals(listOf<Pair<String?, Long>>(other to 1_000_00L), lines())
         assertEquals(true, repo.observeMonthlyBudget(hh, month).first()!!.rolloverEnabled)
 
@@ -315,17 +316,35 @@ class BaytnaRepositoryTest {
         assertEquals(null, repo.observeMonthlyBudget(hh, month).first())
         assertEquals(true, runCatching { repo.saveAllocation(id, null, null, AllocationType.RESERVE, null, 1_00, null) }.isFailure)
 
-        repo.createBudgetWithLimits(hh, month.minusMonths(1), 15_000_00, mapOf(ids.groceries to 3_000_00L), 0)
+        repo.createBudgetWithLimits(hh, month.minusMonths(1), 15_000_00, listOf(DraftLimit(ids.groceries, Money(3_000_00L))), 0)
         assertEquals(id, repo.createMonthlyBudget(hh, month, copyPrevious = true))
         assertEquals(15_000_00L, repo.observeMonthlyBudget(hh, month).first()!!.planningIncomeMinor)
         assertEquals(listOf<Pair<String?, Long>>(ids.groceries to 3_000_00L), lines())
+    }
+
+    @Test fun limitsForOneAccountCarryAndCopySeparately() = runTest {
+        val ids = setup()
+        val s = repo.observeSnapshot().first()!!
+        val hh = s.household.id
+        val bank = repo.saveAccount(hh, null, null, "Second", AccountType.BANK, 0, true, null)
+        val savings = repo.saveAccount(hh, null, null, "Savings", AccountType.SAVINGS, 0, true, null)
+        val prev = month.minusMonths(1)
+        val id = repo.createBudgetWithLimits(hh, prev, 0, listOf(DraftLimit(ids.groceries, Money(500_00), bank), DraftLimit(ids.groceries, Money(300_00))), 0)
+        repo.updateBudget(id, 1, 0, rolloverEnabled = true)
+        suspend fun save(account: String?) = runCatching { repo.saveAllocation(id, null, null, AllocationType.CATEGORY_LIMIT, ids.groceries, 1_00, null, accountId = account) }
+        // One limit per category and account, and none for savings accounts.
+        listOf(bank, null, savings).forEach { assertEquals(true, save(it).isFailure) }
+
+        repo.createMonthlyBudget(hh, month, copyPrevious = true)
+        val copied = repo.budgetWithAllocations(hh, month)!!.second.associate { it.accountId to (it.allocatedMinor to it.rolloverMinor) }
+        assertEquals(mapOf(bank to (500_00L to 500_00L), null to (300_00L to 300_00L)), copied)
     }
 
     @Test fun budgetFromReviewedAmountsSavesNothingWhenACategoryIsInvalid() = runTest {
         val ids = setup()
         val hh = repo.observeHousehold().first()!!.id
         try {
-            repo.createBudgetWithLimits(hh, month, 20_000_00, mapOf(ids.groceries to 1_00L, ids.salary to 1_00L), 0); fail()
+            repo.createBudgetWithLimits(hh, month, 20_000_00, listOf(DraftLimit(ids.groceries, Money(1_00L)), DraftLimit(ids.salary, Money(1_00L))), 0); fail()
         } catch (_: ValidationException) {
         }
         assertEquals(null, repo.observeMonthlyBudget(hh, month).first())

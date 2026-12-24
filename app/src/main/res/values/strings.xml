@@ -118,6 +118,12 @@
     <string name="budget_replace_warning">This replaces the %1$s budget you have now, including its savings and reserve lines.</string>
     <string name="budget_delete_q">Delete the %1$s budget?</string>
     <string name="budget_delete_body">Its limits, savings and reserve lines are removed on both phones. Your transactions stay as they are.</string>
+    <string name="limit_all">All accounts</string>
+    <string name="limit_other_accounts">Other accounts</string>
+    <string name="limit_missing_account">Unknown account</string>
+    <string name="limit_split">A limit for each account</string>
+    <string name="limit_outside">%1$s more spent from this account has no limit of its own.</string>
+    <string name="limit_rest_hint">Covers the accounts without their own limit for this category.</string>
     <string name="create_empty_budget">Start empty</string>
     <string name="zero_based_plan">Zero-based plan</string>
     <string name="planning_income">Planned income</string>

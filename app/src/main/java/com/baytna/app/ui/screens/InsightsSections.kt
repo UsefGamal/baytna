@@ -197,7 +197,7 @@ internal fun BudgetPerformanceCard(
         if (left.isNotEmpty()) {
             SubHeading(stringResource(R.string.budget_with_remaining))
             left.take(5).forEach { line ->
-                StatLine(categoryLabel(line.allocation.categoryId, snapshot), stringResource(R.string.budget_left, money(line.remaining)),
+                StatLine(limitLabel(categoryLabel(line.allocation.categoryId, snapshot), line, snapshot), stringResource(R.string.budget_left, money(line.remaining)),
                     MaterialTheme.colorScheme.onSurface)
             }
         }
@@ -224,7 +224,7 @@ internal fun BudgetPerformanceCard(
         if (over.isNotEmpty()) {
             SubHeading(stringResource(R.string.budget_over_limit))
             over.forEach { line ->
-                LinkRow(categoryLabel(line.allocation.categoryId, snapshot), stringResource(R.string.budget_over_by, money(-line.remaining)),
+                LinkRow(limitLabel(categoryLabel(line.allocation.categoryId, snapshot), line, snapshot), stringResource(R.string.budget_over_by, money(-line.remaining)),
                     finance.expense, onOpenBudget)
             }
         }

@@ -90,6 +90,10 @@ object CashFlowCalculator {
         return out.mapValues { Money(it.value) }
     }
 
+    /** Net spending per account, then per category id. */
+    fun spendingByAccountAndCategory(entries: Iterable<LedgerEntry>): Map<String, Map<String?, Money>> =
+        entries.groupBy { it.accountId }.mapValues { spendingByCategory(it.value) }
+
     /** Net spending per payer. */
     fun spendingByPayer(entries: Iterable<LedgerEntry>): Map<String, Money> {
         val out = linkedMapOf<String, Long>()

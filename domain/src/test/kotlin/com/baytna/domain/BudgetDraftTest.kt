@@ -42,4 +42,16 @@ class BudgetDraftTest {
         assertEquals(listOf(DraftLimit("groceries", Money(10_00))), d.limits)
         assertEquals(Money(100_00), d.leftOut)
     }
+
+    @Test fun limitsCanBeSplitByAccount() {
+        val entries = listOf(
+            entry(EXPENSE, 300_00, account = "bank"), entry(EXPENSE, 100_00, account = "cash"), entry(EXPENSE, 20_00, account = "closed"),
+            entry(EXPENSE, 50_00, account = "bank", category = null),
+        )
+        val d = BudgetDraft.fromMonth(entries, setOf("save"), usable, splitAccountIds = setOf("bank", "cash"))
+        assertEquals(
+            listOf(DraftLimit("groceries", Money(300_00), "bank"), DraftLimit("groceries", Money(100_00), "cash"), DraftLimit("groceries", Money(20_00))), d.limits,
+        )
+        assertEquals(Money(50_00), d.leftOut)
+    }
 }

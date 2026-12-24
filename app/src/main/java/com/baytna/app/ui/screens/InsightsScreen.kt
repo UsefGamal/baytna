@@ -109,7 +109,6 @@ import com.baytna.app.ui.navigateTabRoute
 import com.baytna.domain.finance.AdvancedInsightsCalculator
 import com.baytna.domain.finance.BudgetInsights
 import com.baytna.domain.finance.BudgetMath
-import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.HistoryFilter
 import com.baytna.domain.finance.InsightSection
 import com.baytna.domain.finance.ObservationTarget
@@ -168,7 +167,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         budgetState?.let { b ->
             BudgetMath.report(
                 Money(b.budget.planningIncomeMinor), b.allocations.map { it.toAllocation() },
-                CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(period)),
+                snapshot.spendableLedgerIn(period),
             )
         }
     }

@@ -120,7 +120,7 @@ internal object Records {
     )
 
     fun allocation(j: JSONObject) = BudgetAllocationEntity(
-        id = j.getString("id"), budgetId = j.getString("budgetId"), categoryId = j.str("categoryId"),
+        id = j.getString("id"), budgetId = j.getString("budgetId"), categoryId = j.str("categoryId"), accountId = j.str("accountId"),
         allocationType = AllocationType.valueOf(j.getString("allocationType")), allocatedMinor = j.getLong("allocatedMinor"),
         rolloverMinor = j.getLong("rolloverMinor"), label = j.str("label"),
         createdAt = j.long("createdAt", j.getLong("updatedAt")), updatedAt = j.getLong("updatedAt"), version = j.getInt("version"),

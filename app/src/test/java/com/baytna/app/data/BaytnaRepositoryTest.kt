@@ -290,6 +290,37 @@ class BaytnaRepositoryTest {
         assertEquals(20_000_00L, repo.observeMonthlyBudget(s.household.id, month).first()!!.planningIncomeMinor)
     }
 
+    @Test fun aBudgetCanBeRefilledDeletedAndImportedAgain() = runTest {
+        val ids = setup()
+        val s = repo.observeSnapshot().first()!!
+        val hh = s.household.id
+        val other = s.categories.first { it.type == CategoryType.EXPENSE && it.id != ids.groceries }.id
+        suspend fun lines() = repo.budgetWithAllocations(hh, month)!!.second.map { it.categoryId to it.allocatedMinor }
+        val id = repo.createBudgetWithLimits(hh, month, 20_000_00, mapOf(ids.groceries to 4_000_00L), 2_500_00)
+
+        repo.updateBudget(id, 1, 20_000_00, rolloverEnabled = true)
+        assertEquals(id, repo.createBudgetWithLimits(hh, month, 10_000_00, mapOf(other to 1_000_00L), 0, replaceVersion = 2))
+        assertEquals(listOf<Pair<String?, Long>>(other to 1_000_00L), lines())
+        assertEquals(true, repo.observeMonthlyBudget(hh, month).first()!!.rolloverEnabled)
+
+        // Nothing to import, or a version the user has not seen: the budget stays as it is.
+        listOf(3, 2).forEach { version ->
+            val failed = runCatching { repo.createMonthlyBudget(hh, month, copyPrevious = version == 3, replaceVersion = version) }.isFailure
+            assertEquals(true, failed)
+        }
+        assertEquals(listOf<Pair<String?, Long>>(other to 1_000_00L), lines())
+
+        repo.deleteBudget(id, 3)
+        assertEquals(null, repo.budgetWithAllocations(hh, month))
+        assertEquals(null, repo.observeMonthlyBudget(hh, month).first())
+        assertEquals(true, runCatching { repo.saveAllocation(id, null, null, AllocationType.RESERVE, null, 1_00, null) }.isFailure)
+
+        repo.createBudgetWithLimits(hh, month.minusMonths(1), 15_000_00, mapOf(ids.groceries to 3_000_00L), 0)
+        assertEquals(id, repo.createMonthlyBudget(hh, month, copyPrevious = true))
+        assertEquals(15_000_00L, repo.observeMonthlyBudget(hh, month).first()!!.planningIncomeMinor)
+        assertEquals(listOf<Pair<String?, Long>>(ids.groceries to 3_000_00L), lines())
+    }
+
     @Test fun budgetFromReviewedAmountsSavesNothingWhenACategoryIsInvalid() = runTest {
         val ids = setup()
         val hh = repo.observeHousehold().first()!!.id

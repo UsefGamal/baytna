@@ -103,11 +103,15 @@ interface TransactionDao {
 
 @Dao
 interface BudgetDao {
-    @Query("SELECT * FROM budgets WHERE householdId = :householdId AND periodType = 'MONTHLY' AND startDate = :startDate LIMIT 1")
+    @Query("SELECT * FROM budgets WHERE householdId = :householdId AND periodType = 'MONTHLY' AND startDate = :startDate AND status != 'DELETED' LIMIT 1")
     fun observeMonthly(householdId: String, startDate: String): Flow<BudgetEntity?>
 
-    @Query("SELECT * FROM budgets WHERE householdId = :householdId AND periodType = 'MONTHLY' AND startDate = :startDate LIMIT 1")
+    @Query("SELECT * FROM budgets WHERE householdId = :householdId AND periodType = 'MONTHLY' AND startDate = :startDate AND status != 'DELETED' LIMIT 1")
     suspend fun getMonthly(householdId: String, startDate: String): BudgetEntity?
+
+    /** The month's row even when its budget was deleted: there is one row per month, so it is used again. */
+    @Query("SELECT * FROM budgets WHERE householdId = :householdId AND periodType = 'MONTHLY' AND startDate = :startDate LIMIT 1")
+    suspend fun getMonthlyRow(householdId: String, startDate: String): BudgetEntity?
 
     @Query("SELECT * FROM budgets WHERE id = :id")
     suspend fun get(id: String): BudgetEntity?

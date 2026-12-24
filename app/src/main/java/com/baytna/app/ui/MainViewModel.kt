@@ -191,6 +191,16 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /** True when the month before the one on screen has a budget with something in it to import. */
+    val canImportBudget: StateFlow<Boolean> = combine(repo.observeHousehold(), month) { h, m -> h?.id to m.minusMonths(1) }
+        .flatMapLatest { (householdId, m) ->
+            if (householdId == null) flowOf(false)
+            else repo.observeMonthlyBudget(householdId, m).flatMapLatest { b ->
+                if (b == null) flowOf(false) else repo.observeAllocations(b.id).map { it.isNotEmpty() || b.planningIncomeMinor > 0 }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     val planning: StateFlow<PlanningState> = repo.observeHousehold()
         .flatMapLatest { h ->
             if (h == null) flowOf(PlanningState())

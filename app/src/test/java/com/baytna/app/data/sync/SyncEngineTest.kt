@@ -227,6 +227,27 @@ class SyncEngineTest {
         assertNull(a.db.budgetDao().getAllocation(lineId))
     }
 
+    @Test fun deletedBudgetAndItsReplacementReachTheOtherPhone() = runTest {
+        val s = shareHousehold()
+        val start = month.atDay(1).toString()
+        val id = a.repo.createBudgetWithLimits(s.householdId, month, 9_000_00, mapOf(s.groceries to 2_000_00L), 500_00)
+        a.engine.sync("alice", s.householdId)
+        b.engine.sync("bob", s.householdId)
+
+        b.repo.deleteBudget(id, 1)
+        b.engine.sync("bob", s.householdId)
+        a.engine.sync("alice", s.householdId)
+        assertNull(a.db.budgetDao().getMonthly(s.householdId, start))
+        assertEquals(0, a.db.budgetDao().getAllocations(id).size)
+
+        a.repo.createBudgetWithLimits(s.householdId, month, 8_000_00, mapOf(s.groceries to 1_000_00L), 0)
+        a.engine.sync("alice", s.householdId)
+        b.engine.sync("bob", s.householdId)
+        assertEquals(8_000_00L, b.db.budgetDao().getMonthly(s.householdId, start)!!.planningIncomeMinor)
+        assertEquals(1_000_00L, b.db.budgetDao().getAllocations(id).single().allocatedMinor)
+        assertEquals(0, a.outbox().size + b.outbox().size)
+    }
+
     @Test fun sameMonthBudgetCreatedOnBothPhonesConverges() = runTest {
         val s = shareHousehold()
         val onA = a.repo.createMonthlyBudget(s.householdId, month, copyPrevious = false)

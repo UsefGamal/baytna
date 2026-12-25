@@ -191,12 +191,18 @@ data class BudgetEntity(
     val startDate: String,
     val endDate: String,
     val rolloverEnabled: Boolean,
+    /** [STATUS_ACTIVE] or [STATUS_DELETED]. A deleted budget keeps its row, without lines, so the deletion syncs as an edit. */
     val status: String,
     val planningIncomeMinor: Long,
     val createdAt: Long,
     val updatedAt: Long,
     val version: Int = 1,
-)
+) {
+    companion object {
+        const val STATUS_ACTIVE = "ACTIVE"
+        const val STATUS_DELETED = "DELETED"
+    }
+}
 
 @Entity(
     tableName = "budget_allocations",

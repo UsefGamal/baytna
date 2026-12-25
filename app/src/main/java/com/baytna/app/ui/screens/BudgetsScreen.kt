@@ -6,6 +6,14 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.baytna.app.ui.DetailsSheet
 import com.baytna.app.ui.StatusTag
 import com.baytna.app.ui.Tone
 import com.baytna.domain.model.BudgetWarning
@@ -102,6 +110,9 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
     val budgetState by vm.budget.collectAsStateWithLifecycle()
     val snapshot = state.snapshot
     val finance = LocalFinanceColors.current
+    val canImport by vm.canImportBudget.collectAsStateWithLifecycle()
+    var managing by remember { mutableStateOf(false) }
+    var confirm by remember { mutableStateOf<BudgetChange?>(null) }
     var editIncome by remember { mutableStateOf(false) }
     var editAllocation by remember { mutableStateOf<AllocationEdit?>(null) }
     val locale = currentLocale()
@@ -128,7 +139,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
     LazyColumn(Modifier.imePadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
         val bs = budgetState
-        if (bs == null && reviewing) {
+        if (reviewing) {
             item {
                 BudgetDraftCard(
                     month = month,
@@ -136,10 +147,12 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                     unfinished = !previousPeriod.endDateInclusive.isBefore(LocalDate.now(CAIRO)),
                     draft = draft,
                     state = state,
+                    replaces = bs != null,
                     onCancel = { reviewing = false },
                     onCreate = { income, limits, savings ->
                         vm.launch(onSuccess = { reviewing = false }) {
-                            createBudgetWithLimits(snapshot.household.id, month, income.minor, limits.mapValues { it.value.minor }, savings.minor)
+                            createBudgetWithLimits(snapshot.household.id, month, income.minor, limits.mapValues { it.value.minor }, savings.minor,
+                                replaceVersion = bs?.budget?.version)
                         }
                     },
                 )
@@ -167,11 +180,14 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                             Text(stringResource(R.string.create_from_spending), textAlign = TextAlign.Center)
                         }
                         Spacer(Modifier.height(8.dp))
-                        OutlinedButton(onClick = copyPrevious, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_from_last_month)) }
-                    } else {
-                        Button(onClick = copyPrevious, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_from_last_month)) }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    // Only when there is one: importing nothing would leave an empty budget behind.
+                    if (canImport) {
+                        OutlinedButton(onClick = copyPrevious, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.create_from_last_month), textAlign = TextAlign.Center)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
                     OutlinedButton(onClick = { vm.launch { createMonthlyBudget(snapshot.household.id, month, copyPrevious = false, starts = state.monthStarts) } },
                         modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_empty_budget)) }
                 }
@@ -212,6 +228,10 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                 SwitchRow(stringResource(R.string.rollover_next_month), bs.budget.rolloverEnabled, { enabled ->
                     vm.launch { updateBudget(bs.budget.id, bs.budget.version, bs.budget.planningIncomeMinor, enabled) }
                 }, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = { managing = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.budget_manage), textAlign = TextAlign.Center)
+                }
             }
         }
 
@@ -322,6 +342,39 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
             },
         )
     }
+    val thisTitle = Fmt.monthTitle(month, locale)
+    val previousTitle = Fmt.monthTitle(previousMonth, locale)
+    if (managing && bs != null) {
+        DetailsSheet(stringResource(R.string.budget_manage), onDismiss = { managing = false }) {
+            BudgetManageOptions(
+                previousTitle, hasSpending = draft.limits.isNotEmpty(), canImport = canImport,
+                onFill = { managing = false; reviewing = true },
+                onImport = { managing = false; confirm = BudgetChange.IMPORT },
+                onDelete = { managing = false; confirm = BudgetChange.DELETE },
+            )
+        }
+    }
+    val change = confirm
+    if (change != null && bs != null) {
+        val delete = change == BudgetChange.DELETE
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text(if (delete) stringResource(R.string.budget_delete_q, thisTitle) else stringResource(R.string.budget_import_q, previousTitle)) },
+            text = { Text(if (delete) stringResource(R.string.budget_delete_body) else stringResource(R.string.budget_replace_warning, thisTitle)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = null
+                    vm.launch {
+                        if (delete) deleteBudget(bs.budget.id, bs.budget.version)
+                        else createMonthlyBudget(snapshot.household.id, month, copyPrevious = true, starts = state.monthStarts, replaceVersion = bs.budget.version)
+                    }
+                }) {
+                    Text(stringResource(if (delete) R.string.delete else R.string.budget_replace), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     val edit = editAllocation
     if (edit != null && bs != null) {
         AllocationDialog(
@@ -333,6 +386,41 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
             onDismiss = { editAllocation = null },
         )
     }
+}
+
+private enum class BudgetChange { IMPORT, DELETE }
+
+/** Where this month's amounts can come from instead, and deleting the budget. */
+@Composable
+internal fun BudgetManageOptions(
+    previousTitle: String, hasSpending: Boolean, canImport: Boolean, onFill: () -> Unit, onImport: () -> Unit, onDelete: () -> Unit,
+) {
+    ManageRow(
+        Icons.Filled.History, stringResource(R.string.budget_fill_spending),
+        if (hasSpending) stringResource(R.string.budget_fill_hint) else stringResource(R.string.budget_no_spending, previousTitle),
+        enabled = hasSpending, onClick = onFill,
+    )
+    ManageRow(
+        Icons.Filled.ContentCopy, stringResource(R.string.create_from_last_month),
+        if (canImport) stringResource(R.string.budget_import_hint, previousTitle) else stringResource(R.string.budget_nothing_to_import, previousTitle),
+        enabled = canImport, onClick = onImport,
+    )
+    ManageRow(
+        Icons.Filled.Delete, stringResource(R.string.budget_delete), stringResource(R.string.budget_delete_hint),
+        color = MaterialTheme.colorScheme.error, onClick = onDelete,
+    )
+}
+
+@Composable
+private fun ManageRow(icon: ImageVector, label: String, hint: String, color: Color = MaterialTheme.colorScheme.onSurface, enabled: Boolean = true, onClick: () -> Unit) {
+    val shown = if (enabled) color else color.copy(alpha = 0.38f)
+    ListItem(
+        headlineContent = { Text(label) },
+        supportingContent = { Text(hint) },
+        leadingContent = { Icon(icon, null) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent, headlineColor = shown, leadingIconColor = shown),
+        modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
+    )
 }
 
 /** Where a limit stands, in a word. */
@@ -388,6 +476,8 @@ private fun BudgetDraftCard(
     unfinished: Boolean,
     draft: BudgetDraft,
     state: AppState.Ready,
+    /** The month already has a budget, and creating this one takes its place. */
+    replaces: Boolean,
     onCancel: () -> Unit,
     onCreate: (income: Money, limits: Map<String, Money>, savings: Money) -> Unit,
 ) {
@@ -411,6 +501,10 @@ private fun BudgetDraftCard(
         if (unfinished) {
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.draft_unfinished, Fmt.monthTitle(sourceMonth, locale)), style = note, color = muted)
+        }
+        if (replaces) {
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.budget_replace_warning, Fmt.monthTitle(month, locale)), style = note)
         }
         Spacer(Modifier.height(12.dp))
         DraftField(stringResource(R.string.planning_income), text(INCOME_KEY, draft.income), income == null) { edits = edits + (INCOME_KEY to it) }
@@ -447,7 +541,7 @@ private fun BudgetDraftCard(
         Button(
             onClick = { if (income != null && savings != null) onCreate(income, validLimits, savings) },
             enabled = valid, modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.create_budget)) }
+        ) { Text(stringResource(if (replaces) R.string.budget_replace else R.string.create_budget)) }
         TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
     }
 }

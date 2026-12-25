@@ -88,7 +88,11 @@ import com.baytna.app.ui.displayName
 import com.baytna.app.ui.SwitchRow
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
+import com.baytna.app.data.repo.HouseholdSnapshot
 import com.baytna.domain.finance.BudgetDraft
+import com.baytna.domain.finance.CategoryBudgetLine
+import com.baytna.domain.finance.DraftLimit
+import com.baytna.domain.model.AccountType
 import com.baytna.domain.finance.BudgetMath
 import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.model.AllocationType
@@ -102,7 +106,7 @@ import com.baytna.domain.time.budgetMonthOf
 import java.time.LocalDate
 import java.time.YearMonth
 
-private data class AllocationEdit(val type: AllocationType, val existing: BudgetAllocationEntity?)
+private data class AllocationEdit(val type: AllocationType, val existing: BudgetAllocationEntity?, val accountId: String? = null)
 
 @Composable
 fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
@@ -117,22 +121,21 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
     var editAllocation by remember { mutableStateOf<AllocationEdit?>(null) }
     val locale = currentLocale()
 
-    val spending = remember(snapshot, month, state.monthStarts) {
-        CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(Period.month(month, state.monthStarts)))
-    }
+    val entries = remember(snapshot, month, state.monthStarts) { snapshot.spendableLedgerIn(Period.month(month, state.monthStarts)) }
     // The same income as Home and Insights show for this month.
-    val received = remember(snapshot, month, state.monthStarts) {
-        CashFlowCalculator.summarize(snapshot.spendableLedgerIn(Period.month(month, state.monthStarts))).income
-    }
+    val received = remember(entries) { CashFlowCalculator.summarize(entries).income }
+    // The account whose limits are listed; null lists them all.
+    var accountShown by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Last month's real figures, offered as a starting point while this month has no budget.
     val previousMonth = month.minusMonths(1)
     val previousPeriod = Period.month(previousMonth, state.monthStarts)
-    val draft = remember(snapshot, month, state.monthStarts) {
-        BudgetDraft.fromMonth(
+    val (draft, draftByAccount) = remember(snapshot, month, state.monthStarts) {
+        fun draft(split: Set<String>) = BudgetDraft.fromMonth(
             snapshot.ledgerIn(previousPeriod), snapshot.savingsAccountIds,
-            snapshot.categories.filter { it.type == CategoryType.EXPENSE && it.isActive }.map { it.id }.toSet(),
+            snapshot.categories.filter { it.type == CategoryType.EXPENSE && it.isActive }.map { it.id }.toSet(), split,
         )
+        draft(emptySet()) to draft(snapshot.limitAccounts().map { it.id }.toSet())
     }
     var reviewing by rememberSaveable(month.toString()) { mutableStateOf(false) }
 
@@ -146,12 +149,13 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                     sourceMonth = previousMonth,
                     unfinished = !previousPeriod.endDateInclusive.isBefore(LocalDate.now(CAIRO)),
                     draft = draft,
+                    draftByAccount = draftByAccount,
                     state = state,
                     replaces = bs != null,
                     onCancel = { reviewing = false },
                     onCreate = { income, limits, savings ->
                         vm.launch(onSuccess = { reviewing = false }) {
-                            createBudgetWithLimits(snapshot.household.id, month, income.minor, limits.mapValues { it.value.minor }, savings.minor,
+                            createBudgetWithLimits(snapshot.household.id, month, income.minor, limits, savings.minor,
                                 replaceVersion = bs?.budget?.version)
                         }
                     },
@@ -195,7 +199,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
             return@LazyColumn
         }
 
-        val report = BudgetMath.report(Money(bs.budget.planningIncomeMinor), bs.allocations.map { it.toAllocation() }, spending)
+        val report = BudgetMath.report(Money(bs.budget.planningIncomeMinor), bs.allocations.map { it.toAllocation() }, entries)
         val plan = report.plan
 
         item {
@@ -239,14 +243,25 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
             SectionCard(
                 title = stringResource(R.string.category_limits), icon = Icons.Filled.Category,
                 action = stringResource(R.string.add),
-                onAction = { editAllocation = AllocationEdit(AllocationType.CATEGORY_LIMIT, null) },
+                onAction = { editAllocation = AllocationEdit(AllocationType.CATEGORY_LIMIT, null, accountShown) },
             ) {
                 if (report.lines.isEmpty()) {
                     Text(stringResource(R.string.no_category_limits), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                // Accounts to look at one by one, once a limit is for one of them.
+                val accountIds = report.lines.mapNotNull { it.allocation.accountId }.distinct()
+                val shown = accountShown?.takeIf { it in accountIds }
+                if (accountIds.isNotEmpty()) {
+                    FlowChips {
+                        FilterChip(shown == null, { accountShown = null }, label = { Text(stringResource(R.string.limit_all)) })
+                        accountIds.forEach { id -> FilterChip(shown == id, { accountShown = id }, label = { Text(limitAccountName(id, snapshot)) }) }
+                    }
+                }
+                val lines = report.lines.filter { shown == null || it.allocation.accountId == shown }
+                if (shown != null) AccountLimitsSummary(lines, CashFlowCalculator.spendingByAccountAndCategory(entries)[shown].orEmpty().values.toList().sum())
                 // Limits in trouble first, then the household's own order.
-                report.lines.sortedByDescending { it.warning }.forEachIndexed { i, line ->
+                lines.sortedByDescending { it.warning }.forEachIndexed { i, line ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val cat = line.allocation.categoryId?.let { snapshot.categoriesById[it] }
                     val entity = bs.allocations.first { it.id == line.allocation.id }
@@ -264,6 +279,8 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                                 Spacer(Modifier.width(8.dp))
                                 LimitTag(line.warning)
                             }
+                            // With one account on screen its name is on the chip.
+                            if (shown == null) limitAccount(line, snapshot)?.let { Muted(it) }
                             Spacer(Modifier.height(6.dp))
                             BudgetProgress(line.percentUsed, line.warning)
                             Spacer(Modifier.height(4.dp))
@@ -382,7 +399,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
             state = state,
             budgetId = bs.budget.id,
             edit = edit,
-            usedCategoryIds = bs.allocations.mapNotNull { it.categoryId }.toSet(),
+            used = bs.allocations.mapNotNull { a -> a.categoryId?.let { it to a.accountId } }.toSet(),
             onDismiss = { editAllocation = null },
         )
     }
@@ -421,6 +438,35 @@ private fun ManageRow(icon: ImageVector, label: String, hint: String, color: Col
         colors = ListItemDefaults.colors(containerColor = Color.Transparent, headlineColor = shown, leadingIconColor = shown),
         modifier = Modifier.clickable(enabled = enabled, onClick = onClick),
     )
+}
+
+/** Accounts a limit can be for: the ones whose spending counts in budgets. */
+private fun HouseholdSnapshot.limitAccounts() = accounts.filter { it.isActive && it.type != AccountType.SAVINGS }
+
+@Composable
+private fun limitAccountName(id: String, snapshot: HouseholdSnapshot): String =
+    snapshot.accountsById[id]?.name ?: stringResource(R.string.limit_missing_account)
+
+/** The account a limit is for, "Other accounts" when it covers what the category's account limits leave, or null for all accounts. */
+@Composable
+private fun limitAccount(line: CategoryBudgetLine, snapshot: HouseholdSnapshot): String? =
+    line.allocation.accountId?.let { limitAccountName(it, snapshot) } ?: if (line.otherAccounts) stringResource(R.string.limit_other_accounts) else null
+
+/** A limit's [category] name, with its account when it is not for all of them. */
+@Composable
+internal fun limitLabel(category: String, line: CategoryBudgetLine, snapshot: HouseholdSnapshot): String =
+    listOfNotNull(category, limitAccount(line, snapshot)).joinToString(" · ")
+
+/** One account's limits together, and what was spent from it that none of them covers. */
+@Composable
+private fun AccountLimitsSummary(lines: List<CategoryBudgetLine>, spent: Money) {
+    val available = lines.map { it.available }.sum()
+    val actual = lines.map { it.actual }.sum()
+    val left = available - actual
+    StatLine(stringResource(R.string.budget_remaining), money(left), if (left.isNegative) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurface, bold = true)
+    Muted(stringResource(R.string.spent_of_limit, money(actual), money(available)))
+    val outside = spent - actual
+    if (outside.isPositive) Muted(stringResource(R.string.limit_outside, money(outside)))
 }
 
 /** Where a limit stands, in a word. */
@@ -475,22 +521,26 @@ private fun BudgetDraftCard(
     sourceMonth: YearMonth,
     unfinished: Boolean,
     draft: BudgetDraft,
+    /** The same figures with a limit for each account that was spent from. */
+    draftByAccount: BudgetDraft,
     state: AppState.Ready,
     /** The month already has a budget, and creating this one takes its place. */
     replaces: Boolean,
     onCancel: () -> Unit,
-    onCreate: (income: Money, limits: Map<String, Money>, savings: Money) -> Unit,
+    onCreate: (income: Money, limits: List<DraftLimit>, savings: Money) -> Unit,
 ) {
     val locale = currentLocale()
-    // Only what the user typed, by category id or by the two keys below; the rest follows the draft.
+    var byAccount by rememberSaveable(month.toString()) { mutableStateOf(false) }
+    val suggestedLimits = if (byAccount) draftByAccount.limits else draft.limits
+    // Only what the user typed, by limit or by the two keys below; the rest follows the draft.
     var edits by rememberSaveable(month.toString()) { mutableStateOf(mapOf<String, String>()) }
     fun text(key: String, suggested: Money) = edits[key] ?: if (suggested.minor == 0L) "" else MoneyParser.toEditable(suggested)
     fun amount(key: String, suggested: Money) = text(key, suggested).let { if (it.isBlank()) Money.ZERO else MoneyParser.parse(it) }
 
     val income = amount(INCOME_KEY, draft.income)
     val savings = amount(SAVINGS_KEY, draft.savings)
-    val limits = draft.limits.associate { it.categoryId to amount(it.categoryId, it.amount) }
-    val validLimits = limits.mapNotNull { (id, m) -> m?.let { id to it } }.toMap()
+    val limits = suggestedLimits.associateWith { amount(it.key, it.amount) }
+    val validLimits = limits.mapNotNull { (l, m) -> m?.let { l.copy(amount = it) } }
     val valid = income != null && savings != null && validLimits.size == limits.size
 
     BackHandler(onBack = onCancel)
@@ -510,12 +560,22 @@ private fun BudgetDraftCard(
         DraftField(stringResource(R.string.planning_income), text(INCOME_KEY, draft.income), income == null) { edits = edits + (INCOME_KEY to it) }
         Spacer(Modifier.height(16.dp))
         SectionTitle(stringResource(R.string.category_limits), Icons.Filled.Category)
-        draft.limits.forEach { l ->
+        if (draftByAccount.limits.any { it.accountId != null }) {
+            SwitchRow(stringResource(R.string.limit_split), byAccount, { byAccount = it }, style = note)
+        }
+        suggestedLimits.forEach { l ->
             val cat = state.snapshot.categoriesById[l.categoryId]
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconBadge(CategoryIcons.of(cat?.icon ?: "other"), cat?.colorValue() ?: MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(12.dp))
-                DraftField(cat?.displayName() ?: "", text(l.categoryId, l.amount), limits[l.categoryId] == null) { edits = edits + (l.categoryId to it) }
+                val account = when {
+                    l.accountId != null -> limitAccountName(l.accountId!!, state.snapshot)
+                    byAccount -> stringResource(R.string.limit_other_accounts)
+                    else -> null
+                }
+                DraftField(listOfNotNull(cat?.displayName(), account).joinToString(" · "), text(l.key, l.amount), limits[l] == null) {
+                    edits = edits + (l.key to it)
+                }
             }
         }
         if (draft.leftOut.isPositive) {
@@ -529,7 +589,7 @@ private fun BudgetDraftCard(
 
         if (income != null && savings != null && valid) {
             Spacer(Modifier.height(16.dp))
-            val limitsTotal = validLimits.values.sum()
+            val limitsTotal = validLimits.map { it.amount }.sum()
             val left = income - limitsTotal - savings
             PlanLine(stringResource(R.string.category_limits_total), money(limitsTotal))
             PlanLine(stringResource(R.string.unallocated), money(left))
@@ -546,6 +606,7 @@ private fun BudgetDraftCard(
     }
 }
 
+private val DraftLimit.key get() = "$categoryId/${accountId.orEmpty()}"
 private const val INCOME_KEY = "income"
 private const val SAVINGS_KEY = "savings"
 
@@ -600,19 +661,21 @@ private fun AllocationDialog(
     state: AppState.Ready,
     budgetId: String,
     edit: AllocationEdit,
-    usedCategoryIds: Set<String>,
+    /** Category and account of every limit there is. */
+    used: Set<Pair<String, String?>>,
     onDismiss: () -> Unit,
 ) {
     val existing = edit.existing
     var amountText by remember { mutableStateOf(existing?.let { MoneyParser.toEditable(Money(it.allocatedMinor)) } ?: "") }
     var categoryId by remember { mutableStateOf(existing?.categoryId) }
+    var accountId by remember { mutableStateOf(if (existing != null) existing.accountId else edit.accountId) }
     var label by remember { mutableStateOf(existing?.label ?: "") }
     val parsed = MoneyParser.parse(amountText)
     val isCategory = edit.type == AllocationType.CATEGORY_LIMIT
     val categories = state.snapshot.categories.filter {
-        it.type == CategoryType.EXPENSE && it.isActive && (it.id !in usedCategoryIds || it.id == existing?.categoryId)
+        it.type == CategoryType.EXPENSE && it.isActive && ((it.id to accountId) !in used || (it.id == existing?.categoryId && accountId == existing.accountId))
     }
-    val canSave = parsed != null && (!isCategory || categoryId != null)
+    val canSave = parsed != null && (!isCategory || categoryId?.let { it to accountId }.let { it != null && (it !in used || it == existing?.let { e -> e.categoryId to e.accountId }) })
     var confirmRemove by remember { mutableStateOf(false) }
 
     if (confirmRemove && existing != null) {
@@ -643,6 +706,17 @@ private fun AllocationDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     suffix = { Text(stringResource(R.string.currency_symbol)) })
                 if (isCategory) {
+                    // An account that can no longer be chosen stays visible on the limit that has it.
+                    val accounts = state.snapshot.limitAccounts().map { it.id }.let { ids -> ids + listOfNotNull(existing?.accountId).filter { it !in ids } }
+                    if (accounts.size > 1 || existing?.accountId != null) {
+                        Text(stringResource(R.string.account), style = MaterialTheme.typography.labelLarge)
+                        FlowChips {
+                            FilterChip(accountId == null, { accountId = null }, label = { Text(stringResource(R.string.limit_all)) })
+                            accounts.forEach { id -> FilterChip(accountId == id, { accountId = id }, label = { Text(limitAccountName(id, state.snapshot)) }) }
+                        }
+                        if (accountId == null && used.any { it.first == categoryId && it.second != null }) Muted(stringResource(R.string.limit_rest_hint))
+                        Text(stringResource(R.string.category), style = MaterialTheme.typography.labelLarge)
+                    }
                     FlowChips {
                         categories.forEach { c -> FilterChip(categoryId == c.id, { categoryId = c.id }, label = { Text(c.displayName()) }) }
                     }
@@ -658,7 +732,7 @@ private fun AllocationDialog(
             TextButton(enabled = canSave, onClick = {
                 onDismiss()
                 vm.launch {
-                    saveAllocation(budgetId, existing?.id, existing?.version, edit.type, categoryId, parsed!!.minor, label)
+                    saveAllocation(budgetId, existing?.id, existing?.version, edit.type, categoryId, parsed!!.minor, label, accountId = accountId)
                 }
             }) { Text(stringResource(R.string.save)) }
         },

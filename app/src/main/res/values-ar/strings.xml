@@ -118,6 +118,12 @@
     <string name="budget_replace_warning">سيحل هذا محل ميزانية %1$s الحالية، بما فيها بنود الادخار والاحتياطي.</string>
     <string name="budget_delete_q">حذف ميزانية %1$s؟</string>
     <string name="budget_delete_body">تُحذف حدودها وبنود الادخار والاحتياطي من الهاتفين. تبقى معاملاتك كما هي.</string>
+    <string name="limit_all">كل الحسابات</string>
+    <string name="limit_other_accounts">حسابات أخرى</string>
+    <string name="limit_missing_account">حساب غير معروف</string>
+    <string name="limit_split">حد لكل حساب</string>
+    <string name="limit_outside">صُرف من هذا الحساب %1$s أخرى ليس لها حد خاص به.</string>
+    <string name="limit_rest_hint">يشمل الحسابات التي ليس لها حد خاص في هذه الفئة.</string>
     <string name="create_empty_budget">ابدأ فارغة</string>
     <string name="zero_based_plan">الخطة الصفرية</string>
     <string name="planning_income">الدخل المخطط</string>

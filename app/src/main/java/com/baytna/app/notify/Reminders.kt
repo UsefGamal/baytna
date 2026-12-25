@@ -139,7 +139,7 @@ class Reminders(
         val snapshot = repo.observeSnapshot().first()?.takeIf { it.household.id == h.id }
         if (snapshot != null) repo.budgetWithAllocations(h.id, month)?.let { (budget, allocations) ->
             // The same ledger as Home and Budgets, so the percentage matches what the screen shows.
-            val spending = CashFlowCalculator.spendingByCategory(snapshot.spendableLedgerIn(Period.month(month, starts)))
+            val spending = snapshot.spendableLedgerIn(Period.month(month, starts))
             val report = BudgetMath.report(Money(budget.planningIncomeMinor), allocations.map { it.toAllocation() }, spending)
             val categories = repo.categoriesById(h.id)
             for (line in report.lines) {
@@ -148,7 +148,10 @@ class Reminders(
                     BudgetWarning.AT_90 -> 90
                     else -> continue
                 }
-                val name = line.allocation.categoryId?.let { categories[it] }?.displayName(context) ?: continue
+                val category = line.allocation.categoryId?.let { categories[it] }?.displayName(context) ?: continue
+                val account = line.allocation.accountId?.let { snapshot.accountsById[it]?.name }
+                    ?: context.getString(R.string.limit_other_accounts).takeIf { line.otherAccounts }
+                val name = listOfNotNull(category, account).joinToString(" · ")
                 val title = if (level == 100) context.getString(R.string.reminder_budget_over, name)
                 else context.getString(R.string.reminder_budget_90, name, line.percentUsed.toString())
                 val text = if (line.remaining.isNegative) context.getString(R.string.reminder_budget_over_by, amount(-line.remaining, locale, hide))

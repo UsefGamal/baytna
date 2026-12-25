@@ -2,6 +2,7 @@ package com.baytna.domain.finance
 
 import com.baytna.domain.model.AllocationType
 import com.baytna.domain.model.BudgetWarning
+import com.baytna.domain.model.LedgerEntry
 import com.baytna.domain.money.Money
 
 data class Allocation(
@@ -11,11 +12,15 @@ data class Allocation(
     val allocated: Money,
     val rollover: Money = Money.ZERO,
     val label: String? = null,
+    /** A category limit for one account's spending; null = every account no other limit of the category covers. */
+    val accountId: String? = null,
 )
 
 data class CategoryBudgetLine(
     val allocation: Allocation,
     val actual: Money,
+    /** An all-accounts limit whose category also has limits for single accounts: it covers the remaining accounts. */
+    val otherAccounts: Boolean = false,
 ) {
     val available: Money get() = allocation.allocated + allocation.rollover
     val remaining: Money get() = available - actual
@@ -71,18 +76,25 @@ object BudgetMath {
     }
 
     /**
-     * Builds the budget report. [spendingByCategory] must be net spending
-     * (expenses minus refunds) for the budget period. Allocations are planning
-     * records only; they never change account balances.
+     * Builds the budget report. [entries] is the spendable ledger of the budget period; lines count net spending
+     * (expenses minus refunds). Every entry counts in one line of its category at most: the limit for its account, or else
+     * the all-accounts limit. Allocations are planning records only; they never change account balances.
      */
     fun report(
         planningIncome: Money,
         allocations: List<Allocation>,
-        spendingByCategory: Map<String?, Money>,
+        entries: Iterable<LedgerEntry>,
     ): BudgetReport {
-        val lines = allocations
-            .filter { it.type == AllocationType.CATEGORY_LIMIT && it.categoryId != null }
-            .map { CategoryBudgetLine(it, spendingByCategory[it.categoryId] ?: Money.ZERO) }
+        val limits = allocations.filter { it.type == AllocationType.CATEGORY_LIMIT && it.categoryId != null }
+        val byAccount = CashFlowCalculator.spendingByAccountAndCategory(entries)
+        val lines = limits.map { a ->
+            if (a.accountId != null) CategoryBudgetLine(a, byAccount[a.accountId]?.get(a.categoryId) ?: Money.ZERO)
+            else {
+                val own = limits.filter { it.categoryId == a.categoryId }.mapNotNull { it.accountId }.toSet()
+                val rest = byAccount.filterKeys { it !in own }.values.sumOf { it[a.categoryId]?.minor ?: 0L }
+                CategoryBudgetLine(a, Money(rest), otherAccounts = own.isNotEmpty())
+            }
+        }
         fun total(type: AllocationType) = Money(allocations.filter { it.type == type }.sumOf { it.allocated.minor })
         val plan = ZeroBasedPlan(
             planningIncome = planningIncome,

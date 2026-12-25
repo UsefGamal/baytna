@@ -119,6 +119,7 @@ fun BudgetAllocationEntity.toAllocation() = Allocation(
     allocated = Money(allocatedMinor),
     rollover = Money(rolloverMinor),
     label = label,
+    accountId = accountId,
 )
 
 internal fun manualRates(rows: List<com.baytna.app.data.db.ExchangeRateEntity>) =
@@ -796,7 +797,7 @@ class BaytnaRepository(
                 val copy = a.copy(
                     id = newId(),
                     budgetId = b.id,
-                    rolloverMinor = a.categoryId?.let { rollovers[it]?.minor } ?: 0L,
+                    rolloverMinor = a.categoryId?.let { rollovers[it to a.accountId]?.minor } ?: 0L,
                     createdAt = t + i,
                     updatedAt = t,
                     version = 1,
@@ -869,21 +870,19 @@ class BaytnaRepository(
         enqueue(b.householdId, "budget", b.id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), b.version, action = SyncOutboxEntity.OP_DELETE)
     }
 
-    /** What each category of [budget] carries into the next month: its remaining amount, or nothing when rollover is off. */
-    private suspend fun rolloversFrom(budget: BudgetEntity, allocations: List<BudgetAllocationEntity>, starts: MonthStarts): Map<String, Money> {
+    /** What each limit of [budget], by category and account, carries into the next month: its remaining amount, or nothing when rollover is off. */
+    private suspend fun rolloversFrom(budget: BudgetEntity, allocations: List<BudgetAllocationEntity>, starts: MonthStarts): Map<Pair<String, String?>, Money> {
         if (!budget.rolloverEnabled) return emptyMap()
         val period = Period.month(budget.month(), starts)
         // Same figures as the Budgets screen: EGP values, with Savings accounts left out.
         val savingsIds = accounts.getAll(budget.householdId).filter { it.type == AccountType.SAVINGS }.map { it.id }.toSet()
-        val spending = CashFlowCalculator.spendingByCategory(
-            CashFlowCalculator.spendable(
-                transactions.getAll(budget.householdId).filter { it.deletedAt == null && period.contains(it.occurredAt) }
-                    .flatMap { it.toBaseLedgerEntries() },
-                savingsIds,
-            ),
+        val spending = CashFlowCalculator.spendable(
+            transactions.getAll(budget.householdId).filter { it.deletedAt == null && period.contains(it.occurredAt) }
+                .flatMap { it.toBaseLedgerEntries() },
+            savingsIds,
         )
         return BudgetMath.report(Money(budget.planningIncomeMinor), allocations.map { it.toAllocation() }, spending)
-            .lines.associate { it.allocation.categoryId!! to BudgetMath.rolloverFrom(it, true) }
+            .lines.associate { (it.allocation.categoryId!! to it.allocation.accountId) to BudgetMath.rolloverFrom(it, true) }
     }
 
     /**
@@ -897,7 +896,7 @@ class BaytnaRepository(
         val previous = budgets.getMonthly(budget.householdId, budget.month().minusMonths(1).atDay(1).toString()) ?: return stored
         val rollovers = rolloversFrom(previous, currentAllocations(previous, starts), starts)
         return stored.map { a ->
-            if (a.rolloverMinor == 0L) a else a.copy(rolloverMinor = a.categoryId?.let { rollovers[it]?.minor } ?: 0L)
+            if (a.rolloverMinor == 0L) a else a.copy(rolloverMinor = a.categoryId?.let { rollovers[it to a.accountId]?.minor } ?: 0L)
         }
     }
 
@@ -910,7 +909,7 @@ class BaytnaRepository(
         householdId: String,
         month: YearMonth,
         planningIncomeMinor: Long,
-        limits: Map<String, Long>,
+        limits: List<com.baytna.domain.finance.DraftLimit>,
         savingsMinor: Long,
         replaceVersion: Int? = null,
     ): String = db.withTransaction {
@@ -919,8 +918,9 @@ class BaytnaRepository(
         val id = b.id
         if (!started) return@withTransaction id
         val t = now()
-        limits.filterValues { it != 0L }.entries.forEachIndexed { i, (categoryId, minor) ->
-            saveAllocation(id, null, null, AllocationType.CATEGORY_LIMIT, categoryId, minor, null, log = false, createdAt = t + i)
+        limits.filter { it.amount.minor != 0L }.forEachIndexed { i, l ->
+            saveAllocation(id, null, null, AllocationType.CATEGORY_LIMIT, l.categoryId, l.amount.minor, null, log = false, createdAt = t + i,
+                accountId = l.accountId)
         }
         if (savingsMinor > 0) saveAllocation(id, null, null, AllocationType.SAVINGS, null, savingsMinor, null, log = false)
         id
@@ -947,29 +947,36 @@ class BaytnaRepository(
         log: Boolean = true,
         /** Lines are listed in this order. */
         createdAt: Long = now(),
+        /** Category limits only: the account the limit is for, or null for all accounts. */
+        accountId: String? = null,
     ): String = db.withTransaction {
         val b = budgets.get(budgetId)?.takeIf { it.status != BudgetEntity.STATUS_DELETED }
             ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
         if (allocatedMinor < 0) throw ValidationException(listOf(ValidationError.AMOUNT_NOT_POSITIVE))
         val catId = if (type == AllocationType.CATEGORY_LIMIT) categoryId else null
+        val accId = if (type == AllocationType.CATEGORY_LIMIT) accountId else null
         if (type == AllocationType.CATEGORY_LIMIT) {
             val c = catId?.let { categories.get(it) }
             if (c == null || c.householdId != b.householdId || c.type != CategoryType.EXPENSE) {
                 throw ValidationException(listOf(ValidationError.CATEGORY_REQUIRED))
             }
-            val dup = budgets.getAllocations(budgetId).any { it.categoryId == catId && it.id != id }
+            if (accId != null && accounts.get(accId)?.takeIf { it.householdId == b.householdId && it.type != AccountType.SAVINGS } == null) {
+                throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+            }
+            val dup = budgets.getAllocations(budgetId).any { it.categoryId == catId && it.accountId == accId && it.id != id }
             if (dup) throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
         }
         val t = now()
         if (id == null) {
-            val a = BudgetAllocationEntity(newId(), budgetId, catId, type, allocatedMinor, 0L, label?.trim()?.ifBlank { null }, createdAt, t)
+            val a = BudgetAllocationEntity(newId(), budgetId, catId, type, allocatedMinor, 0L, label?.trim()?.ifBlank { null }, createdAt, t,
+                accountId = accId)
             budgets.insertAllocation(a)
             enqueue(b.householdId, "budget_allocation", a.id, SyncOutboxEntity.OP_CREATE, Payloads.of(a), null, log = log)
             a.id
         } else {
             val a = budgets.getAllocation(id) ?: throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
             checkVersion("budget_allocation", id, a.version, expectedVersion)
-            val u = a.copy(allocationType = type, categoryId = catId, allocatedMinor = allocatedMinor,
+            val u = a.copy(allocationType = type, categoryId = catId, accountId = accId, allocatedMinor = allocatedMinor,
                 label = label?.trim()?.ifBlank { null }, updatedAt = t, version = a.version + 1)
             budgets.updateAllocation(u)
             enqueue(b.householdId, "budget_allocation", id, SyncOutboxEntity.OP_UPDATE, Payloads.of(u), a.version)

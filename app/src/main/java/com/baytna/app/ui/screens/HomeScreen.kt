@@ -120,7 +120,6 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val spendable = remember(snapshot, period) { snapshot.spendableLedgerIn(period) }
     val flow = remember(spendable) { CashFlowCalculator.summarize(spendable) }
     val moved = remember(monthLedger, snapshot) { CashFlowCalculator.movedToSavings(monthLedger, snapshot.savingsAccountIds) }
-    val byCategory = remember(spendable) { CashFlowCalculator.spendingByCategory(spendable) }
     val insights = remember(spendable, snapshot.members) { InsightsCalculator.forPeriod(spendable, snapshot.members.map { it.id }) }
     // Same engine as Insights; Home shows only the first two observations.
     val highlights = remember(snapshot, month, starts) {
@@ -194,7 +193,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         // Account cards show each account in its own currency.
         item { AccountCards(snapshot, snapshot.nativeLedgerIn(period), onOpen = { nav.navigate(Routes.account(it)) }) { nav.navigate("accounts") } }
-        item(key = "budget") { HomeBudgetCard(budget, byCategory, period, today) { nav.navigateTabRoute("budgets") } }
+        item(key = "budget") { HomeBudgetCard(budget, spendable, period, today) { nav.navigateTabRoute("budgets") } }
         // Always about now, so it only shows with the budget month in progress.
         if (current) {
             item(key = "forecast") { ForecastHomeCard(vm, state, showRoom = budget == null) { nav.navigate("forecast") } }
@@ -331,7 +330,7 @@ internal fun AvailableDetails(
 /** The month's budget at a glance: what is left, a bar with today's even pace, and one tag for its state. */
 @Composable
 private fun HomeBudgetCard(
-    budget: com.baytna.app.ui.BudgetState?, byCategory: Map<String?, Money>, period: Period, today: java.time.LocalDate, onOpen: () -> Unit,
+    budget: com.baytna.app.ui.BudgetState?, entries: List<com.baytna.domain.model.LedgerEntry>, period: Period, today: java.time.LocalDate, onOpen: () -> Unit,
 ) {
     val title = stringResource(R.string.budget_this_month)
     if (budget == null) {
@@ -348,7 +347,7 @@ private fun HomeBudgetCard(
         }
         return
     }
-    val report = BudgetMath.report(Money(budget.budget.planningIncomeMinor), budget.allocations.map { it.toAllocation() }, byCategory)
+    val report = BudgetMath.report(Money(budget.budget.planningIncomeMinor), budget.allocations.map { it.toAllocation() }, entries)
     val warning = BudgetMath.warningFor(report.totalActual, report.totalAvailable)
     val pace = com.baytna.domain.finance.BudgetInsights.pace(report, period, System.currentTimeMillis())
     val ahead = pace?.status == com.baytna.domain.finance.PaceStatus.AHEAD

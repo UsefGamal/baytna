@@ -162,7 +162,7 @@ class Backups(
         val goalIds = goals.map { it.id }.toSet()
         fun ok(id: String?, ids: Set<String>) = id == null || id in ids
         require(transactions.all { it.accountId in accountIds && ok(it.destinationAccountId, accountIds) && ok(it.categoryId, categoryIds) })
-        require(allocations.all { it.budgetId in budgetIds && ok(it.categoryId, categoryIds) })
+        require(allocations.all { it.budgetId in budgetIds && ok(it.categoryId, categoryIds) && ok(it.accountId, accountIds) })
         require(contributions.all { it.goalId in goalIds })
         val debtIds = debts.map { it.id }.toSet()
         require(debtPayments.all { it.debtId in debtIds })

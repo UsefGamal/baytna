@@ -18,6 +18,7 @@ import com.baytna.domain.planning.ContributionType
 import com.baytna.domain.planning.Frequency
 import java.time.LocalDate
 import com.baytna.app.data.repo.TransactionInput
+import com.baytna.domain.finance.DraftLimit
 import com.baytna.domain.model.AccountType
 import com.baytna.domain.model.AllocationType
 import com.baytna.domain.model.Ownership
@@ -230,7 +231,7 @@ class SyncEngineTest {
     @Test fun deletedBudgetAndItsReplacementReachTheOtherPhone() = runTest {
         val s = shareHousehold()
         val start = month.atDay(1).toString()
-        val id = a.repo.createBudgetWithLimits(s.householdId, month, 9_000_00, mapOf(s.groceries to 2_000_00L), 500_00)
+        val id = a.repo.createBudgetWithLimits(s.householdId, month, 9_000_00, listOf(DraftLimit(s.groceries, Money(2_000_00L))), 500_00)
         a.engine.sync("alice", s.householdId)
         b.engine.sync("bob", s.householdId)
 
@@ -240,12 +241,20 @@ class SyncEngineTest {
         assertNull(a.db.budgetDao().getMonthly(s.householdId, start))
         assertEquals(0, a.db.budgetDao().getAllocations(id).size)
 
-        a.repo.createBudgetWithLimits(s.householdId, month, 8_000_00, mapOf(s.groceries to 1_000_00L), 0)
+        a.repo.createBudgetWithLimits(s.householdId, month, 8_000_00, listOf(DraftLimit(s.groceries, Money(1_000_00L))), 0)
         a.engine.sync("alice", s.householdId)
         b.engine.sync("bob", s.householdId)
         assertEquals(8_000_00L, b.db.budgetDao().getMonthly(s.householdId, start)!!.planningIncomeMinor)
         assertEquals(1_000_00L, b.db.budgetDao().getAllocations(id).single().allocatedMinor)
         assertEquals(0, a.outbox().size + b.outbox().size)
+    }
+
+    @Test fun limitForOneAccountSyncs() = runTest {
+        val s = shareHousehold()
+        val id = a.repo.createBudgetWithLimits(s.householdId, month, 0, listOf(DraftLimit(s.groceries, Money(2_000_00L), s.cash)), 0)
+        a.engine.sync("alice", s.householdId)
+        b.engine.sync("bob", s.householdId)
+        assertEquals(s.cash, b.db.budgetDao().getAllocations(id).single().accountId)
     }
 
     @Test fun sameMonthBudgetCreatedOnBothPhonesConverges() = runTest {

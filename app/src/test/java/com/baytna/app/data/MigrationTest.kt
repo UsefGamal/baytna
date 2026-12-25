@@ -37,6 +37,14 @@ class MigrationTest {
             listOf("portfolio_history", "price_history", "asset_prices", "holdings", "receipts", "exchange_rates", "capture_drafts", "gameyas", "debt_payments", "debts", "activity_logs", "recurring_rules", "goal_contributions", "savings_goals").forEach { execSQL("DROP TABLE `$it`") }
             // Schemas 5, 14 and 15 added columns to households: rebuild the table without them.
             execSQL("PRAGMA foreign_keys=OFF")
+            // Schema 16 added the account to budget_allocations.
+            execSQL("DROP TABLE `budget_allocations`")
+            execSQL("CREATE TABLE `budget_allocations` (`id` TEXT NOT NULL, `budgetId` TEXT NOT NULL, `categoryId` TEXT, `allocationType` TEXT NOT NULL, " +
+                "`allocatedMinor` INTEGER NOT NULL, `rolloverMinor` INTEGER NOT NULL, `label` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                "`version` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`budgetId`) REFERENCES `budgets`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , " +
+                "FOREIGN KEY(`categoryId`) REFERENCES `categories`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )")
+            execSQL("CREATE INDEX `index_budget_allocations_budgetId` ON `budget_allocations` (`budgetId`)")
+            execSQL("CREATE INDEX `index_budget_allocations_categoryId` ON `budget_allocations` (`categoryId`)")
             execSQL("CREATE TABLE `households_old` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `currency` TEXT NOT NULL, " +
                 "`locale` TEXT NOT NULL, `timezone` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
                 "`version` INTEGER NOT NULL, PRIMARY KEY(`id`))")
@@ -58,7 +66,7 @@ class MigrationTest {
         assertEquals(2, snapshot.members.size)
         repo.saveGoal(snapshot.household.id, null, null, "Trip", 1_000_00, null, null)
         assertEquals(1, repo.observeGoals(snapshot.household.id).first().size)
-        assertEquals(15, upgraded.openHelper.readableDatabase.version)
+        assertEquals(16, upgraded.openHelper.readableDatabase.version)
         upgraded.close()
         context.deleteDatabase(name)
     }

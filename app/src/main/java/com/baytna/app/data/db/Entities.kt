@@ -223,6 +223,8 @@ data class BudgetAllocationEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val version: Int = 1,
+    /** Category limits only: the account whose spending counts. Null = all accounts. Schema 16. */
+    val accountId: String? = null,
 )
 
 /** A savings goal. Progress comes from its contributions; goals never touch account balances. */

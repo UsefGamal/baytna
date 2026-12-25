@@ -199,7 +199,7 @@ class AdvancedInsightsTest {
     @Test fun budgetInsightsStayHiddenWithoutABudget() {
         val period = Period.month(dec)
         assertNull(BudgetInsights.pace(null, period, midDec))
-        val empty = BudgetMath.report(Money.ZERO, emptyList(), emptyMap())
+        val empty = BudgetMath.report(Money.ZERO, emptyList(), emptyList())
         assertFalse(BudgetInsights.hasActiveBudget(empty))
         assertFalse(BudgetInsights.hasPlan(empty))
         assertNull(BudgetInsights.pace(empty, period, midDec))
@@ -210,7 +210,7 @@ class AdvancedInsightsTest {
         val report = BudgetMath.report(
             Money(40_000_00),
             listOf(Allocation("a", AllocationType.CATEGORY_LIMIT, "transport", Money(2_000_00))),
-            mapOf("transport" to Money(1_500_00)),
+            listOf(entry(com.baytna.domain.model.TransactionType.EXPENSE, 1_500_00, category = "transport")),
         )
         val pace = BudgetInsights.pace(report, period, midDec)!!
         assertEquals(75L, pace.consumedPercent)

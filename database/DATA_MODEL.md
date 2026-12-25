@@ -31,7 +31,7 @@ delete; household-scoped records; actor and version metadata.
     end_date, rollover_enabled, status.
 -   `budget_allocations`: id, budget_id, category_id (nullable for
     reserve/savings), allocation_type, allocated_minor, rollover_minor,
-    label.
+    label, account_id (nullable: a limit for one account).
 -   `savings_goals`: id, household_id, name, target_minor, currency,
     owner_user_id, target_date, status.
 -   `goal_contributions`: id, goal_id, amount_minor, contribution_type,

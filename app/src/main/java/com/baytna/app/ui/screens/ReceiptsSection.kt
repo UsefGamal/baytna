@@ -15,16 +15,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -52,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.baytna.app.R
 import com.baytna.app.data.db.ReceiptEntity
 import com.baytna.app.data.repo.ReceiptStore
+import com.baytna.app.ui.house.Ph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -105,7 +101,7 @@ fun ReceiptsSection(
                             onClick = { if (row != null) confirmRemove = row else { staged.remove(file); file.delete() } },
                             modifier = Modifier.align(Alignment.TopEnd).size(32.dp)
                                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(16.dp)),
-                        ) { Icon(Icons.Filled.Close, stringResource(R.string.receipt_remove), Modifier.size(18.dp)) }
+                        ) { Icon(Ph.X, stringResource(R.string.receipt_remove), Modifier.size(18.dp)) }
                     }
                 }
             }
@@ -116,14 +112,14 @@ fun ReceiptsSection(
                 cameraTarget = file
                 runCatching { camera.launch(uri) }.onFailure { file.delete(); cameraTarget = null; failed = true }
             }) {
-                Icon(Icons.Filled.PhotoCamera, null, Modifier.size(18.dp))
+                Icon(Ph.Camera, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.receipt_take))
             }
             OutlinedButton(enabled = !busy, onClick = {
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }) {
-                Icon(Icons.Filled.PhotoLibrary, null, Modifier.size(18.dp))
+                Icon(Ph.Images, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.receipt_choose))
             }

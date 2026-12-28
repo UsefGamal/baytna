@@ -5,9 +5,6 @@ import com.baytna.app.ui.DetailsSheet
 import com.baytna.app.ui.InfoButton
 import com.baytna.app.ui.StatusTag
 import com.baytna.app.ui.Tone
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Handshake
-import androidx.compose.material.icons.filled.Sensors
 import android.Manifest
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,10 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -66,6 +59,7 @@ import com.baytna.app.data.repo.DraftKind
 import com.baytna.app.data.repo.kindOrNull
 import com.baytna.app.data.db.HoldingEntity
 import com.baytna.app.data.db.RecurringRuleEntity
+import com.baytna.app.ui.house.Ph
 import com.baytna.domain.invest.FillSide
 import com.baytna.app.data.repo.noonCairo
 import com.baytna.app.data.repo.plan
@@ -143,7 +137,7 @@ fun CapturedScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                 }
             }
             item {
-                SectionCard(title = stringResource(R.string.capture_paste), icon = Icons.Filled.ContentPaste,
+                SectionCard(title = stringResource(R.string.capture_paste), icon = Ph.ClipboardText,
                     info = { Text(stringResource(R.string.capture_privacy)) }) {
                     OutlinedTextField(
                         pasted, { pasted = it }, minLines = 2, maxLines = 6,
@@ -162,7 +156,7 @@ fun CapturedScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             if (smsSupported || listenerSupported) item {
                 val on = (smsSupported && smsOn) || (listenerSupported && listenerOn)
                 SectionCard {
-                    NavRow(Icons.Filled.Sensors, stringResource(R.string.capture_sources),
+                    NavRow(Ph.Broadcast, stringResource(R.string.capture_sources),
                         tag = stringResource(if (on) R.string.capture_on else R.string.state_off),
                         tone = if (on) Tone.GOOD else Tone.NEUTRAL) { showSources = true }
                 }
@@ -366,11 +360,11 @@ fun DebtsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         return
     }
     SubScreen(stringResource(R.string.debts_title), nav, actions = {
-        IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_debt)) }
+        IconButton(onClick = { creating = true }) { Icon(Ph.Plus, stringResource(R.string.add_debt)) }
     }) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                SectionCard(title = stringResource(R.string.debt_left), icon = Icons.Filled.Handshake,
+                SectionCard(title = stringResource(R.string.debt_left), icon = Ph.Handshake,
                     info = { Text(stringResource(R.string.debts_note)) }) {
                     Row {
                         Column(Modifier.weight(1f)) {
@@ -441,8 +435,8 @@ fun DebtDetailScreen(vm: MainViewModel, state: AppState.Ready, debtId: String, n
     }
     SubScreen(debt?.personName ?: stringResource(R.string.debts_title), nav, actions = {
         if (debt != null) {
-            IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_debt)) }
-            IconButton(onClick = { deleting = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+            IconButton(onClick = { editing = true }) { Icon(Ph.PencilSimple, stringResource(R.string.edit_debt)) }
+            IconButton(onClick = { deleting = true }) { Icon(Ph.Trash, stringResource(R.string.delete)) }
         }
     }) {
         if (debt == null) {
@@ -475,7 +469,7 @@ fun DebtDetailScreen(vm: MainViewModel, state: AppState.Ready, debtId: String, n
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(money(Money(p.amountMinor)), fontWeight = FontWeight.SemiBold)
-                            IconButton(onClick = { removing = p }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+                            IconButton(onClick = { removing = p }) { Icon(Ph.Trash, stringResource(R.string.delete)) }
                         }
                     },
                 )
@@ -576,7 +570,7 @@ fun GameyasScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
     }
     SubScreen(stringResource(R.string.gameya_title), nav, actions = {
         InfoButton(stringResource(R.string.gameya_title)) { Text(stringResource(R.string.gameya_note)) }
-        IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_gameya)) }
+        IconButton(onClick = { creating = true }) { Icon(Ph.Plus, stringResource(R.string.add_gameya)) }
     }) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (extras.gameyas.isEmpty()) item { EmptyState(stringResource(R.string.no_gameyas)) }
@@ -624,8 +618,8 @@ fun GameyaDetailScreen(vm: MainViewModel, state: AppState.Ready, gameyaId: Strin
     }
     SubScreen(g?.name ?: stringResource(R.string.gameya_title), nav, actions = {
         if (g != null) {
-            IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_gameya)) }
-            IconButton(onClick = { deleting = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+            IconButton(onClick = { editing = true }) { Icon(Ph.PencilSimple, stringResource(R.string.edit_gameya)) }
+            IconButton(onClick = { deleting = true }) { Icon(Ph.Trash, stringResource(R.string.delete)) }
         }
     }) {
         val plan = g?.let { runCatching { it.plan() }.getOrNull() }

@@ -1,65 +1,26 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.SkipNext
-import com.baytna.app.ui.toneColor
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material.icons.filled.Pause
-import com.baytna.app.ui.InfoButton
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.DonutLarge
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import com.baytna.app.ui.CategoryIcons
-import com.baytna.app.ui.DetailsSheet
-import com.baytna.app.ui.HeroAmount
-import com.baytna.app.ui.IconBadge
-import com.baytna.app.ui.MiniFigure
-import com.baytna.app.ui.animatedFraction
-import com.baytna.app.ui.colorValue
-import com.baytna.app.ui.shortAmount
-import com.baytna.domain.finance.CashFlowSummary
-import com.baytna.domain.finance.HistoryFilter
-import com.baytna.domain.model.LedgerEntry
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -72,7 +33,9 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -80,19 +43,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import androidx.compose.material.icons.automirrored.filled.EventNote
-import com.baytna.app.ui.StatusTag
-import com.baytna.app.ui.Tone
-import androidx.compose.foundation.layout.height
 import com.baytna.app.R
 import com.baytna.app.data.db.ActivityEntity
 import com.baytna.app.data.db.GoalContributionEntity
@@ -101,27 +69,42 @@ import com.baytna.app.data.db.SavingsGoalEntity
 import com.baytna.app.data.repo.BaytnaRepository
 import com.baytna.app.data.repo.RecurringInput
 import com.baytna.app.data.repo.noonCairo
-import com.baytna.app.ui.netColor
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.BudgetProgress
+import com.baytna.app.ui.CategoryIcons
+import com.baytna.app.ui.DetailsSheet
 import com.baytna.app.ui.EmptyState
 import com.baytna.app.ui.Fmt
+import com.baytna.app.ui.HeroAmount
+import com.baytna.app.ui.InfoButton
 import com.baytna.app.ui.MainViewModel
-import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.MiniFigure
 import com.baytna.app.ui.Routes
+import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.SwitchRow
+import com.baytna.app.ui.Tone
 import com.baytna.app.ui.TransactionRow
+import com.baytna.app.ui.animatedFraction
+import com.baytna.app.ui.colorValue
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
-import com.baytna.app.ui.SwitchRow
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import com.baytna.app.ui.house.LitIcon
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
+import com.baytna.app.ui.netColor
+import com.baytna.app.ui.shortAmount
 import com.baytna.app.ui.theme.LocalFinanceColors
+import com.baytna.app.ui.toneColor
 import com.baytna.app.ui.typeLabel
 import com.baytna.domain.finance.CashFlowCalculator
+import com.baytna.domain.finance.CashFlowSummary
+import com.baytna.domain.finance.HistoryFilter
 import com.baytna.domain.finance.netCashFlowRateTenths
+import com.baytna.domain.model.AccountType
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.model.CategoryType
+import com.baytna.domain.model.LedgerEntry
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
@@ -131,7 +114,6 @@ import com.baytna.domain.planning.CommitmentsSummary
 import com.baytna.domain.planning.ContributionType
 import com.baytna.domain.planning.Frequency
 import com.baytna.domain.planning.LinkedGoalMath
-import com.baytna.domain.model.AccountType
 import com.baytna.domain.planning.Recurrence
 import com.baytna.domain.time.CAIRO
 import com.baytna.domain.time.Period
@@ -170,7 +152,7 @@ internal fun DateField(label: String, date: LocalDate?, onChange: (LocalDate) ->
     var open by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
-            Icon(Icons.Filled.DateRange, null, Modifier.size(18.dp))
+            Icon(Ph.CalendarDots, null, Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
             Text(if (date == null) label else "$label: ${dateText(date)}")
         }
@@ -257,8 +239,8 @@ fun GoalDetailScreen(vm: MainViewModel, state: AppState.Ready, goalId: String, n
     }
     SubScreen(goal?.name ?: stringResource(R.string.savings_goals), nav, actions = {
         if (goal != null) {
-            IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_goal)) }
-            IconButton(onClick = { deleting = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+            IconButton(onClick = { editing = true }) { Icon(Ph.PencilSimple, stringResource(R.string.edit_goal)) }
+            IconButton(onClick = { deleting = true }) { Icon(Ph.Trash, stringResource(R.string.delete)) }
         }
     }) {
         if (goal == null) {
@@ -341,7 +323,7 @@ internal fun MovementRow(state: AppState.Ready, c: GoalContributionEntity, onDel
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(money(if (plus) Money(c.amountMinor) else Money(-c.amountMinor), signed = true),
                     color = if (plus) finance.income else finance.expense, fontWeight = FontWeight.SemiBold)
-                IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+                IconButton(onClick = onDelete) { Icon(Ph.Trash, stringResource(R.string.delete)) }
             }
         },
     )
@@ -466,7 +448,7 @@ fun RecurringScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController
         return
     }
     SubScreen(stringResource(R.string.recurring), nav, actions = {
-        IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_recurring)) }
+        IconButton(onClick = { creating = true }) { Icon(Ph.Plus, stringResource(R.string.add_recurring)) }
     }) {
         SecondaryTabRow(tab.ordinal, containerColor = MaterialTheme.colorScheme.background) {
             RecurringTab.entries.forEach { t ->
@@ -492,7 +474,7 @@ fun RecurringScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController
                 }
             } else {
                 item {
-                    SectionCard(title = stringResource(R.string.monthly_commitments), icon = Icons.Filled.CalendarMonth) {
+                    SectionCard(title = stringResource(R.string.monthly_commitments), icon = Ph.CalendarDots) {
                         val active = planning.rules.filter { it.isActive }
                         fun monthly(t: TransactionType) = Money(active.filter { it.type == t }
                             .sumOf { Recurrence.monthlyEquivalentMinor(it.amountMinor, it.frequency, it.interval) })
@@ -531,7 +513,7 @@ private fun RuleRow(vm: MainViewModel, state: AppState.Ready, r: RecurringRuleEn
                 Text(listOfNotNull(frequencyLabel(r.frequency, r.interval), category?.displayName(), transferRoute(state, r)).joinToString(" · "))
                 val then = listOfNotNull(if (r.isActive) stringResource(R.string.next_on, dateText(next)) else null, payment)
                 if (then.isNotEmpty()) Text(then.joinToString(" · "))
-                if (!r.isActive && !finished) StatusTag(stringResource(R.string.paused), Tone.NEUTRAL, icon = Icons.Filled.Pause)
+                if (!r.isActive && !finished) StatusTag(stringResource(R.string.paused), Tone.NEUTRAL, icon = Ph.Pause)
             }
         },
         trailingContent = {
@@ -611,7 +593,7 @@ fun CommitmentsCard(
     val byId = remember(rules) { rules.associateBy { it.id } }
     val counted = summary.occurrences.count { it.status != CommitmentStatus.SKIPPED }
     SectionCard {
-        com.baytna.app.ui.SectionTitle(stringResource(R.string.upcoming_commitments), Icons.AutoMirrored.Filled.EventNote,
+        com.baytna.app.ui.SectionTitle(stringResource(R.string.upcoming_commitments), Ph.Notepad,
             stringResource(R.string.see_all).takeIf { onSeeAll != null }, onSeeAll)
         Spacer(Modifier.height(4.dp))
         if (limit == null) HeroFigure(stringResource(R.string.still_to_pay), money(Money(summary.remainingMinor)), MaterialTheme.colorScheme.onSurface)
@@ -848,10 +830,10 @@ private fun actionLabel(action: String): String = stringResource(
 
 /** The same kind of change always has the same icon; the row's text names it too. */
 private fun actionIcon(action: String): Pair<ImageVector, Tone> = when (action) {
-    "CREATE" -> Icons.Filled.AddCircle to Tone.GOOD
-    "DELETE" -> Icons.Filled.Delete to Tone.BAD
-    BaytnaRepository.ACTION_SKIP -> Icons.Filled.SkipNext to Tone.NEUTRAL
-    else -> Icons.Filled.Edit to Tone.NEUTRAL
+    "CREATE" -> Ph.PlusCircle to Tone.GOOD
+    "DELETE" -> Ph.Trash to Tone.BAD
+    BaytnaRepository.ACTION_SKIP -> Ph.SkipForward to Tone.NEUTRAL
+    else -> Ph.PencilSimple to Tone.NEUTRAL
 }
 
 @Composable
@@ -933,11 +915,11 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
                     IconButton(onClick = { year-- }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_year))
+                        Icon(Ph.CaretLeft, stringResource(R.string.previous_year))
                     }
                     Text(yearText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     IconButton(onClick = { year++ }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.next_year))
+                        Icon(Ph.CaretRight, stringResource(R.string.next_year))
                     }
                 }
             }
@@ -951,17 +933,17 @@ fun ReportsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
                     ReportBreakdown(cat?.displayName() ?: stringResource(R.string.uncategorized), amount, cat?.colorValue() ?: MaterialTheme.colorScheme.primary,
                         CategoryIcons.of(cat?.icon ?: "other"), HistoryFilter.spendingIn(id)) { CashFlowCalculator.spendingByCategory(it)[id] ?: Money.ZERO }
                 }
-                BreakdownCard(stringResource(R.string.spending_by_category), Icons.Filled.DonutLarge, rows) { opened = it }
+                BreakdownCard(stringResource(R.string.spending_by_category), Ph.ChartDonut, rows) { opened = it }
             }
             item {
                 val rows = byPayer.entries.map { (id, amount) ->
-                    ReportBreakdown(snapshot.membersById[id]?.displayName ?: "?", amount, MaterialTheme.colorScheme.primary, Icons.Filled.Person,
+                    ReportBreakdown(snapshot.membersById[id]?.displayName ?: "?", amount, MaterialTheme.colorScheme.primary, Ph.User,
                         HistoryFilter.spending(payerId = id)) { CashFlowCalculator.spendingByPayer(it)[id] ?: Money.ZERO }
                 }
-                BreakdownCard(stringResource(R.string.by_payer), Icons.Filled.Groups, rows) { opened = it }
+                BreakdownCard(stringResource(R.string.by_payer), Ph.UsersThree, rows) { opened = it }
             }
             item {
-                SectionCard(title = stringResource(R.string.savings_goals), icon = Icons.Filled.Savings) {
+                SectionCard(title = stringResource(R.string.savings_goals), icon = Ph.PiggyBank) {
                     val inYear = planning.goals.flatMap { planning.movements(it, state.snapshot.ledger) }
                         .filter { !it.date.isBefore(period.startDate) && !it.date.isAfter(period.endDateInclusive) }
                     val added = inYear.filter { it.type == ContributionType.CONTRIBUTION }.sumOf { it.amount.minor }
@@ -1004,7 +986,7 @@ private fun YearSummaryCard(total: CashFlowSummary, months: List<CashFlowSummary
     // Same one-decimal, half-up rate as Insights.
     val rate = total.netCashFlowRateTenths
     val active = months.count { it.income.isPositive || it.expenses.isPositive }
-    SectionCard(title = stringResource(R.string.net_cash_flow), icon = Icons.Filled.BarChart, info = {
+    SectionCard(title = stringResource(R.string.net_cash_flow), icon = Ph.ChartBar, info = {
         Text(stringResource(R.string.net_cash_flow_def))
         Muted(if (rate != null) stringResource(R.string.net_rate, java.text.NumberFormat.getNumberInstance(locale)
             .apply { minimumFractionDigits = 1; maximumFractionDigits = 1 }.format(rate / 10.0)) else stringResource(R.string.net_rate_undefined))
@@ -1013,8 +995,8 @@ private fun YearSummaryCard(total: CashFlowSummary, months: List<CashFlowSummary
         HeroAmount(money(total.net, signed = true), color = netColor(total.net))
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniFigure(Icons.Filled.ArrowDownward, stringResource(R.string.income), shortAmount(total.income), finance.income, Modifier.weight(1f))
-            MiniFigure(Icons.Filled.ArrowUpward, stringResource(R.string.expenses), shortAmount(total.expenses), finance.expense, Modifier.weight(1f))
+            MiniFigure(Ph.ArrowDown, stringResource(R.string.income), shortAmount(total.income), finance.income, Modifier.weight(1f))
+            MiniFigure(Ph.ArrowUp, stringResource(R.string.expenses), shortAmount(total.expenses), finance.expense, Modifier.weight(1f))
         }
     }
 }
@@ -1027,7 +1009,7 @@ private fun YearMonthsCard(months: List<Pair<YearMonth, CashFlowSummary>>, onMon
     val fmt = remember(locale) { Fmt.dateFormat("MMM", locale) }
     val active = months.filter { (_, s) -> s.income.minor != 0L || s.expenses.minor != 0L }
     val max = active.maxOfOrNull { maxOf(it.second.income.minor, it.second.expenses.minor) }?.coerceAtLeast(1) ?: 1
-    SectionCard(title = stringResource(R.string.month_by_month), icon = Icons.Filled.CalendarMonth) {
+    SectionCard(title = stringResource(R.string.month_by_month), icon = Ph.CalendarDots) {
         if (active.isEmpty()) Text(stringResource(R.string.period_no_data))
         active.forEach { (ym, s) ->
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onMonth(ym) }.padding(vertical = 8.dp),
@@ -1080,7 +1062,7 @@ private fun BreakdownCard(title: String, icon: ImageVector, rows: List<ReportBre
         if (rows.isEmpty()) Text(stringResource(R.string.no_spending_yet))
         rows.forEach { r ->
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(r) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(r.icon, r.color, size = 36.dp)
+                LitIcon(r.icon)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1113,7 +1095,7 @@ internal fun BreakdownMonths(months: List<Pair<YearMonth, Money>>, color: Color,
                 }
                 Bar((amount.minor.toFloat() / max).coerceIn(0f, 1f), color)
             }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Ph.CaretRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

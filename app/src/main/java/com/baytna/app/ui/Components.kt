@@ -1,70 +1,73 @@
 package com.baytna.app.ui
 
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.material.icons.automirrored.filled.CallSplit
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Person
-import com.baytna.domain.time.MonthStarts
 import android.content.Context
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.baytna.app.R
-import com.baytna.app.ui.house.LitIcon
-import com.baytna.app.ui.house.Ph
 import com.baytna.app.data.db.TransactionEntity
 import com.baytna.app.data.repo.HouseholdSnapshot
 import com.baytna.app.data.repo.ValidationException
 import com.baytna.app.data.repo.VersionConflictException
+import com.baytna.app.ui.house.LitIcon
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.theme.LocalFinanceColors
+import com.baytna.app.ui.theme.LocalHouseColors
 import com.baytna.domain.finance.ValidationError
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
+import com.baytna.domain.time.MonthStarts
 import com.baytna.domain.time.Period
 import java.time.YearMonth
 
@@ -74,35 +77,70 @@ import java.time.YearMonth
  */
 @Composable
 fun MonthSelector(month: YearMonth, onChange: (YearMonth) -> Unit, modifier: Modifier = Modifier, starts: MonthStarts = MonthStarts.CALENDAR) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onChange(month.minusMonths(1)) }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.previous_month))
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { onChange(month.minusMonths(1)) }) {
+            Icon(Ph.CaretLeft, contentDescription = stringResource(R.string.previous_month))
+        }
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(Fmt.monthTitle(month, currentLocale()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            val period = Period.month(month, starts)
+            if (period != Period.month(month)) {
+                // Named the same way as the Budget month setting, so the odd range explains itself.
+                Text(stringResource(R.string.budget_month_label, Fmt.periodRange(period, currentLocale())),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center)
             }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(Fmt.monthTitle(month, currentLocale()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                val period = Period.month(month, starts)
-                if (period != Period.month(month)) {
-                    // Named the same way as the More > Budget month setting, so the odd range explains itself.
-                    Text(stringResource(R.string.budget_month_label, Fmt.periodRange(period, currentLocale())),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center)
-                }
-            }
-            IconButton(onClick = { onChange(month.plusMonths(1)) }) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.next_month))
-            }
+        }
+        IconButton(onClick = { onChange(month.plusMonths(1)) }) {
+            Icon(Ph.CaretRight, contentDescription = stringResource(R.string.next_month))
         }
     }
 }
 
+/** The top of a page inside the house: its wall, with the way back. The wall continues behind the status bar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PageBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
+    val house = LocalHouseColors.current
+    TopAppBar(
+        title = { Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp)) },
+        navigationIcon = { IconButton(onClick = onBack) { Icon(Ph.ArrowLeft, stringResource(R.string.back)) } },
+        actions = actions,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = house.wall, scrolledContainerColor = house.wall, titleContentColor = house.onWall,
+            navigationIconContentColor = house.onWall, actionIconContentColor = house.onWall,
+        ),
+    )
+}
+
+/** The colored top of a page that keeps the bottom bar: its title, then what chooses the page's period. */
+@Composable
+fun PageTop(
+    title: String, color: Color, onColor: Color, modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalContentColor provides onColor) {
+        Column(modifier.fillMaxWidth().background(color).padding(start = 20.dp, end = 20.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                actions()
+            }
+            content()
+        }
+    }
+}
+
+/** Lets a page's colored top reach both edges of a list that pads its items by [side]. */
+fun Modifier.bleed(side: Dp): Modifier = layout { measurable, constraints ->
+    val extra = side.roundToPx()
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + extra * 2, maxWidth = constraints.maxWidth + extra * 2))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra, 0) }
+}
+
 /**
- * The card every section sits in. [title] is a heading for screen readers; [icon] is decorative; [action] with
+ * A section of a page: flat on the paper with a line under it, or a tinted card when [container] says it matters more
+ * than its neighbours. [title] is a heading for screen readers; [icon] is decorative; [action] with
  * [onAction] adds a "See all"-style link at the end of the title row. [container] tints the whole card (alerts,
  * highlights, due soon).
  */
@@ -118,26 +156,29 @@ fun SectionCard(
     info: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val plain = container == MaterialTheme.colorScheme.surfaceContainer
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = container),
-        border = if (plain) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            if (title != null) {
-                if (info == null) {
-                    SectionTitle(title, icon, action, onAction)
-                    Spacer(Modifier.height(8.dp))
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SectionTitle(title, icon, action, onAction, Modifier.weight(1f))
-                        InfoButton(title, info)
-                    }
+    val body: @Composable ColumnScope.() -> Unit = {
+        if (title != null) {
+            if (info == null) {
+                SectionTitle(title, icon, action, onAction)
+                Spacer(Modifier.height(8.dp))
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle(title, icon, action, onAction, Modifier.weight(1f))
+                    InfoButton(title, info)
                 }
             }
-            content()
+        }
+        content()
+    }
+    if (container == MaterialTheme.colorScheme.surfaceContainer) {
+        Column(modifier.fillMaxWidth()) {
+            Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), content = body)
+            Spacer(Modifier.height(8.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+    } else {
+        Card(modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = container)) {
+            Column(Modifier.padding(16.dp), content = body)
         }
     }
 }
@@ -162,15 +203,7 @@ fun LinkButton(text: String, onClick: () -> Unit) {
     TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 8.dp)) {
         Text(text, style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.width(2.dp))
-        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp))
-    }
-}
-
-/** A round, lightly tinted icon, as used for categories, accounts and observations. */
-@Composable
-fun IconBadge(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    Box(modifier.size(size).clip(CircleShape).background(tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.55f))
+        Icon(Ph.ArrowRight, null, Modifier.size(16.dp))
     }
 }
 
@@ -321,14 +354,14 @@ fun TransactionRow(
             }
             // What is out of the ordinary, under the amount where it does not push the names out.
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (deleted) StatusTag(stringResource(R.string.deleted_label), Tone.BAD, icon = Icons.Filled.Delete)
+                if (deleted) StatusTag(stringResource(R.string.deleted_label), Tone.BAD, icon = Ph.Trash)
                 if (tx.type != TransactionType.TRANSFER && tx.ownership == Ownership.PERSONAL) {
                     val other = ownerName.takeIf { tx.personalOwnerUserId != tx.paidByUserId }
                     StatusTag(other?.let { stringResource(R.string.personal_for, it) } ?: stringResource(R.string.personal), Tone.NEUTRAL,
-                        icon = Icons.Filled.Person)
+                        icon = Ph.User)
                 }
                 if (com.baytna.domain.model.Splits.decode(tx.splits).size >= 2) {
-                    StatusTag(stringResource(R.string.split_tag), Tone.NEUTRAL, icon = Icons.AutoMirrored.Filled.CallSplit)
+                    StatusTag(stringResource(R.string.split_tag), Tone.NEUTRAL, icon = Ph.ArrowsSplit)
                 }
             }
         }

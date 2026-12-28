@@ -1,64 +1,38 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.baytna.app.ui.DetailsSheet
-import com.baytna.app.ui.StatusTag
-import com.baytna.app.ui.Tone
-import com.baytna.domain.model.BudgetWarning
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import com.baytna.app.ui.CategoryIcons
-import com.baytna.app.ui.IconBadge
-import com.baytna.app.ui.SectionTitle
-import com.baytna.app.ui.colorValue
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,33 +43,52 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baytna.app.R
 import com.baytna.app.data.db.BudgetAllocationEntity
+import com.baytna.app.data.repo.HouseholdSnapshot
 import com.baytna.app.data.repo.toAllocation
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.BudgetProgress
+import com.baytna.app.ui.CategoryIcons
+import com.baytna.app.ui.DetailsSheet
 import com.baytna.app.ui.Fmt
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.MonthSelector
+import com.baytna.app.ui.PageTop
 import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.SectionTitle
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.SwitchRow
+import com.baytna.app.ui.Tone
+import com.baytna.app.ui.bleed
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
-import com.baytna.app.ui.SwitchRow
+import com.baytna.app.ui.house.LitIcon
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
-import com.baytna.app.data.repo.HouseholdSnapshot
+import com.baytna.app.ui.theme.LocalHouseColors
 import com.baytna.domain.finance.BudgetDraft
+import com.baytna.domain.finance.BudgetMath
+import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.CategoryBudgetLine
 import com.baytna.domain.finance.DraftLimit
 import com.baytna.domain.model.AccountType
-import com.baytna.domain.finance.BudgetMath
-import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.model.AllocationType
+import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.model.CategoryType
 import com.baytna.domain.money.Money
 import com.baytna.domain.money.MoneyParser
@@ -142,8 +135,12 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
     }
     var reviewing by rememberSaveable(month.toString()) { mutableStateOf(false) }
 
-    LazyColumn(Modifier.imePadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
+    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(key = "top") {
+            PageTop(stringResource(R.string.family_rooms), LocalHouseColors.current.wall, LocalHouseColors.current.onWall, Modifier.bleed(16.dp)) {
+                MonthSelector(month, vm::setMonth, starts = state.monthStarts)
+            }
+        }
         val bs = budgetState
         if (reviewing) {
             item {
@@ -170,7 +167,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
             item {
                 SectionCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Filled.TrackChanges, MaterialTheme.colorScheme.primary, size = 64.dp)
+                        LitIcon(Ph.Target)
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.no_budget_for, Fmt.monthTitle(month, locale)), style = MaterialTheme.typography.titleMedium,
@@ -207,7 +204,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
 
         item {
             SectionCard(
-                title = stringResource(R.string.zero_based_plan), icon = Icons.Filled.CalendarMonth,
+                title = stringResource(R.string.zero_based_plan), icon = Ph.CalendarDots,
                 action = stringResource(R.string.edit), onAction = { editIncome = true },
                 info = { Text(stringResource(R.string.allocations_not_transactions)) },
             ) {
@@ -244,7 +241,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
 
         item {
             SectionCard(
-                title = stringResource(R.string.category_limits), icon = Icons.Filled.Category,
+                title = stringResource(R.string.category_limits), icon = Ph.SquaresFour,
                 action = stringResource(R.string.add),
                 onAction = { editAllocation = AllocationEdit(AllocationType.CATEGORY_LIMIT, null, accountShown) },
             ) {
@@ -273,7 +270,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                             .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconBadge(CategoryIcons.of(cat?.icon ?: "other"), cat?.colorValue() ?: MaterialTheme.colorScheme.primary)
+                        LitIcon(CategoryIcons.of(cat?.icon ?: "other"))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -309,7 +306,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
 
         item {
             SectionCard {
-                SectionTitle(stringResource(R.string.savings_and_reserve), Icons.Filled.Savings)
+                SectionTitle(stringResource(R.string.savings_and_reserve), Ph.PiggyBank)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { editAllocation = AllocationEdit(AllocationType.SAVINGS, null) }) { Text(stringResource(R.string.add_savings)) }
                     TextButton(onClick = { editAllocation = AllocationEdit(AllocationType.RESERVE, null) }) { Text(stringResource(R.string.add_reserve)) }
@@ -335,10 +332,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                         Modifier.fillMaxWidth().clickable { editAllocation = AllocationEdit(a.allocationType, a) }.padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IconBadge(
-                            if (a.allocationType == AllocationType.RESERVE) Icons.Filled.Shield else Icons.Filled.Savings,
-                            LocalFinanceColors.current.transfer,
-                        )
+                        LitIcon(if (a.allocationType == AllocationType.RESERVE) Ph.Shield else Ph.PiggyBank)
                         Spacer(Modifier.width(12.dp))
                         Text(a.label?.takeIf { it.isNotBlank() } ?: allocationTypeLabel(a.allocationType), Modifier.weight(1f),
                             maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -416,17 +410,17 @@ internal fun BudgetManageOptions(
     previousTitle: String, hasSpending: Boolean, canImport: Boolean, onFill: () -> Unit, onImport: () -> Unit, onDelete: () -> Unit,
 ) {
     ManageRow(
-        Icons.Filled.History, stringResource(R.string.budget_fill_spending),
+        Ph.ClockCounterClockwise, stringResource(R.string.budget_fill_spending),
         if (hasSpending) stringResource(R.string.budget_fill_hint) else stringResource(R.string.budget_no_spending, previousTitle),
         enabled = hasSpending, onClick = onFill,
     )
     ManageRow(
-        Icons.Filled.ContentCopy, stringResource(R.string.create_from_last_month),
+        Ph.Copy, stringResource(R.string.create_from_last_month),
         if (canImport) stringResource(R.string.budget_import_hint, previousTitle) else stringResource(R.string.budget_nothing_to_import, previousTitle),
         enabled = canImport, onClick = onImport,
     )
     ManageRow(
-        Icons.Filled.Delete, stringResource(R.string.budget_delete), stringResource(R.string.budget_delete_hint),
+        Ph.Trash, stringResource(R.string.budget_delete), stringResource(R.string.budget_delete_hint),
         color = MaterialTheme.colorScheme.error, onClick = onDelete,
     )
 }
@@ -547,7 +541,7 @@ private fun BudgetDraftCard(
     val valid = income != null && savings != null && validLimits.size == limits.size
 
     BackHandler(onBack = onCancel)
-    SectionCard(title = stringResource(R.string.draft_title, Fmt.monthTitle(month, locale)), icon = Icons.Filled.TrackChanges) {
+    SectionCard(title = stringResource(R.string.draft_title, Fmt.monthTitle(month, locale)), icon = Ph.Target) {
         val note = MaterialTheme.typography.bodyMedium
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
         Text(stringResource(R.string.draft_explainer, Fmt.monthTitle(sourceMonth, locale)), style = note, color = muted)
@@ -562,14 +556,14 @@ private fun BudgetDraftCard(
         Spacer(Modifier.height(12.dp))
         DraftField(stringResource(R.string.planning_income), text(INCOME_KEY, draft.income), income == null) { edits = edits + (INCOME_KEY to it) }
         Spacer(Modifier.height(16.dp))
-        SectionTitle(stringResource(R.string.category_limits), Icons.Filled.Category)
+        SectionTitle(stringResource(R.string.category_limits), Ph.SquaresFour)
         if (draftByAccount.limits.any { it.accountId != null }) {
             SwitchRow(stringResource(R.string.limit_split), byAccount, { byAccount = it }, style = note)
         }
         suggestedLimits.forEach { l ->
             val cat = state.snapshot.categoriesById[l.categoryId]
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(CategoryIcons.of(cat?.icon ?: "other"), cat?.colorValue() ?: MaterialTheme.colorScheme.primary)
+                LitIcon(CategoryIcons.of(cat?.icon ?: "other"))
                 Spacer(Modifier.width(12.dp))
                 val account = when {
                     l.accountId != null -> limitAccountName(l.accountId!!, state.snapshot)
@@ -586,7 +580,7 @@ private fun BudgetDraftCard(
             Text(stringResource(R.string.draft_left_out, money(draft.leftOut)), style = MaterialTheme.typography.bodySmall, color = muted)
         }
         Spacer(Modifier.height(16.dp))
-        SectionTitle(stringResource(R.string.savings_allocations), Icons.Filled.Savings)
+        SectionTitle(stringResource(R.string.savings_allocations), Ph.PiggyBank)
         Spacer(Modifier.height(8.dp))
         DraftField(stringResource(R.string.savings_allocation), text(SAVINGS_KEY, draft.savings), savings == null) { edits = edits + (SAVINGS_KEY to it) }
 

@@ -1,19 +1,13 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import com.baytna.app.ui.StatusTag
-import com.baytna.app.ui.Tone
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,19 +16,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,66 +36,63 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import com.baytna.app.ui.SwitchRow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.baytna.app.ui.Fmt
-import com.baytna.app.ui.currentLocale
 import com.baytna.app.R
 import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.data.db.CategoryEntity
 import com.baytna.app.data.db.MemberEntity
 import com.baytna.app.ui.AppState
-import com.baytna.app.ui.sharedCard
 import com.baytna.app.ui.CategoryIcons
 import com.baytna.app.ui.EmptyState
+import com.baytna.app.ui.Fmt
 import com.baytna.app.ui.MainViewModel
+import com.baytna.app.ui.PageBar
 import com.baytna.app.ui.Routes
 import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.SwitchRow
+import com.baytna.app.ui.Tone
 import com.baytna.app.ui.TransactionRow
-import com.baytna.app.ui.colorValue
-import com.baytna.app.ui.resolvedColor
-import com.baytna.app.ui.theme.CategoryPalette
-import com.baytna.app.ui.displayName
-import com.baytna.app.ui.money
 import com.baytna.app.ui.currencyName
 import com.baytna.app.ui.currencySymbol
+import com.baytna.app.ui.currentLocale
+import com.baytna.app.ui.displayName
+import com.baytna.app.ui.house.LitIcon
+import com.baytna.app.ui.house.Ph
+import com.baytna.app.ui.house.PortraitWindow
+import com.baytna.app.ui.money
+import com.baytna.app.ui.resolvedColor
+import com.baytna.app.ui.sharedCard
+import com.baytna.app.ui.theme.CategoryPalette
 import com.baytna.domain.model.AccountType
 import com.baytna.domain.model.CategoryType
 import com.baytna.domain.model.TransactionType
+import com.baytna.domain.money.CurrencyCode
 import com.baytna.domain.money.Money
 import com.baytna.domain.money.MoneyParser
-import com.baytna.domain.money.CurrencyCode
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SubScreen(title: String, nav: NavController, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(title, Modifier.semantics { heading() }) },
-            navigationIcon = {
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-            },
-            actions = { actions() },
-        )
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        PageBar(title, { nav.popBackStack() }) { actions() }
         content()
     }
 }
@@ -145,17 +133,18 @@ fun AccountsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         return
     }
     SubScreen(stringResource(R.string.accounts), nav, actions = {
-        IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_account)) }
+        IconButton(onClick = { creating = true }) { Icon(Ph.Plus, stringResource(R.string.add_account)) }
     }) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(snapshot.accounts, key = { it.id }) { a ->
                 ListItem(
+                    leadingContent = { LitIcon(accountIcon(a.type)) },
                     headlineContent = { Text(a.name) },
                     supportingContent = {
                         val owner = a.ownerUserId?.let { snapshot.membersById[it]?.displayName }
                         TagLine(listOfNotNull(accountTypeLabel(a.type), owner.takeIf { !a.isShared }).joinToString(" · ")) {
-                            if (a.isShared) StatusTag(stringResource(R.string.shared), Tone.NEUTRAL, icon = Icons.Filled.Group)
-                            if (!a.isActive) StatusTag(stringResource(R.string.archived), Tone.NEUTRAL, icon = Icons.Filled.Archive)
+                            if (a.isShared) StatusTag(stringResource(R.string.shared), Tone.NEUTRAL, icon = Ph.UsersThree)
+                            if (!a.isActive) StatusTag(stringResource(R.string.archived), Tone.NEUTRAL, icon = Ph.Archive)
                         }
                     },
                     trailingContent = {
@@ -189,7 +178,7 @@ fun AccountDetailScreen(vm: MainViewModel, state: AppState.Ready, accountId: Str
         return
     }
     SubScreen(account.name, nav, actions = {
-        IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit)) }
+        IconButton(onClick = { editing = true }) { Icon(Ph.PencilSimple, stringResource(R.string.edit)) }
     }) {
         LazyColumn {
             if (account.type == AccountType.CREDIT_CARD) {
@@ -353,7 +342,7 @@ fun CategoriesScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControlle
     var editing by remember { mutableStateOf<CategoryEntity?>(null) }
     var creating by remember { mutableStateOf(false) }
     SubScreen(stringResource(R.string.categories), nav, actions = {
-        IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_category)) }
+        IconButton(onClick = { creating = true }) { Icon(Ph.Plus, stringResource(R.string.add_category)) }
     }) {
         LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
             listOf(CategoryType.EXPENSE to R.string.expense_categories, CategoryType.INCOME to R.string.income_categories).forEach { (type, title) ->
@@ -363,15 +352,11 @@ fun CategoriesScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControlle
                 }
                 items(state.snapshot.categories.filter { it.type == type }, key = { it.id }) { c ->
                     val archivedText = stringResource(R.string.archived)
-                    val support: (@Composable () -> Unit)? = if (!c.isActive) { { TagLine { StatusTag(archivedText, Tone.NEUTRAL, icon = Icons.Filled.Archive) } } } else null
+                    val support: (@Composable () -> Unit)? = if (!c.isActive) { { TagLine { StatusTag(archivedText, Tone.NEUTRAL, icon = Ph.Archive) } } } else null
                     ListItem(
                         headlineContent = { Text(c.displayName()) },
                         supportingContent = support,
-                        leadingContent = {
-                            Box(Modifier.size(36.dp).background(c.colorValue().copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
-                                Icon(CategoryIcons.of(c.icon), null, tint = c.colorValue())
-                            }
-                        },
+                        leadingContent = { LitIcon(CategoryIcons.of(c.icon)) },
                         trailingContent = {
                             val label = c.displayName()
                             Switch(c.isActive, { active -> vm.launch { setCategoryActive(c.id, active, c.version) } },
@@ -425,7 +410,7 @@ private fun CategoryDialog(vm: MainViewModel, state: AppState.Ready, existing: C
                                     .then(if (c == color) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (c == color) Icon(Icons.Filled.Check, null, tint = CategoryPalette.swatchCheck, modifier = Modifier.size(20.dp))
+                                if (c == color) Icon(Ph.Check, null, tint = CategoryPalette.swatchCheck, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -451,15 +436,16 @@ fun MembersScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
     var editing by remember { mutableStateOf<MemberEntity?>(null) }
     var adding by remember { mutableStateOf(false) }
     SubScreen(stringResource(R.string.members), nav, actions = {
-        IconButton(onClick = { adding = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_member)) }
+        IconButton(onClick = { adding = true }) { Icon(Ph.Plus, stringResource(R.string.add_member)) }
     }) {
         LazyColumn(contentPadding = PaddingValues(vertical = 8.dp)) {
-            items(state.snapshot.members, key = { it.id }) { m ->
+            itemsIndexed(state.snapshot.members, key = { _, m -> m.id }) { i, m ->
                 ListItem(
+                    leadingContent = { PortraitWindow(m.displayName, i, Modifier.width(56.dp).clearAndSetSemantics { }) },
                     headlineContent = { Text(m.displayName) },
                     supportingContent = {
                         TagLine(stringResource(if (m.role.name == "OWNER") R.string.role_owner else R.string.role_member)) {
-                            if (m.id == state.me.id) StatusTag(stringResource(R.string.this_phone), Tone.GOOD, icon = Icons.Filled.PhoneAndroid)
+                            if (m.id == state.me.id) StatusTag(stringResource(R.string.this_phone), Tone.GOOD, icon = Ph.DeviceMobile)
                         }
                     },
                     modifier = Modifier.clickable { editing = m },

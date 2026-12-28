@@ -2,11 +2,6 @@ package com.baytna.app.ui.screens
 
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.ui.graphics.Color
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material3.Icon
 import com.baytna.app.ui.DetailsSheet
 import com.baytna.app.ui.HeroAmount
@@ -70,7 +65,7 @@ import com.baytna.app.data.repo.monthlyMinor
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.SectionCard
-import com.baytna.app.ui.EmptyState
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.domain.finance.CardStatus
@@ -117,7 +112,7 @@ internal fun CardSection(vm: MainViewModel, state: AppState.Ready, card: Account
     val owed = if (balance.isNegative) -balance else Money.ZERO
 
     Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionCard(title = stringResource(R.string.card_next_payment), icon = Icons.Filled.CreditCard) {
+        SectionCard(title = stringResource(R.string.card_next_payment), icon = Ph.CreditCard) {
             if (status == null) {
                 HeroFigure(stringResource(R.string.card_owed), money(owed, currency = cur), MaterialTheme.colorScheme.onSurface)
                 Caption(stringResource(R.string.card_needs_due_day))
@@ -163,7 +158,7 @@ internal fun CardSection(vm: MainViewModel, state: AppState.Ready, card: Account
             ) {
                 Text(stringResource(R.string.card_debt), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Text(money(owed + stillToCome, currency = cur), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Ph.CaretRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (showDebt) DetailsSheet(stringResource(R.string.card_debt), onDismiss = { showDebt = false }) {
@@ -183,7 +178,7 @@ internal fun CardSection(vm: MainViewModel, state: AppState.Ready, card: Account
             }
         }
 
-        SectionCard(title = stringResource(R.string.card_subscriptions), icon = Icons.Filled.Autorenew) {
+        SectionCard(title = stringResource(R.string.card_subscriptions), icon = Ph.Repeat) {
             if (subs.isEmpty()) {
                 Caption(stringResource(R.string.card_no_subscriptions))
             } else {
@@ -197,7 +192,7 @@ internal fun CardSection(vm: MainViewModel, state: AppState.Ready, card: Account
         }
 
         if (installments.isNotEmpty()) {
-            SectionCard(title = stringResource(R.string.card_installments), icon = Icons.Filled.CalendarMonth) {
+            SectionCard(title = stringResource(R.string.card_installments), icon = Ph.CalendarDots) {
                 installments.forEach { r ->
                     val (n, total) = r.installmentProgress() ?: return@forEach
                     Row(Modifier.padding(top = 6.dp)) {
@@ -333,7 +328,7 @@ fun SubscriptionsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavContro
     SubScreen(stringResource(R.string.subscriptions), nav) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
-                SectionCard(title = stringResource(R.string.all_subscriptions), icon = Icons.Filled.Autorenew,
+                SectionCard(title = stringResource(R.string.all_subscriptions), icon = Ph.Repeat,
                     info = { Text(stringResource(R.string.add_subscription_hint)) }) {
                     if (subs.isEmpty()) {
                         Caption(stringResource(R.string.no_subscriptions))

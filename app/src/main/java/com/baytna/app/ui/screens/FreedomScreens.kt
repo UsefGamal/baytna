@@ -1,7 +1,5 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -10,6 +8,7 @@ import com.baytna.app.ui.HeroAmount
 import com.baytna.app.ui.DetailsSheet
 import com.baytna.app.ui.StatusTag
 import com.baytna.app.ui.Tone
+import com.baytna.app.ui.house.Ph
 import com.baytna.domain.time.MonthStarts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,13 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -141,7 +133,7 @@ internal fun FiCard(status: FiStatus, settings: FiSettings, onOpen: (() -> Unit)
     val locale = currentLocale()
     SectionCard(
         title = stringResource(R.string.fi_title),
-        icon = Icons.Filled.Flag,
+        icon = Ph.Flag,
         action = onOpen?.let { stringResource(R.string.fi_see_details) },
         onAction = onOpen,
         info = { Text(stringResource(R.string.fi_number_basis, money(status.yearlySpending), settings.multiplier, status.basedOnMonths)) },
@@ -213,7 +205,7 @@ fun FreedomScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) 
 private fun MilestonesCard(status: FiStatus, vm: MainViewModel) {
     val planning by vm.planning.collectAsStateWithLifecycle()
     val goalName = emergencyGoal(planning)?.name
-    SectionCard(title = stringResource(R.string.fi_milestones), icon = Icons.Filled.EmojiEvents, info = {
+    SectionCard(title = stringResource(R.string.fi_milestones), icon = Ph.Trophy, info = {
         status.milestones.forEach { m ->
             Text(milestoneTitle(m.kind), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
             milestoneHint(m.kind, goalName)?.let { Muted(it) }
@@ -284,7 +276,7 @@ internal fun SavingsRateCard(status: FiStatus, settings: FiSettings) {
     val grid = MaterialTheme.colorScheme.outlineVariant
     val target = settings.savingsRateTarget
     val noIncome = stringResource(R.string.fi_no_income)
-    SectionCard(title = stringResource(R.string.fi_savings_rate), icon = Icons.Filled.Savings,
+    SectionCard(title = stringResource(R.string.fi_savings_rate), icon = Ph.PiggyBank,
         info = { Text(stringResource(R.string.fi_savings_rate_helper)) }) {
         val maxTenths = (status.savingsRates.mapNotNull { it.rateTenths }.maxOrNull() ?: 0L)
             .coerceAtLeast((target ?: 0) * 10L).coerceIn(100L, 1000L)
@@ -339,7 +331,7 @@ private fun FiSettingsCard(vm: MainViewModel, state: AppState.Ready) {
         vm.setFiSettings(multiplier, bps, target)
     var editing by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.fi_settings)
-    SectionCard(title = title, icon = Icons.Filled.Tune, action = stringResource(R.string.edit), onAction = { editing = true }) {
+    SectionCard(title = title, icon = Ph.SlidersHorizontal, action = stringResource(R.string.edit), onAction = { editing = true }) {
         Text(stringResource(R.string.fi_multiplier, s.fiMultiplier), style = MaterialTheme.typography.bodyMedium)
         Text(stringResource(R.string.fi_return, tenths(s.fiRealReturnBps / 10L, locale)), style = MaterialTheme.typography.bodyMedium)
         Text(if (s.savingsRateTarget == 0) stringResource(R.string.fi_target_none)
@@ -374,8 +366,8 @@ internal fun Stepper(
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        IconButton(onClick = onLess, enabled = canLess) { Icon(Icons.Filled.Remove, contentDescription = lessLabel) }
-        IconButton(onClick = onMore, enabled = canMore) { Icon(Icons.Filled.Add, contentDescription = moreLabel) }
+        IconButton(onClick = onLess, enabled = canLess) { Icon(Ph.Minus, contentDescription = lessLabel) }
+        IconButton(onClick = onMore, enabled = canMore) { Icon(Ph.Plus, contentDescription = moreLabel) }
     }
 }
 

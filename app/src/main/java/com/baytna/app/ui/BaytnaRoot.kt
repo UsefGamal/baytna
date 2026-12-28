@@ -1,103 +1,103 @@
 package com.baytna.app.ui
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import com.baytna.app.ui.house.Ph
-import com.baytna.app.ui.house.arch
-import com.baytna.app.ui.theme.LocalHouseColors
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
-import kotlinx.coroutines.flow.first
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.NavController
 import androidx.navigation.navArgument
 import com.baytna.app.AppContainer
 import com.baytna.app.R
-import com.baytna.app.ui.screens.CapturedScreen
-import com.baytna.app.ui.screens.MonthReviewScreen
-import com.baytna.app.ui.screens.PeriodReviewScreen
-import com.baytna.app.ui.screens.HoldingDetailScreen
-import com.baytna.app.ui.screens.HoldingEditScreen
-import com.baytna.app.ui.screens.InvestmentsScreen
-import com.baytna.app.ui.screens.InvestImportScreen
-import com.baytna.app.ui.screens.SubscriptionsScreen
-import com.baytna.app.ui.screens.DebtDetailScreen
-import com.baytna.app.ui.screens.DebtsScreen
-import com.baytna.app.ui.screens.RatesScreen
-import com.baytna.app.ui.screens.GameyaDetailScreen
-import com.baytna.app.ui.screens.GameyasScreen
+import com.baytna.app.ui.house.Ph
+import com.baytna.app.ui.house.arch
 import com.baytna.app.ui.screens.AccountDetailScreen
-import com.baytna.app.ui.screens.ActivityScreen
-import com.baytna.app.ui.screens.GoalDetailScreen
-import com.baytna.app.ui.screens.RecurringScreen
-import com.baytna.app.ui.screens.ReportsScreen
 import com.baytna.app.ui.screens.AccountsScreen
+import com.baytna.app.ui.screens.ActivityScreen
 import com.baytna.app.ui.screens.BudgetsScreen
+import com.baytna.app.ui.screens.CapturedScreen
 import com.baytna.app.ui.screens.CategoriesScreen
 import com.baytna.app.ui.screens.CloudScreen
+import com.baytna.app.ui.screens.DataScreen
+import com.baytna.app.ui.screens.DebtDetailScreen
+import com.baytna.app.ui.screens.DebtsScreen
+import com.baytna.app.ui.screens.FamilyScreen
+import com.baytna.app.ui.screens.GameyaDetailScreen
+import com.baytna.app.ui.screens.GameyasScreen
+import com.baytna.app.ui.screens.GoalDetailScreen
+import com.baytna.app.ui.screens.HoldingDetailScreen
+import com.baytna.app.ui.screens.HoldingEditScreen
 import com.baytna.app.ui.screens.HomeScreen
 import com.baytna.app.ui.screens.InsightsScreen
+import com.baytna.app.ui.screens.InvestImportScreen
+import com.baytna.app.ui.screens.InvestmentsScreen
 import com.baytna.app.ui.screens.MembersScreen
-import com.baytna.app.ui.screens.DataScreen
-import com.baytna.app.ui.screens.FamilyScreen
+import com.baytna.app.ui.screens.MonthReviewScreen
 import com.baytna.app.ui.screens.OnboardingScreen
+import com.baytna.app.ui.screens.PeriodReviewScreen
+import com.baytna.app.ui.screens.RatesScreen
+import com.baytna.app.ui.screens.RecurringScreen
+import com.baytna.app.ui.screens.ReportsScreen
+import com.baytna.app.ui.screens.SubscriptionsScreen
 import com.baytna.app.ui.screens.TourScreen
 import com.baytna.app.ui.screens.TransactionEditScreen
 import com.baytna.app.ui.screens.TransactionsScreen
+import com.baytna.app.ui.theme.LocalHouseColors
+import kotlinx.coroutines.flow.first
 
 private data class Tab(val route: String, val label: Int, val icon: ImageVector, val solid: ImageVector)
 
@@ -227,14 +227,13 @@ private fun MainScaffold(
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val onTab = currentRoute in barRoutes
-    // The sky of Home and the Diary and the wall of Add and of a room continue behind the status bar; the bottom edge keeps the page's own color.
+    // The sky of Home, the Diary and Insights, and the wall every other page starts with, continue behind the status bar; the bottom edge keeps the page's own color.
     val page = MaterialTheme.colorScheme.background
     val top = when {
-        currentRoute == "home" || currentRoute == "transactions" || currentRoute?.startsWith("history") == true -> LocalHouseColors.current.sky
-        currentRoute?.startsWith("tx?") == true || currentRoute?.startsWith("room/") == true -> LocalHouseColors.current.wall
+        currentRoute == null || currentRoute == "tour" || currentRoute.startsWith("review/") -> page
+        currentRoute == "home" || currentRoute == "transactions" || currentRoute == "insights" || currentRoute.startsWith("history") -> LocalHouseColors.current.sky
         currentRoute == "savings" -> LocalHouseColors.current.dusk
-        currentRoute == "family" -> LocalHouseColors.current.wall
-        else -> page
+        else -> LocalHouseColors.current.wall
     }
     Scaffold(
         modifier = Modifier.drawBehind {

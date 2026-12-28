@@ -23,8 +23,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -242,7 +240,7 @@ internal fun NumberPad(onKey: (Char) -> Unit, onClear: () -> Unit) {
                             else Modifier.clickable(role = Role.Button) { onKey(key) }
                         Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).then(press), contentAlignment = Alignment.Center) {
                             when (key) {
-                                DELETE -> Icon(Icons.AutoMirrored.Filled.Backspace, delete, Modifier.size(24.dp))
+                                DELETE -> Icon(Ph.Backspace, delete, Modifier.size(24.dp))
                                 '.' -> Text(symbols.decimalSeparator.toString(), Modifier.semantics { contentDescription = point },
                                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                                 else -> Text((symbols.zeroDigit + (key - '0')).toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)

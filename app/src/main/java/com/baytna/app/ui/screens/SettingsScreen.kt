@@ -13,16 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Fingerprint
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +56,7 @@ import com.baytna.app.ui.StatusTag
 import com.baytna.app.ui.SwitchRow
 import com.baytna.app.ui.Tone
 import com.baytna.app.ui.currentLocale
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.lock.AppLock
 import com.baytna.app.ui.lock.findFragmentActivity
 import com.baytna.domain.time.CAIRO
@@ -94,15 +85,15 @@ fun SettingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
                 SectionCard(title = stringResource(R.string.household)) {
-                    NavRow(Icons.Filled.CalendarMonth, stringResource(R.string.budget_month),
+                    NavRow(Ph.CalendarDots, stringResource(R.string.budget_month),
                         fact = if (day == 1) stringResource(R.string.month_starts_calendar) else stringResource(R.string.month_starts_on_day, day),
                     ) { open = Setting.MONTH }
                 }
             }
             item {
                 SectionCard(title = stringResource(R.string.this_phone)) {
-                    NavRow(Icons.Filled.Person, stringResource(R.string.this_phone_belongs_to), fact = state.me.displayName) { open = Setting.OWNER }
-                    SwitchSetting(Icons.Filled.Fingerprint, stringResource(R.string.app_lock), stringResource(R.string.app_lock_hint), state.settings.appLock) { on ->
+                    NavRow(Ph.User, stringResource(R.string.this_phone_belongs_to), fact = state.me.displayName) { open = Setting.OWNER }
+                    SwitchSetting(Ph.Fingerprint, stringResource(R.string.app_lock), stringResource(R.string.app_lock_hint), state.settings.appLock) { on ->
                         val activity = context.findFragmentActivity()
                         when {
                             activity == null -> Unit
@@ -117,9 +108,9 @@ fun SettingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             }
             item {
                 SectionCard(title = stringResource(R.string.appearance)) {
-                    NavRow(Icons.Filled.DarkMode, stringResource(R.string.settings_mode), fact = stringResource(themeLabel(state.settings.themeMode))) { open = Setting.THEME }
-                    NavRow(Icons.Filled.Palette, stringResource(R.string.color_theme), fact = stringResource(paletteLabel(state.settings.palette))) { open = Setting.COLORS }
-                    NavRow(Icons.Filled.Language, stringResource(R.string.language), fact = if (arabic) "العربية" else "English") { open = Setting.LANGUAGE }
+                    NavRow(Ph.Moon, stringResource(R.string.settings_mode), fact = stringResource(themeLabel(state.settings.themeMode))) { open = Setting.THEME }
+                    NavRow(Ph.Palette, stringResource(R.string.color_theme), fact = stringResource(paletteLabel(state.settings.palette))) { open = Setting.COLORS }
+                    NavRow(Ph.Globe, stringResource(R.string.language), fact = if (arabic) "العربية" else "English") { open = Setting.LANGUAGE }
                 }
             }
         }
@@ -190,7 +181,7 @@ internal fun NavRow(icon: ImageVector, label: String, fact: String? = null, tag:
         headlineContent = { Text(label) },
         supportingContent = line,
         leadingContent = { Icon(icon, null) },
-        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+        trailingContent = { Icon(Ph.CaretRight, null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
     )
@@ -216,10 +207,10 @@ internal fun BudgetMonthSetting(vm: MainViewModel, state: AppState.Ready) {
             style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f),
         )
         IconButton(onClick = { vm.setMonthStartDay(day - 1) }, enabled = day > 1) {
-            Icon(Icons.Filled.Remove, contentDescription = stringResource(R.string.month_start_earlier))
+            Icon(Ph.Minus, contentDescription = stringResource(R.string.month_start_earlier))
         }
         IconButton(onClick = { vm.setMonthStartDay(day + 1) }, enabled = day < MAX_MONTH_START_DAY) {
-            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.month_start_later))
+            Icon(Ph.Plus, contentDescription = stringResource(R.string.month_start_later))
         }
     }
     // The month in progress with its real dates, so the example never differs from the month selectors.

@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.baytna.app.data.repo.toAllocation
 import com.baytna.app.ui.DetailsSheet
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.theme.LocalHouseColors
 import com.baytna.domain.finance.BudgetMath
 import com.baytna.domain.time.Period
@@ -32,14 +33,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AssistChip
 import androidx.compose.runtime.mutableStateListOf
 import com.baytna.app.ui.SectionCard
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -297,17 +293,17 @@ fun TransactionEditScreen(
             CompositionLocalProvider(LocalContentColor provides house.onWall) {
                 if (existing != null && live != null) {
                     IconButton(onClick = { nav.navigate(Routes.editTransaction(duplicateOf = existing.id)) }) {
-                        Icon(Icons.Filled.ContentCopy, stringResource(R.string.duplicate))
+                        Icon(Ph.Copy, stringResource(R.string.duplicate))
                     }
                     if (live.deletedAt == null) {
-                        IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+                        IconButton(onClick = { confirmDelete = true }) { Icon(Ph.Trash, stringResource(R.string.delete)) }
                     } else {
                         IconButton(onClick = { vm.launch { restoreTransaction(live.id, live.version) } }) {
-                            Icon(Icons.Filled.Restore, stringResource(R.string.restore))
+                            Icon(Ph.ArrowCounterClockwise, stringResource(R.string.restore))
                         }
                     }
                 }
-                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Filled.Close, stringResource(R.string.close)) }
+                IconButton(onClick = { nav.popBackStack() }) { Icon(Ph.X, stringResource(R.string.close)) }
             }
         }
 
@@ -409,7 +405,7 @@ fun TransactionEditScreen(
                             )
                             if (splitLines.size > 2) {
                                 IconButton(onClick = { splitLines.removeAt(i) }) {
-                                    Icon(Icons.Filled.Close, stringResource(R.string.split_remove_line, i + 1))
+                                    Icon(Ph.X, stringResource(R.string.split_remove_line, i + 1))
                                 }
                             }
                         }

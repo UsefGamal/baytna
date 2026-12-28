@@ -1,10 +1,5 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.height
 import com.baytna.app.ui.HeroAmount
@@ -27,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baytna.app.R
@@ -35,8 +29,8 @@ import com.baytna.app.data.repo.stockPrices
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
-import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.domain.invest.Bucket
 import com.baytna.domain.invest.PortfolioHistory
 import com.baytna.domain.money.Money
@@ -93,7 +87,7 @@ internal fun rememberInvestParts(vm: MainViewModel, state: AppState.Ready, amoun
 @Composable
 internal fun TargetCheckCard(vm: MainViewModel, state: AppState.Ready, onOpenPlan: () -> Unit) {
     if (!state.snapshot.household.savingsPlan.isSet) {
-        SectionCard(title = stringResource(R.string.target_title), icon = Icons.Filled.TrackChanges) {
+        SectionCard(title = stringResource(R.string.target_title), icon = Ph.Target) {
             Text(stringResource(R.string.target_no_plan), style = MaterialTheme.typography.bodyLarge)
             Button(onClick = onOpenPlan) { Text(stringResource(R.string.plan_create)) }
         }
@@ -110,7 +104,7 @@ internal fun TargetCheckCard(vm: MainViewModel, state: AppState.Ready, onOpenPla
 @Composable
 private fun BuyNextCard(check: TargetCheck, onOpenPlan: () -> Unit) {
     val buy = check.buy
-    SectionCard(title = stringResource(R.string.target_buy_next), icon = Icons.Filled.ShoppingCart, action = stringResource(R.string.target_open_plan), onAction = onOpenPlan) {
+    SectionCard(title = stringResource(R.string.target_buy_next), icon = Ph.ShoppingCart, action = stringResource(R.string.target_open_plan), onAction = onOpenPlan) {
         if (buy == null) {
             Text(stringResource(R.string.target_no_invest), style = MaterialTheme.typography.bodyMedium)
         } else {
@@ -127,7 +121,7 @@ private fun BuyNextCard(check: TargetCheck, onOpenPlan: () -> Unit) {
 private fun CompareCard(view: TargetView) {
     val check = view.check
     val long = check.months?.let { it > LONG_MONTHS } == true
-    SectionCard(title = stringResource(R.string.target_title), icon = Icons.Filled.TrackChanges, info = {
+    SectionCard(title = stringResource(R.string.target_title), icon = Ph.Target, info = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.target_marker_hint))
             if (!check.onTarget && check.topUp.isPositive) {
@@ -168,8 +162,8 @@ private fun TargetRowView(row: TargetRow) {
             Spacer(Modifier.width(8.dp))
             when (row.status) {
                 TargetStatus.ON_TARGET -> StatusTag(status, Tone.GOOD)
-                TargetStatus.ABOVE -> StatusTag(status, Tone.WARN, icon = Icons.Filled.ArrowUpward)
-                TargetStatus.BELOW -> StatusTag(status, Tone.WARN, icon = Icons.Filled.ArrowDownward)
+                TargetStatus.ABOVE -> StatusTag(status, Tone.WARN, icon = Ph.ArrowUp)
+                TargetStatus.BELOW -> StatusTag(status, Tone.WARN, icon = Ph.ArrowDown)
             }
         }
         MarkerBar(

@@ -21,8 +21,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,6 +65,7 @@ import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
 import com.baytna.app.ui.house.CatMood
 import com.baytna.app.ui.house.Mishmish
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.house.RoomWindow
 import com.baytna.app.ui.house.arch
 import com.baytna.app.ui.money
@@ -209,7 +208,7 @@ private fun BigWindow(room: Room, month: YearMonth, onBack: () -> Unit) {
     }
     Column(Modifier.fillMaxWidth().background(house.wall).padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = house.onWall) }
+            IconButton(onClick = onBack) { Icon(Ph.ArrowLeft, stringResource(R.string.back), tint = house.onWall) }
             Column(Modifier.weight(1f).padding(start = 4.dp, top = 4.dp)) {
                 Text(name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = house.onWall,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -4,7 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.WavingHand
 import androidx.activity.compose.BackHandler
@@ -55,7 +55,7 @@ val tourSteps: List<TourStep> = listOf(
     TourStep(Icons.Filled.Home, R.string.tour_home_title, R.string.tour_home_body, "home"),
     TourStep(Icons.Filled.Add, R.string.tour_add_title, R.string.tour_add_body, Routes.editTransaction()),
     TourStep(Icons.Filled.PieChart, R.string.tour_budgets_title, R.string.tour_budgets_body, "budgets"),
-    TourStep(Icons.Filled.MoreHoriz, R.string.tour_more_title, R.string.tour_more_body, "more"),
+    TourStep(Icons.Filled.Group, R.string.tour_family_title, R.string.tour_family_body, "family"),
     TourStep(Icons.Filled.Cloud, R.string.tour_cloud_title, R.string.tour_cloud_body, "cloud"),
 )
 

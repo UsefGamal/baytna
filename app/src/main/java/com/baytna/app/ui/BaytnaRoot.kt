@@ -92,8 +92,8 @@ import com.baytna.app.ui.screens.CloudScreen
 import com.baytna.app.ui.screens.HomeScreen
 import com.baytna.app.ui.screens.InsightsScreen
 import com.baytna.app.ui.screens.MembersScreen
-import com.baytna.app.ui.screens.MoreScreen
 import com.baytna.app.ui.screens.DataScreen
+import com.baytna.app.ui.screens.FamilyScreen
 import com.baytna.app.ui.screens.OnboardingScreen
 import com.baytna.app.ui.screens.TourScreen
 import com.baytna.app.ui.screens.TransactionEditScreen
@@ -106,7 +106,7 @@ private val tabs = listOf(
     Tab("home", R.string.tab_home, Ph.House, Ph.HouseSolid),
     Tab("transactions", R.string.tab_diary, Ph.Receipt, Ph.ReceiptSolid),
     Tab("savings", R.string.tab_roof, Ph.Plant, Ph.PlantSolid),
-    Tab("more", R.string.tab_more, Ph.DotsThreeCircle, Ph.DotsThreeCircleSolid),
+    Tab("family", R.string.tab_family, Ph.UsersThree, Ph.UsersThreeSolid),
 )
 
 /** Pages that keep the bottom bar, with the tab each belongs to: Home's rooms open Budgets, and the Diary opens Insights. */
@@ -233,6 +233,7 @@ private fun MainScaffold(
         currentRoute == "home" || currentRoute == "transactions" || currentRoute?.startsWith("history") == true -> LocalHouseColors.current.sky
         currentRoute?.startsWith("tx?") == true || currentRoute?.startsWith("room/") == true -> LocalHouseColors.current.wall
         currentRoute == "savings" -> LocalHouseColors.current.dusk
+        currentRoute == "family" -> LocalHouseColors.current.wall
         else -> page
     }
     Scaffold(
@@ -282,7 +283,7 @@ private fun MainScaffold(
                         TransactionsScreen(vm, state, nav, initial = filter, standalone = true)
                     }
                     composable("settings") { com.baytna.app.ui.screens.SettingsScreen(vm, state, nav) }
-                    composable("more") { MoreScreen(vm, state, nav) }
+                    composable("family") { FamilyScreen(vm, state, nav) }
                     composable("tour") {
                         TourScreen(
                             onFinish = { vm.setTourSeen(); nav.popBackStack() },

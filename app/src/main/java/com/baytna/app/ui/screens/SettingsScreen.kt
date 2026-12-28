@@ -1,29 +1,27 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.foundation.layout.width
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.core.os.LocaleListCompat
-import com.baytna.app.ui.DetailsSheet
-import com.baytna.app.ui.InfoButton
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Pets
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -31,6 +29,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableDates
@@ -45,19 +45,26 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.os.LocaleListCompat
 import androidx.navigation.NavController
 import com.baytna.app.R
 import com.baytna.app.data.prefs.AppPalette
 import com.baytna.app.data.prefs.ThemeMode
 import com.baytna.app.ui.AppState
+import com.baytna.app.ui.DetailsSheet
 import com.baytna.app.ui.Fmt
+import com.baytna.app.ui.InfoButton
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.MonthSelector
 import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.StatusTag
 import com.baytna.app.ui.SwitchRow
+import com.baytna.app.ui.Tone
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.lock.AppLock
 import com.baytna.app.ui.lock.findFragmentActivity
@@ -105,7 +112,6 @@ fun SettingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                             else -> AppLock.prompt(activity) { vm.setAppLock(on) }
                         }
                     }
-                    SwitchSetting(Icons.Filled.Pets, stringResource(R.string.cat_setting), stringResource(R.string.cat_setting_hint), state.settings.catQuestions) { vm.setCatQuestions(it) }
                     RemindersSetting(vm, state)
                 }
             }
@@ -169,6 +175,27 @@ private fun paletteLabel(p: AppPalette) = when (p) {
 }
 
 /** An on/off setting: the switch covers the whole row, and [hint] sits behind the "i". */
+/** A row that opens a page. [fact] is a line under the name; [tag] is a short state below it, so long names never wrap. */
+@Composable
+internal fun NavRow(icon: ImageVector, label: String, fact: String? = null, tag: String? = null, tone: Tone = Tone.WARN, onClick: () -> Unit) {
+    val line: (@Composable () -> Unit)? = if (fact == null && tag == null) null else {
+        {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (fact != null) Text(fact)
+                if (tag != null) StatusTag(tag, tone)
+            }
+        }
+    }
+    ListItem(
+        headlineContent = { Text(label) },
+        supportingContent = line,
+        leadingContent = { Icon(icon, null) },
+        trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
+
 @Composable
 internal fun SwitchSetting(icon: ImageVector, label: String, hint: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {

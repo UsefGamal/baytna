@@ -9,7 +9,6 @@
     <string name="tab_transactions">Transactions</string>
     <string name="tab_budgets">Budgets</string>
     <string name="tab_insights">Insights</string>
-    <string name="tab_more">More</string>
     <string name="previous_month">Previous month</string>
     <string name="next_month">Next month</string>
     <string name="onboarding_intro">Set up your household. You can change everything later.</string>
@@ -17,7 +16,7 @@
     <string name="household_name">Household name</string>
     <string name="your_name">Your name</string>
     <string name="partner_name">Partner\'s name</string>
-    <string name="partner_name_hint">Everyone in the household sees every transaction. You can add more members later in More › Members.</string>
+    <string name="partner_name_hint">Everyone in the household sees every transaction. You can add more members later in Family › Members.</string>
     <string name="starting_balances">Starting balances</string>
     <string name="default_account_cash">Cash</string>
     <string name="default_account_bank">Bank account</string>
@@ -234,7 +233,7 @@
     <string name="rename_member">Rename</string>
     <string name="role_owner">Owner</string>
     <string name="role_member">Member</string>
-    <string name="members_note">Connect your partner\'s phone from Cloud sync on the More tab.</string>
+    <string name="members_note">Connect your partner\'s phone from Cloud sync on the Family tab.</string>
     <string name="cat_housing">Housing</string>
     <string name="cat_groceries">Groceries</string>
     <string name="cat_utilities">Utilities</string>
@@ -298,7 +297,7 @@
     <string name="entity_member">A member</string>
     <string name="entity_household">The household</string>
     <string name="invite_title">Partner\'s phone</string>
-    <string name="invite_body">Invite each member to sign in on their own phone. Add more members in More › Members. Each code works once and expires in 7 days.</string>
+    <string name="invite_body">Invite each member to sign in on their own phone. Add more members in Family › Members. Each code works once and expires in 7 days.</string>
     <string name="member_connected">Connected</string>
     <string name="invite">Invite</string>
     <string name="new_code">New code</string>
@@ -336,7 +335,7 @@
     <string name="err_invite_used">This invite was already used.</string>
     <string name="err_invite_revoked">This invite was cancelled. Ask for a new code.</string>
     <string name="unlock_title">Enter recovery key</string>
-    <string name="unlock_body">This household is end-to-end encrypted. Type the recovery key from another member\'s phone (More › Cloud sync › Show recovery key) or the one you wrote down.</string>
+    <string name="unlock_body">This household is end-to-end encrypted. Type the recovery key from another member\'s phone (Family › Cloud sync › Show recovery key) or the one you wrote down.</string>
     <string name="recovery_key">Recovery key</string>
     <string name="unlock">Unlock</string>
     <string name="unlocked">Unlocked. Syncing your household.</string>
@@ -607,7 +606,6 @@
     <string name="for_household">Household</string>
     <string name="savings_category_hint">Moving money into your Savings account? Use Transfer instead.</string>
     <string name="use_transfer">Use Transfer</string>
-    <string name="records">Records</string>
     <string name="household">Household</string>
     <string name="sync_status">Sync status</string>
     <string name="app_lock">App lock</string>
@@ -774,7 +772,7 @@
     <string name="cur_name_gold18">Gold 18K (grams)</string>
     <string name="approx_value">≈ %1$s</string>
     <string name="approx_value_at_rate">≈ %1$s at 1 %2$s = %3$s</string>
-    <string name="rate_missing_hint">Set a rate for %1$s in More &gt; Prices and rates to see this in EGP.</string>
+    <string name="rate_missing_hint">Set a rate for %1$s in Family &gt; Prices and rates to see this in EGP.</string>
     <string name="account_currency">Currency</string>
     <string name="account_currency_fixed">Held in %1$s. An account keeps its currency.</string>
     <string name="rate_for_one">EGP for 1 %1$s</string>
@@ -783,7 +781,7 @@
     <string name="worth_in_egp">Worth in EGP</string>
     <string name="amount_received">Amount received</string>
     <string name="converted_hint">Worked out from your exchange rate. Change it if the real figure was different.</string>
-    <string name="rate_needed_hint">No exchange rate yet: type the amount, or set a rate in More &gt; Prices and rates.</string>
+    <string name="rate_needed_hint">No exchange rate yet: type the amount, or set a rate in Family &gt; Prices and rates.</string>
     <string name="rates_title">Prices and rates</string>
     <string name="rates_intro">Totals, budgets and insights are in EGP. Baytna fetches dollar, euro, riyal and gold prices once a day and shares them with your household. A price you type always wins until you tap Use automatic price. Each transaction keeps the EGP value it had when you saved it.</string>
     <string name="rate_not_set">Not set</string>
@@ -1232,7 +1230,7 @@
     <string name="forecast_unconfirmed_hint">Due, but not recorded. Confirm it once it arrives.</string>
     <string name="forecast_main_note">Gam\'eya, debts, savings and yearly costs are taken from %1$s. Each card is paid from the account that last paid it.</string>
     <string name="forecast_use_account">Take them from this account</string>
-    <string name="forecast_no_account">Add an active account in More &gt; Accounts to see its forecast.</string>
+    <string name="forecast_no_account">Add an active account in Family &gt; Accounts to see its forecast.</string>
     <string name="forecast_note">A forecast from your bills, card due dates, gam\'eya, debts, savings plan and yearly costs. Everyday spending is not guessed.</string>
 <string name="review_title">Your %1$s</string>
     <string name="review_open">Month in review</string>
@@ -1380,9 +1378,6 @@
     <string name="salary_invest_hint">Buy in Thndr or your bank, then add it to your investments. If a purchase does not show here, mark this step as done yourself.</string>
     <string name="salary_mark_done">Mark as done</string>
     <string name="salary_undo">Mark as not done</string>
-    <string name="more_month">This month</string>
-    <string name="more_bills">Bills and debts</string>
-    <string name="more_savings">Savings and investing</string>
     <string name="yearly_held">Held for yearly costs</string>
     <string name="forecast_yearly">Yearly costs, this month\'s share</string>
 
@@ -1460,12 +1455,10 @@
     <string name="state_off">Off</string>
     <string name="more_due">%1$d due</string>
     <string name="more_none_due">Nothing due</string>
-    <string name="more_count">%1$d in total</string>
     <string name="more_none_yet">None yet</string>
     <string name="more_to_review">%1$d to review</string>
     <string name="more_late">%1$d late</string>
     <string name="more_old">%1$d old</string>
-    <string name="more_next">Next: %1$s, %2$s</string>
     <string name="settings_mode">Light or dark</string>
     <string name="prices_list">Price of 1 in EGP</string>
     <string name="prices_updates">Updates</string>

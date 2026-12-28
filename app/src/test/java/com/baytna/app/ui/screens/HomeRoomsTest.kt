@@ -61,4 +61,12 @@ class HomeRoomsTest {
         assertTrue(rooms.first().over)
         assertNull(homeRooms(listOf(category(10)), report, mapOf("c10" to Money(20))).single().limit)
     }
+
+    @Test
+    fun `the amount per day follows the tighter of the balance and the budget`() {
+        assertEquals(Money(265), perDay(Money(1_060), Money(5_482), 4))
+        assertEquals(Money(100), perDay(Money(1_060), Money(100), 4))
+        assertEquals(Money(265), perDay(Money(1_060), null, 4))
+        assertNull(perDay(Money(-5), Money(100), 4))
+    }
 }

@@ -6,7 +6,7 @@
     <string name="pick_month">اختر الشهر</string>
     <string name="home_available">جنيه متاح للإنفاق</string>
     <string name="home_left_over">جنيه متبقٍ</string>
-    <string name="per_day_from_budget">%1$s في اليوم من الميزانية</string>
+    <string name="per_day_and_days">%1$s في اليوم، %2$s</string>
     <plurals name="days_left">
         <item quantity="zero">انتهت الأيام</item>
         <item quantity="one">متبقي يوم واحد</item>

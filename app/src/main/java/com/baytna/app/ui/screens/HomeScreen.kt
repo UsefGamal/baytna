@@ -169,7 +169,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         item(key = "sky") {
             HouseSky(
                 vm, state, nav, month, flow, moved, held, heldYearly, current,
-                perDay = SafeToSpendCalculator.of(report, period, today)?.perDay,
+                budgetPerDay = SafeToSpendCalculator.of(report, period, today)?.perDay,
                 daysLeft = if (current) (ChronoUnit.DAYS.between(today, period.endDateInclusive) + 1).toInt() else null,
             )
         }
@@ -220,7 +220,7 @@ private fun Street(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 private fun HouseSky(
     vm: MainViewModel, state: AppState.Ready, nav: NavController, month: YearMonth, flow: CashFlowSummary,
-    moved: Money, held: Money, heldYearly: Money, current: Boolean, perDay: Money?, daysLeft: Int?,
+    moved: Money, held: Money, heldYearly: Money, current: Boolean, budgetPerDay: Money?, daysLeft: Int?,
 ) {
     val house = LocalHouseColors.current
     val available = flow.net - moved - held - heldYearly
@@ -253,13 +253,15 @@ private fun HouseSky(
                             style = MaterialTheme.typography.displayMedium.copy(lineHeight = 1.15.em))
                     }
                     Text(stringResource(if (current) R.string.home_available else R.string.home_left_over), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    val days = daysLeft?.let { pluralStringResource(R.plurals.days_left, it, it) }
-                    listOfNotNull(perDay?.let { stringResource(R.string.per_day_from_budget, shortAmount(it)) }, days).forEach {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    if (daysLeft != null) {
+                        val days = pluralStringResource(R.plurals.days_left, daysLeft, daysLeft)
+                        val perDay = perDay(available, budgetPerDay, daysLeft)
+                        Text(if (perDay == null) days else stringResource(R.string.per_day_and_days, shortAmount(perDay), days),
+                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     }
                 }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(4.dp))
         }
     }
     if (open) {
@@ -272,6 +274,15 @@ private fun HouseSky(
             MonthSelector(month, vm::setMonth, starts = state.monthStarts)
         }
     }
+}
+
+/**
+ * What can be spent each day: the lower of what is available and what the budget still allows, each over the days
+ * left, so the figure under the available amount never promises more than it. Null when nothing is available.
+ */
+internal fun perDay(available: Money, budgetPerDay: Money?, daysLeft: Int): Money? {
+    if (!available.isPositive || daysLeft <= 0) return null
+    return Money(minOf(available.minor / daysLeft, budgetPerDay?.minor ?: Long.MAX_VALUE))
 }
 
 /** One window on Home. [limit] is null for a category without a limit this month. */
@@ -307,7 +318,7 @@ private const val ROOMS_PER_FLOOR = 4
 private fun Rooms(rooms: List<Room>, hasBudget: Boolean, onRoom: (String) -> Unit, onAll: () -> Unit) {
     val house = LocalHouseColors.current
     Column(Modifier.background(house.sky)) {
-        Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(house.wall).padding(horizontal = 6.dp, vertical = 10.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(house.wall).padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 4.dp)) {
             Text(stringResource(if (hasBudget) R.string.rooms_left else R.string.rooms_spent), Modifier.padding(horizontal = 8.dp).semantics { heading() },
                 style = MaterialTheme.typography.labelLarge, color = house.onWall)
             // The last window opens the Budget page.
@@ -352,12 +363,12 @@ private fun WindowCell(
     val house = LocalHouseColors.current
     val label = if (spoken == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = spoken }
     Column(
-        modifier.clickable(role = Role.Button, onClick = onClick).padding(horizontal = 2.dp, vertical = 6.dp).then(label),
+        modifier.clickable(role = Role.Button, onClick = onClick).padding(horizontal = 2.dp, vertical = 4.dp).then(label),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        window(Modifier.width(62.dp))
-        Text(name, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium, color = house.onWall, maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
+        window(Modifier.width(58.dp))
+        Text(name, Modifier.padding(top = 3.dp), style = MaterialTheme.typography.labelMedium, color = house.onWall, maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp), overflow = TextOverflow.Ellipsis)
         if (amount != null) {
             // Over the limit is said in words on a light tag, not by the red shutter alone.
             val tag = if (over) Modifier.background(HouseTokens.Trim, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp) else Modifier

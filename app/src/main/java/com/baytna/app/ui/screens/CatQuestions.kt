@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.navigation.NavController
 import com.baytna.app.R
 import com.baytna.app.data.db.RecurringRuleEntity
@@ -131,14 +132,15 @@ internal fun GroundFloor(questions: List<CatQuestion>, asking: Boolean, next: Re
     val question = left.firstOrNull().takeIf { asking || opened }
     Column {
         Row(
-            Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(colors.ground).padding(top = 18.dp, end = 10.dp).height(IntrinsicSize.Min),
+            // Above the street, so the paws stand on it.
+            Modifier.zIndex(1f).padding(horizontal = 16.dp).fillMaxWidth().background(colors.ground).padding(top = 12.dp, end = 10.dp).height(IntrinsicSize.Min),
         ) {
             Box(Modifier.width(140.dp).fillMaxHeight().heightIn(min = 180.dp), contentAlignment = Alignment.BottomCenter) {
                 FrontDoor(colors, Modifier.width(112.dp).fillMaxHeight())
                 Mishmish(if (question == null) CatMood.ASLEEP else CatMood.LOOKING, Modifier.width(126.dp).offset(y = 8.dp))
             }
             Column(
-                Modifier.weight(1f).padding(bottom = 18.dp).align(Alignment.CenterVertically)
+                Modifier.weight(1f).padding(bottom = 12.dp).align(Alignment.CenterVertically)
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomEnd = 22.dp, bottomStart = 4.dp))
                     .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
             ) {

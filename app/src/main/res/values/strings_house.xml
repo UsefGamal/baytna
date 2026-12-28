@@ -6,7 +6,8 @@
     <string name="pick_month">Choose month</string>
     <string name="home_available">EGP available to spend</string>
     <string name="home_left_over">EGP left over</string>
-    <string name="per_day_from_budget">%1$s a day from the budget</string>
+    <!-- 457 a day, 15 days left -->
+    <string name="per_day_and_days">%1$s a day, %2$s</string>
     <plurals name="days_left">
         <item quantity="one">%1$d day left</item>
         <item quantity="other">%1$d days left</item>

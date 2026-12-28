@@ -1442,7 +1442,6 @@
     <string name="more_details">More details</string>
     <string name="details_show">Show more fields</string>
     <string name="details_hide">Show fewer fields</string>
-    <string name="all_categories">All categories</string>
     <string name="refund_show_all">Show all %1$d expenses</string>
     <string name="receipts_count">Receipts: %1$d</string>
     <string name="installment_payments">Payments: %1$d</string>

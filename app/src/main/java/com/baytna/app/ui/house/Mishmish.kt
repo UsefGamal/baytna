@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 import com.baytna.app.ui.rememberReduceMotion
 import com.baytna.app.ui.theme.CatTokens
@@ -29,6 +30,8 @@ enum class CatMood { LOOKING, HAPPY, ASLEEP }
 
 private const val CAT_WIDTH = 280f
 private const val CAT_HEIGHT = 306f
+private const val HEAD_WIDTH = 220f
+private const val HEAD_HEIGHT = 172f
 
 private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
 
@@ -68,6 +71,14 @@ fun Mishmish(mood: CatMood, modifier: Modifier = Modifier) {
     }
 }
 
+/** Only the head, for peeking over an edge. */
+@Composable
+fun MishmishHead(mood: CatMood, modifier: Modifier = Modifier) {
+    Canvas(modifier.aspectRatio(HEAD_WIDTH / HEAD_HEIGHT)) {
+        scale(size.width / HEAD_WIDTH, pivot = Offset.Zero) { translate(left = -20f) { drawHead(mood) } }
+    }
+}
+
 private fun line(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 private fun DrawScope.shape(path: Path, fill: Color) {
@@ -84,6 +95,11 @@ private fun DrawScope.drawCat(mood: CatMood) = with(CatPaths) {
     drawPath(bodyStripes, CatTokens.Stripe, style = line(9f))
     drawPath(legs, ink, style = line(5f))
     shape(paws, CatTokens.Light)
+    drawHead(mood)
+}
+
+private fun DrawScope.drawHead(mood: CatMood) = with(CatPaths) {
+    val ink = HouseTokens.Ink
     shape(head, CatTokens.Fur)
     drawPath(ears, CatTokens.Pink)
     drawPath(headStripes, CatTokens.Stripe, style = line(8.5f))

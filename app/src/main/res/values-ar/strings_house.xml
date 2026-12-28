@@ -43,4 +43,21 @@
     </plurals>
     <string name="cat_setting">مشمش يسأل</string>
     <string name="cat_setting_hint">القط في الرئيسية يسأل عن أمر واحد في كل مرة. عند الإيقاف يذكر عدد الأمور المنتظرة فقط.</string>
+    <string name="add_title_expense">ماذا اشتريت؟</string>
+    <string name="add_title_income">ماذا وصلك؟</string>
+    <string name="add_title_refund">ماذا استرددت؟</string>
+    <string name="add_title_transfer">إلى أين انتقل المال؟</string>
+    <string name="add_when">متى</string>
+    <string name="add_to_room">أضف إلى %1$s</string>
+    <string name="add_number_pad">إظهار لوحة الأرقام أو إخفاؤها</string>
+    <string name="add_delete_digit">حذف آخر رقم</string>
+    <string name="add_clear_amount">مسح المبلغ</string>
+    <string name="add_point">فاصلة عشرية</string>
+    <string name="add_amount_wrong">هذا ليس مبلغاً صحيحاً.</string>
+    <string name="add_hint_amount">كم كان المبلغ؟</string>
+    <string name="add_hint_room">لأي غرفة هذا؟</string>
+    <string name="add_hint_ready">كل شيء جاهز. هل تريد تغيير شيء بالأسفل؟</string>
+    <string name="add_hint_left">%1$s: يتبقى %2$s بعد هذا.</string>
+    <string name="add_hint_over">%1$s: يتجاوز الحد بمقدار %2$s مع هذا.</string>
+    <string name="add_hint_transfer">نقل المال بين الحسابات ليس إنفاقاً.</string>
 </resources>

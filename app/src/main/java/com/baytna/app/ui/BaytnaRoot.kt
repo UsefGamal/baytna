@@ -17,6 +17,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -224,7 +226,18 @@ private fun MainScaffold(
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val onTab = currentRoute in barRoutes
+    // Home's sky and Add's wall continue behind the status bar; the bottom edge keeps the page's own color.
+    val page = MaterialTheme.colorScheme.background
+    val top = when {
+        currentRoute == "home" -> LocalHouseColors.current.sky
+        currentRoute?.startsWith("tx?") == true -> LocalHouseColors.current.wall
+        else -> page
+    }
     Scaffold(
+        modifier = Modifier.drawBehind {
+            drawRect(page)
+            drawRect(top, size = size.copy(height = size.height / 2))
+        },
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (onTab) {
@@ -233,8 +246,7 @@ private fun MainScaffold(
                 }
             }
         },
-        // Home's sky continues behind the status bar.
-        containerColor = if (currentRoute == "home") LocalHouseColors.current.sky else MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
     ) { padding ->
         // Consume what the scaffold already padded, so top bars and imePadding inside screens don't add the

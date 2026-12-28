@@ -38,4 +38,22 @@
     </plurals>
     <string name="cat_setting">Mishmish asks questions</string>
     <string name="cat_setting_hint">The cat on Home asks about one waiting thing at a time. Off: it only says how many are waiting.</string>
+    <!-- Add: the wall with the amount and the windows. -->
+    <string name="add_title_expense">What did you buy?</string>
+    <string name="add_title_income">What came in?</string>
+    <string name="add_title_refund">What came back?</string>
+    <string name="add_title_transfer">Where did it move?</string>
+    <string name="add_when">When</string>
+    <string name="add_to_room">Add to %1$s</string>
+    <string name="add_number_pad">Show or hide the number pad</string>
+    <string name="add_delete_digit">Delete last digit</string>
+    <string name="add_clear_amount">Clear the amount</string>
+    <string name="add_point">Decimal point</string>
+    <string name="add_amount_wrong">This is not an amount.</string>
+    <string name="add_hint_amount">How much was it?</string>
+    <string name="add_hint_room">Which room is it for?</string>
+    <string name="add_hint_ready">All set. Anything to change below?</string>
+    <string name="add_hint_left">%1$s keeps %2$s after this.</string>
+    <string name="add_hint_over">%1$s goes %2$s over its limit with this.</string>
+    <string name="add_hint_transfer">Moving money between accounts is not spending.</string>
 </resources>

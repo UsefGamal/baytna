@@ -1442,7 +1442,6 @@
     <string name="more_details">تفاصيل أكثر</string>
     <string name="details_show">عرض حقول أكثر</string>
     <string name="details_hide">عرض حقول أقل</string>
-    <string name="all_categories">كل الفئات</string>
     <string name="refund_show_all">عرض كل المصروفات (%1$d)</string>
     <string name="receipts_count">الإيصالات: %1$d</string>
     <string name="installment_payments">عدد الدفعات: %1$d</string>

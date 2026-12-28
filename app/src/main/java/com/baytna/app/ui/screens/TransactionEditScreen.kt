@@ -1,8 +1,23 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.filled.MoreHoriz
-import com.baytna.app.ui.InfoButton
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import com.baytna.app.data.repo.toAllocation
+import com.baytna.app.ui.DetailsSheet
+import com.baytna.app.ui.theme.LocalHouseColors
+import com.baytna.domain.finance.BudgetMath
+import com.baytna.domain.time.Period
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,9 +37,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AssistChip
 import androidx.compose.runtime.mutableStateListOf
 import com.baytna.app.ui.SectionCard
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.AlertDialog
@@ -36,31 +49,21 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.baytna.app.R
 import com.baytna.app.data.db.TransactionEntity
@@ -94,7 +97,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TransactionEditScreen(
     vm: MainViewModel,
@@ -159,10 +162,11 @@ fun TransactionEditScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    val amountFocus = remember { FocusRequester() }
+    // A new entry starts with the number pad open: the amount is the one thing every transaction needs. An entry that
+    // already has one keeps the space for its details until the amount is tapped.
+    var padOpen by rememberSaveable { mutableStateOf(amountText.isEmpty()) }
+    var picking by remember { mutableStateOf<Picking?>(null) }
     val locale = currentLocale()
-    // A new entry starts with the keyboard on the amount: it is the one field every transaction needs.
-    LaunchedEffect(Unit) { if (editId == null && draft == null) runCatching { amountFocus.requestFocus() } }
 
     val parsedAmount = MoneyParser.parse(amountText)
 
@@ -273,29 +277,23 @@ fun TransactionEditScreen(
         }
     }
 
-    val accountPicker: @Composable () -> Unit = {
-        Label(stringResource(if (type == TransactionType.TRANSFER) R.string.from_account else R.string.account))
-        ChipRow {
-            activeAccounts.forEach { a ->
-                // The destination list hides the source account, so a destination equal to the new source would
-                // stay selected out of sight and fail on save.
-                FilterChip(accountId == a.id, {
-                    accountId = a.id; resetConversion()
-                    if (destinationId == a.id) destinationId = null
-                }, label = { Text(accountChipLabel(a, baseCurrency)) })
-            }
-        }
+    fun pickAccount(id: String) {
+        accountId = id
+        resetConversion()
+        // The destination list hides the source account, so a destination equal to the new source would stay selected
+        // out of sight and fail on save.
+        if (destinationId == id) destinationId = null
     }
 
+    val house = LocalHouseColors.current
+    val hint = catHint(vm, state, type, parsedAmount, baseAmount, categoryId.takeUnless { useSplit }, accountId, date, isNew = existing == null)
+    val savedCategory = categoryId?.let { snapshot.categoriesById[it] }?.takeIf { existing == null && !useSplit && type != TransactionType.TRANSFER }
+
     Column(Modifier.fillMaxSize().imePadding()) {
-        TopAppBar(
-            title = { Text(stringResource(if (existing != null) R.string.edit_transaction else R.string.add_transaction)) },
-            navigationIcon = {
-                IconButton(onClick = { nav.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
-                }
-            },
-            actions = {
+        Row(Modifier.fillMaxWidth().background(house.wall).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(titleOf(type, existing != null)), Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = house.onWall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            CompositionLocalProvider(LocalContentColor provides house.onWall) {
                 if (existing != null && live != null) {
                     IconButton(onClick = { nav.navigate(Routes.editTransaction(duplicateOf = existing.id)) }) {
                         Icon(Icons.Filled.ContentCopy, stringResource(R.string.duplicate))
@@ -303,54 +301,37 @@ fun TransactionEditScreen(
                     if (live.deletedAt == null) {
                         IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
                     } else {
-                        IconButton(onClick = {
-                            vm.launch { restoreTransaction(live.id, live.version) }
-                        }) { Icon(Icons.Filled.Restore, stringResource(R.string.restore)) }
+                        IconButton(onClick = { vm.launch { restoreTransaction(live.id, live.version) } }) {
+                            Icon(Icons.Filled.Restore, stringResource(R.string.restore))
+                        }
                     }
                 }
-            },
-        )
-
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            if (live?.deletedAt != null) {
-                Text(stringResource(R.string.transaction_deleted_banner), color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium)
+                IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Filled.Close, stringResource(R.string.close)) }
             }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                TransactionType.entries.forEachIndexed { i, t ->
-                    SegmentedButton(
-                        selected = type == t,
-                        onClick = {
-                            val switchesCategoryType = (t == TransactionType.INCOME) != (type == TransactionType.INCOME)
-                            type = t
-                            if (switchesCategoryType) categoryId = null
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(i, TransactionType.entries.size),
-                        // Fill and weight mark the choice; a tick would leave no room for the word.
-                        icon = {},
-                        label = {
-                            Text(typeLabel(t), maxLines = 1, fontWeight = if (type == t) FontWeight.Bold else null,
-                                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp))
-                        },
-                    )
+        }
+
+        Column(Modifier.weight(1f).background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState())) {
+            // The wall: what kind of entry, how much, and which room it belongs to.
+            Column(Modifier.fillMaxWidth().background(house.wall)) {
+                if (live?.deletedAt != null) {
+                    Text(stringResource(R.string.transaction_deleted_banner), Modifier.padding(horizontal = 20.dp), color = house.onWall,
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 }
+                TypeTabs(type) { t ->
+                    val switchesCategoryType = (t == TransactionType.INCOME) != (type == TransactionType.INCOME)
+                    type = t
+                    if (switchesCategoryType) categoryId = null
+                }
+                BigAmount(amountText, currencySymbol(currency), wrong = amountText.isNotEmpty() && parsedAmount == null) { padOpen = !padOpen }
+                if (type != TransactionType.TRANSFER && !useSplit) {
+                    CategoryWindows(shownCategories, categoryId, onMore = if (shownCategories.size < categories.size) { { allCategories = true } } else null) {
+                        categoryId = it
+                    }
+                }
+                if (hint != null) CatHint(hint.text, hint.happy) else Spacer(Modifier.height(12.dp))
             }
 
-            OutlinedTextField(
-                value = amountText,
-                onValueChange = { amountText = it; resetConversion() },
-                modifier = Modifier.fillMaxWidth().focusRequester(amountFocus),
-                label = { Text(stringResource(R.string.amount)) },
-                singleLine = true,
-                isError = amountText.isNotEmpty() && (parsedAmount == null || !parsedAmount.isPositive),
-                textStyle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.SemiBold),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                suffix = { Text(currencySymbol(currency)) },
-            )
-
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (type == TransactionType.REFUND) {
                 Label(stringResource(R.string.refund_of))
                 if (refundCandidates.isEmpty()) {
@@ -382,7 +363,10 @@ fun TransactionEditScreen(
             }
 
             if (type == TransactionType.TRANSFER) {
-                accountPicker()
+                Label(stringResource(R.string.from_account))
+                ChipRow {
+                    activeAccounts.forEach { a -> FilterChip(accountId == a.id, { pickAccount(a.id) }, label = { Text(accountChipLabel(a, baseCurrency)) }) }
+                }
                 Label(stringResource(R.string.to_account))
                 ChipRow {
                     activeAccounts.filter { it.id != accountId }.forEach { a ->
@@ -450,33 +434,6 @@ fun TransactionEditScreen(
                         splitLines += null to (if (splitRemaining > 0) MoneyParser.toEditable(Money(splitRemaining)) else "")
                     }) { Text(stringResource(R.string.split_add_line)) }
                 }
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Label(stringResource(R.string.category))
-                    Spacer(Modifier.weight(1f))
-                    if (canSplit) {
-                        TextButton(onClick = {
-                            // Start with the chosen category holding the whole amount and an empty second line.
-                            splitLines.clear()
-                            splitLines += categoryId to amountText
-                            splitLines += null to ""
-                            splitting = true
-                        }) { Text(stringResource(R.string.split_on)) }
-                    }
-                }
-                FlowChips {
-                    shownCategories.forEach { c ->
-                        FilterChip(
-                            categoryId == c.id, { categoryId = c.id },
-                            label = { Text(c.displayName()) },
-                            leadingIcon = { Icon(CategoryIcons.of(c.icon), null, Modifier.size(18.dp)) },
-                        )
-                    }
-                    if (shownCategories.size < categories.size) {
-                        AssistChip(onClick = { allCategories = true }, label = { Text(stringResource(R.string.all_categories)) },
-                            leadingIcon = { Icon(Icons.Filled.MoreHoriz, null, Modifier.size(18.dp)) })
-                    }
-                }
             }
 
             val pickedSavingsCategory = type == TransactionType.EXPENSE &&
@@ -489,8 +446,6 @@ fun TransactionEditScreen(
                     TextButton(onClick = { type = TransactionType.TRANSFER }) { Text(stringResource(R.string.use_transfer)) }
                 }
             }
-
-            if (type != TransactionType.TRANSFER) accountPicker()
 
             if (foreign) {
                 OutlinedTextField(
@@ -506,41 +461,34 @@ fun TransactionEditScreen(
                 )
             }
 
-            Label(stringResource(R.string.paid_by_label))
-            ChipRow {
-                snapshot.members.forEach { m -> FilterChip(paidBy == m.id, { paidBy = m.id }, label = { Text(m.displayName) }) }
-            }
-
-            if (type != TransactionType.TRANSFER) {
-                // One row answers "who is this for": the household (shared) or one member (personal).
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Label(stringResource(R.string.spending_for))
-                    InfoButton(stringResource(R.string.spending_for)) { Text(stringResource(R.string.personal_visible_note)) }
-                }
-                ChipRow {
-                    FilterChip(ownership == Ownership.SHARED, { ownership = Ownership.SHARED },
-                        label = { Text(stringResource(R.string.for_household)) })
-                    snapshot.members.forEach { m ->
-                        FilterChip(ownership == Ownership.PERSONAL && ownerId == m.id,
-                            { ownership = Ownership.PERSONAL; ownerId = m.id }, label = { Text(m.displayName) })
-                    }
-                }
-            }
-
             val dayText = if (date == today) stringResource(R.string.today)
                 else Fmt.date(date.atTime(LocalTime.NOON).atZone(CAIRO).toInstant().toEpochMilli(), locale)
+            PayerPills(snapshot.members.map { it.id to it.displayName }, paidBy) { paidBy = it }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (type != TransactionType.TRANSFER) {
+                    PickerButton(stringResource(R.string.account), snapshot.accountsById[accountId]?.let { accountChipLabel(it, baseCurrency) } ?: "…",
+                        Modifier.weight(1f)) { picking = Picking.ACCOUNT }
+                    PickerButton(stringResource(R.string.spending_for),
+                        if (ownership == Ownership.SHARED) stringResource(R.string.for_household) else snapshot.membersById[ownerId]?.displayName ?: "",
+                        Modifier.weight(1f)) { picking = Picking.FOR }
+                }
+                PickerButton(stringResource(R.string.add_when), dayText, Modifier.weight(1f)) { showDatePicker = true }
+            }
+            if (canSplit && !useSplit) {
+                TextButton(onClick = {
+                    // Start with the chosen category holding the whole amount and an empty second line.
+                    splitLines.clear()
+                    splitLines += categoryId to amountText
+                    splitLines += null to ""
+                    splitting = true
+                }) { Text(stringResource(R.string.split_on)) }
+            }
             val receiptCount = savedReceipts.size + stagedReceipts.size
             MoreDetails(
-                (listOf(dayText, note.trim()).filter { it.isNotEmpty() } +
+                (listOf(note.trim()).filter { it.isNotEmpty() } +
                     (if (type == TransactionType.TRANSFER) emptyList() else Tags.parse(tagsText).map { "#$it" }) +
                     listOfNotNull(if (receiptCount > 0) stringResource(R.string.receipts_count, receiptCount) else null)).joinToString(" · "),
             ) {
-                OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.DateRange, null, Modifier.size(18.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(dayText)
-                }
-
                 OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.note)) })
                 if (type != TransactionType.TRANSFER) {
                     OutlinedTextField(tagsText, { tagsText = it }, Modifier.fillMaxWidth(), singleLine = true,
@@ -563,14 +511,48 @@ fun TransactionEditScreen(
                     onRemoveSaved = { r -> vm.launch { receiptStore.remove(r.id) } },
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            }
         }
 
+        // The phone's own keyboard takes the pad's place while a text field is being filled.
+        if (padOpen && !WindowInsets.isImeVisible) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+                NumberPad(onKey = { amountText = typeAmount(amountText, it); resetConversion() }, onClear = { amountText = ""; resetConversion() })
+            }
+        }
         Button(
             onClick = { save() },
             enabled = !saving && parsedAmount != null && parsedAmount.isPositive && splitReady && currencyReady,
-            modifier = Modifier.fillMaxWidth().padding(16.dp).height(52.dp),
-        ) { Text(stringResource(R.string.save)) }
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.background(MaterialTheme.colorScheme.background).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 54.dp),
+        ) {
+            Text(if (savedCategory != null) stringResource(R.string.add_to_room, savedCategory.displayName()) else stringResource(R.string.save),
+                style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+
+    when (picking) {
+        null -> Unit
+        Picking.ACCOUNT -> DetailsSheet(stringResource(R.string.account), { picking = null }) {
+            FlowChips {
+                activeAccounts.forEach { a ->
+                    FilterChip(accountId == a.id, { pickAccount(a.id); picking = null }, label = { Text(accountChipLabel(a, baseCurrency)) })
+                }
+            }
+        }
+        // One list answers "who is this for": the household (shared) or one member (personal).
+        Picking.FOR -> DetailsSheet(stringResource(R.string.spending_for), { picking = null }) {
+            FlowChips {
+                FilterChip(ownership == Ownership.SHARED, { ownership = Ownership.SHARED; picking = null },
+                    label = { Text(stringResource(R.string.for_household)) })
+                snapshot.members.forEach { m ->
+                    FilterChip(ownership == Ownership.PERSONAL && ownerId == m.id,
+                        { ownership = Ownership.PERSONAL; ownerId = m.id; picking = null }, label = { Text(m.displayName) })
+                }
+            }
+            Muted(stringResource(R.string.personal_visible_note))
+        }
     }
 
     if (showDatePicker) {
@@ -613,7 +595,46 @@ fun TransactionEditScreen(
     }
 }
 
-private const val SHORT_CATEGORIES = 8
+private enum class Picking { ACCOUNT, FOR }
+
+private class Hint(val text: String, val happy: Boolean = false)
+
+private fun titleOf(type: TransactionType, editing: Boolean): Int = if (editing) R.string.edit_transaction else when (type) {
+    TransactionType.EXPENSE -> R.string.add_title_expense
+    TransactionType.INCOME -> R.string.add_title_income
+    TransactionType.REFUND -> R.string.add_title_refund
+    TransactionType.TRANSFER -> R.string.add_title_transfer
+}
+
+/**
+ * What Mishmish says about a new entry: what the room keeps after it, from the same lines as the Budget page, or what is
+ * still to choose. Nothing while editing or with the cat's questions switched off.
+ */
+@Composable
+private fun catHint(
+    vm: MainViewModel, state: AppState.Ready, type: TransactionType, amount: Money?, baseAmount: Money?, categoryId: String?, accountId: String?,
+    date: LocalDate, isNew: Boolean,
+): Hint? {
+    val budget by vm.budget.collectAsState()
+    val month by vm.month.collectAsState()
+    if (!isNew || !state.settings.catQuestions) return null
+    if (type == TransactionType.TRANSFER) return Hint(stringResource(R.string.add_hint_transfer))
+    if (type != TransactionType.EXPENSE) return null
+    if (amount == null || !amount.isPositive) return Hint(stringResource(R.string.add_hint_amount))
+    val category = categoryId?.let { state.snapshot.categoriesById[it] } ?: return Hint(stringResource(R.string.add_hint_room))
+    val period = Period.month(month, state.monthStarts)
+    val current = budget ?: return Hint(stringResource(R.string.add_hint_ready), happy = true)
+    // The budget on hand is the month chosen on Home; an entry for another month says nothing about it.
+    if (date.isBefore(period.startDate) || date.isAfter(period.endDateInclusive)) return Hint(stringResource(R.string.add_hint_ready), happy = true)
+    val report = remember(current, state.snapshot, period) {
+        BudgetMath.report(Money(current.budget.planningIncomeMinor), current.allocations.map { it.toAllocation() }, state.snapshot.spendableLedgerIn(period))
+    }
+    val left = leftAfter(report, category.id, accountId, baseAmount ?: amount) ?: return Hint(stringResource(R.string.add_hint_ready), happy = true)
+    return if (left.isNegative) Hint(stringResource(R.string.add_hint_over, category.displayName(), money(-left, whole = true)))
+        else Hint(stringResource(R.string.add_hint_left, category.displayName(), money(left, whole = true)), happy = true)
+}
+
+private const val SHORT_CATEGORIES = 7
 private const val SHORT_REFUNDS = 5
 
 @Composable

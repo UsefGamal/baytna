@@ -42,6 +42,13 @@ jobs:
       - name: App unit tests (Room repository via Robolectric)
         run: ./gradlew :app:testSideloadDebugUnitTest --stacktrace
 
+      - name: Print screens
+        if: always()
+        run: |
+          for f in app/build/reports/tests/screens/*.jpg; do
+            echo "IMG $(basename $f)"; base64 -w 4000 "$f"; echo "END"
+          done
+
       # The sideload build has no SMS permissions, so Play Protect lets it install. The Play build is compiled too,
       # to keep its SMS manifest and code building.
       - name: Build debug APKs

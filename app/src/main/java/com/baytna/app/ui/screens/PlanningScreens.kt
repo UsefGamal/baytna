@@ -208,52 +208,6 @@ internal fun ConfirmDelete(title: String, body: String, onConfirm: () -> Unit, o
 
 // ------------------------------------------------------------------ savings goals
 
-@Composable
-fun SavingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
-    val planning by vm.planning.collectAsStateWithLifecycle()
-    var creating by remember { mutableStateOf(false) }
-    val today = today()
-    val holdings by vm.holdings.collectAsStateWithLifecycle()
-    val gains = remember(holdings, state.snapshot.rates, state.snapshot.autoPriceRows) {
-        accountGains(holdings, state.snapshot.rates, com.baytna.app.data.repo.stockPrices(state.snapshot.autoPriceRows))
-    }
-    if (creating) {
-        GoalForm(vm, state, null) { creating = false }
-        return
-    }
-    SubScreen(stringResource(R.string.savings_goals), nav, actions = {
-        IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.add_goal)) }
-    }) {
-        LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                SectionCard(title = stringResource(R.string.total_saved), icon = Icons.Filled.Savings,
-                    info = { Text(stringResource(R.string.savings_note)) }) {
-                    val total = planning.goals.sumOf { planning.progress(it, today, state.snapshot.ledger, gains, state.monthStarts).current.minor }
-                    HeroAmount(money(Money(total)))
-                }
-            }
-            if (planning.goals.isEmpty()) item { EmptyState(stringResource(R.string.no_goals)) }
-            items(planning.goals, key = { it.id }) { g ->
-                GoalCard(g, planning.progress(g, today, state.snapshot.ledger, gains, state.monthStarts), state) { nav.navigate("goal/${g.id}") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GoalCard(goal: SavingsGoalEntity, p: com.baytna.domain.planning.GoalProgress, state: AppState.Ready, onClick: () -> Unit) {
-    SectionCard(Modifier.clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(goal.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text(Fmt.percent(p.percent, currentLocale()), fontWeight = FontWeight.SemiBold)
-        }
-        BudgetProgress(p.percent, BudgetWarning.NONE)
-        Text(stringResource(R.string.saved_of_target, money(p.current), money(p.target)), style = MaterialTheme.typography.bodyMedium)
-        PutInLine(p)
-        GoalHints(goal, p, state)
-    }
-}
-
 /** "You put in X, now worth Y" under a goal whose account holds investments, so a gain or loss is visible. */
 @Composable
 private fun PutInLine(p: com.baytna.domain.planning.GoalProgress) {
@@ -394,7 +348,7 @@ internal fun MovementRow(state: AppState.Ready, c: GoalContributionEntity, onDel
 }
 
 @Composable
-private fun GoalForm(vm: MainViewModel, state: AppState.Ready, existing: SavingsGoalEntity?, onDismiss: () -> Unit) {
+internal fun GoalForm(vm: MainViewModel, state: AppState.Ready, existing: SavingsGoalEntity?, onDismiss: () -> Unit) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var target by remember { mutableStateOf(existing?.let { MoneyParser.toEditable(Money(it.targetMinor)) } ?: "") }
     var ownerId by remember { mutableStateOf(existing?.ownerUserId) }

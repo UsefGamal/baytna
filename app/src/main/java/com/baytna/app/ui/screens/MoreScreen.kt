@@ -20,7 +20,6 @@ import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.navigateTabRoute
 import com.baytna.app.ui.Tone
 import com.baytna.domain.invest.PriceSource
-import com.baytna.domain.planning.Gameyas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,7 +43,6 @@ import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Subscriptions
@@ -80,9 +78,7 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         planning.yearlyPlan(today, state.monthStarts).costs.minByOrNull { it.dueDate }
     }
     val lateDebts = extras.debts.count { extras.debtStatus(it, today).overdue }
-    val unpaidRounds = extras.gameyas.sumOf { g ->
-        runCatching { Gameyas.status(g.plan(), Gameyas.decodeRounds(g.paidRounds), g.payoutReceived, today).unpaidDue.size }.getOrDefault(0)
-    }
+    val unpaidRounds = unpaidRounds(extras, today)
     val oldPrices = state.snapshot.prices.count { it.source == PriceSource.AUTO && it.stale }
     val accounts = state.snapshot.accounts.count { it.isActive }
     val invested = holdings.count { it.closedAt == null }
@@ -98,8 +94,8 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                         countText(accounts)) { nav.navigate("accounts") }
                 }
                 TileRow {
-                    NavTile(Icons.Filled.Savings, stringResource(R.string.savings_goals),
-                        countText(planning.goals.size)) { nav.navigate("savings") }
+                    NavTile(Ph.ChartBar, stringResource(R.string.tab_insights),
+                        stringResource(R.string.more_insights)) { nav.navigateTabRoute("insights") }
                     NavTile(Icons.AutoMirrored.Filled.TrendingUp, stringResource(R.string.investments_title),
                         countText(invested)) { nav.navigate("investments") }
                 }

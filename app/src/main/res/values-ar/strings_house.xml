@@ -105,4 +105,14 @@
     <string name="room_limits">الحدود حسب الحساب</string>
     <string name="room_entries">المعاملات</string>
     <string name="room_no_entries">لا يوجد إنفاق هنا هذا الشهر.</string>
+    <string name="tab_roof">السطح</string>
+    <string name="roof_title">السطح</string>
+    <string name="roof_growing">%1$s تنمو للمستقبل</string>
+    <string name="roof_empty">ازرع هدفك الأول</string>
+    <string name="roof_there">اكتمل %1$s</string>
+    <string name="roof_plan">الادخار هذا الشهر</string>
+    <string name="roof_bills">الفواتير والمتكرر</string>
+    <string name="roof_next">التالي: %1$s</string>
+    <string name="roof_open">%1$d مفتوحة</string>
+    <string name="more_insights">أين ذهب المال</string>
 </resources>

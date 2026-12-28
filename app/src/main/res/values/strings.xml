@@ -398,9 +398,7 @@
     <string name="target_amount">Target</string>
     <string name="target_date">Target date</string>
     <string name="target_by">By %1$s</string>
-    <string name="total_saved">Total saved</string>
     <string name="savings_note">Goals track money you set aside. The money stays in its account, so goals never change balances or count as spending.</string>
-    <string name="no_goals">No goals yet. Add one, like an emergency fund or a trip.</string>
     <string name="saved_of_target">%1$s of %2$s</string>
     <string name="goal_reached">Goal reached</string>
     <string name="needed_per_month">%1$s a month to reach it on time</string>

@@ -102,7 +102,7 @@ internal fun diaryTotal(entries: List<LedgerEntry>, savingsAccountIds: Set<Strin
 @Composable
 internal fun DiarySky(
     month: YearMonth, total: DiaryTotal, litCount: Int, room: String?, mood: CatMood,
-    query: String?, onQuery: (String?) -> Unit, onMonth: () -> Unit, onBack: (() -> Unit)?,
+    query: String?, onQuery: (String?) -> Unit, onMonth: () -> Unit, onBack: (() -> Unit)?, onInsights: (() -> Unit)?,
 ) {
     val house = LocalHouseColors.current
     CompositionLocalProvider(LocalContentColor provides house.onSky) {
@@ -114,6 +114,7 @@ internal fun DiarySky(
                     Icon(Ph.CaretDown, stringResource(R.string.pick_month), Modifier.padding(start = 6.dp).size(16.dp))
                 }
                 Spacer(Modifier.weight(1f))
+                if (onInsights != null) IconButton(onClick = onInsights) { Icon(Ph.ChartBar, stringResource(R.string.tab_insights), Modifier.size(26.dp)) }
                 IconButton(onClick = { onQuery(if (query == null) "" else null) }) {
                     if (query == null) Icon(Ph.MagnifyingGlass, stringResource(R.string.diary_search), Modifier.size(26.dp))
                     else Icon(Icons.Filled.Close, stringResource(R.string.diary_search_close), Modifier.size(26.dp))

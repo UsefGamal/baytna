@@ -15,7 +15,7 @@
     <string name="tour_add_title">إضافة معاملة</string>
     <string name="tour_add_body">اضغط + واكتب المبلغ والتصنيف والحساب. انقل المال بين الحسابات بتحويل، فهو لا يُحسب مصروفاً.</string>
     <string name="tour_budgets_title">الميزانيات والتحليلات</string>
-    <string name="tour_budgets_body">حدد حداً شهرياً لكل تصنيف وتابع الأشرطة. وتوضح التحليلات أين ذهب المال.</string>
+    <string name="tour_budgets_body">حدد حداً شهرياً لكل تصنيف وتابع الأشرطة. وتوضح التحليلات، من صفحة اليوميات، أين ذهب المال.</string>
     <string name="tour_cloud_title">شاركه واحفظه بأمان</string>
     <string name="tour_cloud_body">تربط المزامنة السحابية هاتف شريكك مع تشفير البيانات. دوّن مفتاح الاسترداد، فهو الطريق الوحيد للعودة إذا فُقدت كل الهواتف.</string>
     <string name="tour_more_title">كل ما عدا ذلك في المزيد</string>

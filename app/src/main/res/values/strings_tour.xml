@@ -15,7 +15,7 @@
     <string name="tour_add_title">Add a transaction</string>
     <string name="tour_add_body">Tap + and enter the amount, category and account. Move money between accounts with Transfer, which never counts as spending.</string>
     <string name="tour_budgets_title">Budgets and Insights</string>
-    <string name="tour_budgets_body">Set a monthly limit for each category and watch the bars. Insights shows where the money went.</string>
+    <string name="tour_budgets_body">Set a monthly limit for each category and watch the bars. Insights, opened from the Diary, shows where the money went.</string>
     <string name="tour_cloud_title">Share it and keep it safe</string>
     <string name="tour_cloud_body">Cloud sync connects your partner\'s phone, encrypted. Write down the recovery key: it is the only way back if every phone is lost.</string>
     <string name="tour_more_title">Everything else is in More</string>

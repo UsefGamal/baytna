@@ -327,6 +327,8 @@ class MainViewModel(val container: AppContainer) : ViewModel() {
 
     fun setHideAmounts(hide: Boolean) = viewModelScope.launch { container.settings.setHideAmounts(hide) }
 
+    fun setCatQuestions(on: Boolean) = viewModelScope.launch { container.settings.setCatQuestions(on) }
+
     fun setAppLock(on: Boolean) = viewModelScope.launch { container.settings.setAppLock(on) }
 
     fun setForecastAccount(id: String) = viewModelScope.launch { container.settings.setForecastAccount(id) }

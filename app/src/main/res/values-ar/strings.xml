@@ -24,8 +24,6 @@
     <string name="onboarding_currency_note">العملة: الجنيه المصري. سيبها فاضية لو صفر.</string>
     <string name="create_household">إنشاء البيت</string>
     <string name="language">اللغة</string>
-    <string name="hello_member">أهلاً %1$s</string>
-    <string name="account_balance">الرصيد</string>
     <string name="account_activity_month">حركة هذا الحساب هذا الشهر</string>
     <string name="account_no_activity">لا توجد حركة هذا الشهر.</string>
     <string name="account_money_in">دخل مستلم</string>
@@ -33,7 +31,6 @@
     <string name="account_transfers_in">تحويلات مستلمة</string>
     <string name="account_transfers_out">تحويلات مرسلة</string>
     <string name="account_net_change">تغير الرصيد</string>
-    <string name="account_page">حساب %1$d من %2$d</string>
     <string name="no_active_accounts">لا توجد حسابات نشطة. أضف حسابًا من الحسابات.</string>
     <string name="cash_flow_this_month">التدفق النقدي هذا الشهر</string>
     <string name="income">الدخل</string>
@@ -43,12 +40,9 @@
     <string name="moved_to_savings">حُوِّل إلى الادخار</string>
     <string name="available_to_spend">المتاح للإنفاق</string>
     <string name="transfers_excluded">التحويلات بين الحسابات لا تُحسب دخلاً ولا مصروفاً.</string>
-    <string name="budget_this_month">ميزانية هذا الشهر</string>
     <string name="no_budget_yet">لا توجد ميزانية لهذا الشهر بعد.</string>
-    <string name="set_up_budget">إعداد الميزانية</string>
     <string name="spent_of_limit">%1$s من %2$s</string>
     <string name="remaining_amount">متبقي %1$s</string>
-    <string name="categories_over_limit">%1$d فئات تجاوزت الحد</string>
     <string name="spending_by_category">الإنفاق حسب الفئة</string>
     <string name="no_spending_yet">لا يوجد إنفاق بعد.</string>
     <string name="uncategorized">بدون فئة</string>
@@ -533,12 +527,10 @@
     <string name="payer_caption">مصروفات البيت التي دفعها كل فرد · الإجمالي %1$s</string>
     <string name="personal_of_member">شخصي: %1$s</string>
     <string name="ownership_total">الإجمالي %1$s</string>
-    <string name="budget_not_set">غير مُعدّة</string>
     <string name="budget_allocated">المخصص</string>
     <string name="budget_spent">المنصرف</string>
     <string name="budget_remaining">المتبقي</string>
     <string name="view_budget">عرض الميزانية</string>
-    <string name="top_categories">أعلى فئات الإنفاق</string>
     <string name="today_at">اليوم، %1$s</string>
     <string name="yesterday_at">أمس، %1$s</string>
     <!-- Advanced Insights -->
@@ -658,8 +650,6 @@
     <string name="payment_due_day">يوم استحقاق السداد</string>
     <string name="payment_due_day_hint">يوم من الشهر، من 1 إلى 28</string>
     <string name="card_owed">المستحق</string>
-    <string name="card_available">المتاح من الحد</string>
-    <string name="card_due_day">السداد مستحق يوم %1$d من كل شهر</string>
     <string name="reminder_card_due_today">سداد %1$s مستحق اليوم</string>
     <string name="reminder_card_owed">المستحق: %1$s. سدده بتحويل من حسابك البنكي.</string>
     <string name="installment_count">عدد الأقساط</string>
@@ -702,7 +692,6 @@
     <string name="capture_notification_at">%1$s لدى %2$s</string>
     <string name="capture_listener_label">الالتقاط التلقائي في بيتنا</string>
     <string name="capture_home_banner">%1$d معاملة ملتقطة للمراجعة</string>
-    <string name="capture_home_hint">من تنبيهات البنك والمحفظة. اضغط للتأكيد أو التجاهل.</string>
 
     <string name="debts_title">الديون</string>
     <string name="add_debt">إضافة دين</string>
@@ -825,7 +814,6 @@
     <string name="card_needs_due_day">أضف يوم استحقاق السداد ويوم الكشف (اضغط تعديل) لترى العد التنازلي.</string>
     <string name="card_statement_due">سداد الكشف</string>
     <string name="card_pay_by">ادفع قبل %1$s</string>
-    <string name="card_pay_amount_by">%1$s قبل %2$s</string>
     <string name="card_minimum">الحد الأدنى %1$s</string>
     <string name="card_statement_closed">صدر الكشف في %1$s</string>
     <string name="card_statement_closes">يصدر الكشف التالي في %1$s</string>
@@ -1248,7 +1236,6 @@
     <string name="forecast_use_account">اخصمها من هذا الحساب</string>
     <string name="forecast_no_account">أضف حسابًا نشطًا من المزيد &gt; الحسابات لترى توقع رصيده.</string>
     <string name="forecast_note">توقع مبني على فواتيرك ومواعيد البطاقات والجمعية والديون وخطة الادخار والمصاريف السنوية. المصروف اليومي غير محسوب.</string>
-    <string name="pace_marker_hint">الخط: أين يكون الإنفاق اليوم لو كان بمعدل ثابت</string>
 <string name="review_title">%1$s الخاص بكم</string>
     <string name="review_open">مراجعة الشهر</string>
     <string name="review_back">السابق</string>
@@ -1411,9 +1398,7 @@
     <string name="budget_on_track">ضمن المعدل</string>
     <string name="budget_ahead">أسرع من المعدل</string>
     <string name="budget_spent_of">صُرف %1$s من %2$s</string>
-    <string name="account_change_month">%1$s هذا الشهر</string>
     <string name="account_month_activity">حركة الحساب في %1$s</string>
-    <string name="forecast_account_room">%1$s · %2$s</string>
     <string name="delete_payment_body">سيُعاد حساب المبلغ المتبقي من الدين.</string>
 
     <!-- Insights and Reports at a glance -->

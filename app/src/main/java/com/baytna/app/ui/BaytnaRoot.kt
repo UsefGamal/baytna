@@ -1,25 +1,34 @@
 package com.baytna.app.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.baytna.app.ui.house.Ph
+import com.baytna.app.ui.house.arch
+import com.baytna.app.ui.theme.LocalHouseColors
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -28,16 +37,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -95,15 +98,18 @@ import com.baytna.app.ui.screens.TourScreen
 import com.baytna.app.ui.screens.TransactionEditScreen
 import com.baytna.app.ui.screens.TransactionsScreen
 
-private data class Tab(val route: String, val label: Int, val icon: ImageVector)
+private data class Tab(val route: String, val label: Int, val icon: ImageVector, val solid: ImageVector)
 
+/** Two tabs on each side of the + button. */
 private val tabs = listOf(
-    Tab("home", R.string.tab_home, Icons.Filled.Home),
-    Tab("transactions", R.string.tab_transactions, Icons.AutoMirrored.Filled.ReceiptLong),
-    Tab("budgets", R.string.tab_budgets, Icons.Filled.PieChart),
-    Tab("insights", R.string.tab_insights, Icons.Filled.Insights),
-    Tab("more", R.string.tab_more, Icons.Filled.MoreHoriz),
+    Tab("home", R.string.tab_home, Ph.House, Ph.HouseSolid),
+    Tab("transactions", R.string.tab_diary, Ph.Receipt, Ph.ReceiptSolid),
+    Tab("insights", R.string.tab_insights, Ph.ChartBar, Ph.ChartBarSolid),
+    Tab("more", R.string.tab_more, Ph.DotsThreeCircle, Ph.DotsThreeCircleSolid),
 )
+
+/** Pages that keep the bottom bar. Budgets belongs to Home: its rooms open it. */
+private val barRoutes = tabs.map { it.route } + "budgets"
 
 /** A screen a notification asked to open; read once by the scaffold, then cleared. */
 object OpenRoute {
@@ -182,7 +188,7 @@ private fun MainScaffold(
     LaunchedEffect(openRoute) {
         val route = openRoute ?: return@LaunchedEffect
         nav.currentBackStackEntryFlow.first()
-        if (tabs.any { it.route == route }) nav.navigateTab(route) else nav.navigate(route) { launchSingleTop = true }
+        if (route in barRoutes) nav.navigateTab(route) else nav.navigate(route) { launchSingleTop = true }
         OpenRoute.pending.value = null
     }
     // A shared alert or the "to review" notification opens the captured inbox.
@@ -217,57 +223,26 @@ private fun MainScaffold(
     }
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
-    val onTab = tabs.any { it.route == currentRoute }
-    // The + button hides while the list scrolls down, so it never sits on top of a card the user is reading,
-    // and comes back as soon as they scroll up or change screen.
-    var fabShown by remember { mutableStateOf(true) }
-    LaunchedEffect(currentRoute) { fabShown = true }
-    val fabScroll = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -4f) fabShown = false else if (available.y > 4f) fabShown = true
-                return Offset.Zero
-            }
-        }
-    }
-
+    val onTab = currentRoute in barRoutes
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (onTab) {
-                NavigationBar {
-                    tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = { nav.navigateTab(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { TabLabel(stringResource(tab.label)) },
-                            // Only the selected tab shows its name; Material animates the label in and out
-                            // as the selection changes, and there is no pill behind the icon.
-                            alwaysShowLabel = false,
-                            colors = NavigationBarItemDefaults.colors(indicatorColor = Color.Transparent),
-                        )
-                    }
+                BottomBar(selected = if (currentRoute == "budgets") "home" else currentRoute, onTab = nav::navigateTab) {
+                    nav.navigate(Routes.editTransaction())
                 }
             }
         },
-        floatingActionButton = {
-            AnimatedVisibility(
-                visible = fabShown && (currentRoute == "home" || currentRoute == "transactions"),
-                enter = scaleIn(), exit = scaleOut(),
-            ) {
-                FloatingActionButton(onClick = { nav.navigate(Routes.editTransaction()) }) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.add_transaction))
-                }
-            }
-        },
+        // Home's sky continues behind the status bar.
+        containerColor = if (currentRoute == "home") LocalHouseColors.current.sky else MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
     ) { padding ->
         // Consume what the scaffold already padded, so top bars and imePadding inside screens don't add the
         // status bar or navigation bar a second time.
         // Card-to-page transitions (account card on Home -> account page) share bounds across these destinations.
         SharedTransitionLayout {
             CompositionLocalProvider(LocalSharedScope provides this) {
-                NavHost(nav, startDestination = "home", modifier = Modifier.padding(padding).consumeWindowInsets(padding).nestedScroll(fabScroll)) {
+                NavHost(nav, startDestination = "home", modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
                     composable("home") { CompositionLocalProvider(LocalNavAnimatedScope provides this) { HomeScreen(vm, state, nav) } }
                     composable("transactions") { TransactionsScreen(vm, state, nav) }
                     composable("budgets") { BudgetsScreen(vm, state) }
@@ -300,7 +275,7 @@ private fun MainScaffold(
                             onOpen = { route ->
                                 vm.setTourSeen()
                                 nav.popBackStack()
-                                if (tabs.any { it.route == route }) nav.navigateTab(route) else nav.navigate(route)
+                                if (route in barRoutes) nav.navigateTab(route) else nav.navigate(route)
                             },
                         )
                     }
@@ -373,12 +348,46 @@ private fun MainScaffold(
     }
 }
 
-/** One line, always: five tabs share about 72dp each, so large system font sizes are capped at 115% here. */
+/** The four tabs with the + in the middle, drawn as the house's front door. */
 @Composable
-private fun TabLabel(text: String) {
+private fun BottomBar(selected: String?, onTab: (String) -> Unit, onAdd: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.surface) {
+        Column {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().height(68.dp).selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
+                tabs.forEachIndexed { i, tab ->
+                    if (i == tabs.size / 2) {
+                        val add = stringResource(R.string.add_transaction)
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier.size(width = 56.dp, height = 60.dp).clip(arch(8.dp)).background(MaterialTheme.colorScheme.primary)
+                                    .clickable(role = Role.Button, onClickLabel = add, onClick = onAdd),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Ph.Plus, add, Modifier.size(26.dp), tint = MaterialTheme.colorScheme.onPrimary) }
+                        }
+                    }
+                    val on = tab.route == selected
+                    val color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().selectable(on, role = Role.Tab) { onTab(tab.route) },
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(if (on) tab.solid else tab.icon, null, Modifier.size(26.dp), tint = color)
+                        CompositionLocalProvider(LocalContentColor provides color) { TabLabel(stringResource(tab.label), on) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One line, always: the tabs share about 72dp each, so large system font sizes are capped at 115% here. */
+@Composable
+private fun TabLabel(text: String, bold: Boolean) {
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f))) {
-        Text(text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
     }
 }
 

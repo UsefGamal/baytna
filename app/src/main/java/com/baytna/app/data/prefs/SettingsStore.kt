@@ -16,19 +16,21 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-/** The app's color palette. Evergreen is the default; Nile is the deep-blue alternative. */
-enum class AppPalette { EVERGREEN, NILE, FRESH }
+/** The app's color palette. The House is the default; the others keep their colors on every page except Home. */
+enum class AppPalette { HOUSE, EVERGREEN, NILE, FRESH }
 
 data class Settings(
     /** Which household member is using this phone. Set from the cloud membership once the phone is linked. */
     val currentMemberId: String? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val palette: AppPalette = AppPalette.EVERGREEN,
+    val palette: AppPalette = AppPalette.HOUSE,
     /** The household this phone syncs with the cloud, once sync is turned on or the phone joined one. */
     val linkedHouseholdId: String? = null,
     val lastSyncAt: Long? = null,
     /** Daily reminders for due recurring items and budgets close to their limit. */
     val remindersEnabled: Boolean = false,
+    /** Mishmish the cat asks about one waiting thing at a time on Home. Off: it only says how many are waiting. */
+    val catQuestions: Boolean = true,
     /** "Not now" was tapped on Home's offer to turn reminders on. */
     val reminderOfferDismissed: Boolean = false,
     /**
@@ -74,7 +76,7 @@ private val Context.dataStore by preferencesDataStore(name = "baytna_settings")
 class SettingsStore(private val context: Context) {
     private val memberKey = stringPreferencesKey("current_member_id")
     private val themeKey = stringPreferencesKey("theme_mode")
-    private val paletteKey = stringPreferencesKey("palette")
+    private val paletteKey = stringPreferencesKey("palette_house") // a new key, so every phone starts on the redesign
     private val linkedKey = stringPreferencesKey("linked_household_id")
     private val lastSyncKey = longPreferencesKey("last_sync_at")
     private val remindersKey = booleanPreferencesKey("reminders_enabled")
@@ -94,6 +96,7 @@ class SettingsStore(private val context: Context) {
     private val zakatDayKey = stringPreferencesKey("zakat_day")
     private val sentRemindersKey = stringSetPreferencesKey("sent_reminders")
     private val reminderOfferKey = booleanPreferencesKey("reminder_offer_dismissed")
+    private val catQuestionsKey = booleanPreferencesKey("cat_questions")
     private val reminderRunKey = stringPreferencesKey("last_reminder_run")
     private val doneStepsKey = stringSetPreferencesKey("done_one_time_steps")
 
@@ -101,11 +104,12 @@ class SettingsStore(private val context: Context) {
         Settings(
             currentMemberId = p[memberKey],
             themeMode = p[themeKey]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
-            palette = p[paletteKey]?.let { runCatching { AppPalette.valueOf(it) }.getOrNull() } ?: AppPalette.EVERGREEN,
+            palette = p[paletteKey]?.let { runCatching { AppPalette.valueOf(it) }.getOrNull() } ?: AppPalette.HOUSE,
             linkedHouseholdId = p[linkedKey],
             lastSyncAt = p[lastSyncKey],
             remindersEnabled = p[remindersKey] ?: false,
             reminderOfferDismissed = p[reminderOfferKey] ?: false,
+            catQuestions = p[catQuestionsKey] ?: true,
             monthStartDay = clampStartDay(p[monthStartKey] ?: 1),
             hideAmounts = p[hideAmountsKey] ?: false,
             appLock = p[appLockKey] ?: false,
@@ -205,6 +209,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setMonthStartDay(day: Int) {
         context.dataStore.edit { it[monthStartKey] = clampStartDay(day) }
+    }
+
+    suspend fun setCatQuestions(on: Boolean) {
+        context.dataStore.edit { it[catQuestionsKey] = on }
     }
 
     suspend fun setHideAmounts(hide: Boolean) {

@@ -6,7 +6,6 @@ import com.baytna.app.ui.InfoButton
 import com.baytna.app.ui.StatusTag
 import com.baytna.app.ui.Tone
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,11 +40,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.baytna.app.R
 import com.baytna.app.data.repo.HouseholdForecast
+import com.baytna.app.data.db.AccountEntity
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.EmptyState
 import com.baytna.app.ui.MainViewModel
@@ -136,34 +134,13 @@ fun ForecastScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     }
 }
 
-/**
- * Home's short version, for the account that pays the household's plans. Nothing without an everyday account.
- * [showRoom] is off when Home already shows the budget's "Safe to spend", so there is one amount per day on the page.
- */
+/** The account that pays the household's plans and its forecast, for Home. Nulls without an everyday account. */
 @Composable
-fun ForecastHomeCard(vm: MainViewModel, state: AppState.Ready, showRoom: Boolean, onOpen: () -> Unit) {
+internal fun rememberHomeForecast(vm: MainViewModel, state: AppState.Ready): Pair<AccountEntity?, BalanceForecast?> {
     val household = rememberForecast(vm, state)
-    val account = household.accounts.firstOrNull { it.id == household.mainAccountId } ?: return
-    val forecast = remember(household) { household.of(account.id) } ?: return
-    val short = forecast.firstBelowZero
-    SectionCard(Modifier.clickable(onClick = onOpen)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Timeline, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.forecast_before_salary), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Muted(if (showRoom && short == null) stringResource(R.string.forecast_account_room, account.name,
-                    stringResource(R.string.safe_to_spend_value, money(forecast.roomPerDay, whole = true))) else account.name)
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(money(forecast.end, whole = true), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                color = if (forecast.end.isNegative) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurface)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (short != null) {
-            Spacer(Modifier.height(8.dp))
-            RoomLine(forecast)
-        }
+    return remember(household) {
+        val account = household.accounts.firstOrNull { it.id == household.mainAccountId }
+        account to account?.let { household.of(it.id) }
     }
 }
 

@@ -411,16 +411,17 @@ private val FreshDarkColors = with(FreshTokens) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun BaytnaTheme(darkTheme: Boolean, palette: AppPalette = AppPalette.EVERGREEN, content: @Composable () -> Unit) {
+fun BaytnaTheme(darkTheme: Boolean, palette: AppPalette = AppPalette.HOUSE, content: @Composable () -> Unit) {
     val (colors, finance) = when (palette) {
+        AppPalette.HOUSE -> if (darkTheme) HouseDarkColors to HouseDarkFinance else HouseLightColors to HouseLightFinance
         AppPalette.EVERGREEN -> if (darkTheme) DarkColors to DarkFinance else LightColors to LightFinance
         AppPalette.NILE -> if (darkTheme) NileDarkColors to NileDarkFinance else NileLightColors to NileLightFinance
         AppPalette.FRESH -> if (darkTheme) FreshDarkColors to FreshDarkFinance else FreshLightColors to FreshLightFinance
     }
-    CompositionLocalProvider(LocalFinanceColors provides finance) {
+    CompositionLocalProvider(LocalFinanceColors provides finance, LocalHouseColors provides if (darkTheme) HouseNight else HouseDay) {
         // Expressive springs everywhere Material components animate; standard (calmer) springs when the phone asks for
         // less motion. Material 3 1.5+.
         val motion = if (com.baytna.app.ui.rememberReduceMotion()) MotionScheme.standard() else MotionScheme.expressive()
-        MaterialTheme(colorScheme = colors, motionScheme = motion, content = content)
+        MaterialTheme(colorScheme = colors, motionScheme = motion, typography = BaytnaTypography, content = content)
     }
 }

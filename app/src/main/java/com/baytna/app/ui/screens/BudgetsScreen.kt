@@ -106,7 +106,10 @@ import com.baytna.domain.time.budgetMonthOf
 import java.time.LocalDate
 import java.time.YearMonth
 
-private data class AllocationEdit(val type: AllocationType, val existing: BudgetAllocationEntity?, val accountId: String? = null)
+/** A budget line being added or changed. A new one starts with [accountId] and [categoryId] chosen. */
+internal data class AllocationEdit(
+    val type: AllocationType, val existing: BudgetAllocationEntity?, val accountId: String? = null, val categoryId: String? = null,
+)
 
 @Composable
 fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
@@ -449,7 +452,7 @@ private fun limitAccountName(id: String, snapshot: HouseholdSnapshot): String =
 
 /** The account a limit is for, "Other accounts" when it covers what the category's account limits leave, or null for all accounts. */
 @Composable
-private fun limitAccount(line: CategoryBudgetLine, snapshot: HouseholdSnapshot): String? =
+internal fun limitAccount(line: CategoryBudgetLine, snapshot: HouseholdSnapshot): String? =
     line.allocation.accountId?.let { limitAccountName(it, snapshot) } ?: if (line.otherAccounts) stringResource(R.string.limit_other_accounts) else null
 
 /** A limit's [category] name, with its account when it is not for all of them. */
@@ -656,7 +659,7 @@ fun AmountDialog(title: String, initial: Money, onDismiss: () -> Unit, onSave: (
 }
 
 @Composable
-private fun AllocationDialog(
+internal fun AllocationDialog(
     vm: MainViewModel,
     state: AppState.Ready,
     budgetId: String,
@@ -667,7 +670,7 @@ private fun AllocationDialog(
 ) {
     val existing = edit.existing
     var amountText by remember { mutableStateOf(existing?.let { MoneyParser.toEditable(Money(it.allocatedMinor)) } ?: "") }
-    var categoryId by remember { mutableStateOf(existing?.categoryId) }
+    var categoryId by remember { mutableStateOf(if (existing != null) existing.categoryId else edit.categoryId) }
     var accountId by remember { mutableStateOf(if (existing != null) existing.accountId else edit.accountId) }
     var label by remember { mutableStateOf(existing?.label ?: "") }
     val parsed = MoneyParser.parse(amountText)

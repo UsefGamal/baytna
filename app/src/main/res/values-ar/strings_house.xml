@@ -93,4 +93,16 @@
     <string name="diary_search">بحث</string>
     <string name="diary_search_close">إغلاق البحث</string>
     <string name="diary_yesterday">أمس</string>
+    <string name="room_left">متبقي %1$s</string>
+    <string name="room_spent_of">صُرف %1$s من %2$s</string>
+    <string name="room_help">أي غرفة يمكنها المساعدة؟</string>
+    <string name="room_keeps">يبقى لها %1$s</string>
+    <string name="room_move">نقل %1$s من %2$s</string>
+    <string name="room_no_help">لا توجد غرفة أخرى لديها ما تعطيه.</string>
+    <string name="room_raise_limit">رفع الحد</string>
+    <string name="room_change_limit">تغيير الحد</string>
+    <string name="room_set_limit">تحديد حد</string>
+    <string name="room_limits">الحدود حسب الحساب</string>
+    <string name="room_entries">المعاملات</string>
+    <string name="room_no_entries">لا يوجد إنفاق هنا هذا الشهر.</string>
 </resources>

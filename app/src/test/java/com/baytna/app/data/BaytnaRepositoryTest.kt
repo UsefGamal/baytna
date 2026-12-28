@@ -249,6 +249,24 @@ class BaytnaRepositoryTest {
         assertEquals(Money(11_000_00 - 3_000_00), repo.observeSnapshot().first()!!.totalBalance)
     }
 
+    @Test fun movingALimitChangesBothRoomsOrNeither() = runTest {
+        val ids = setup()
+        val hh = repo.observeHousehold().first()!!.id
+        val other = repo.observeSnapshot().first()!!.categories.first { it.type == com.baytna.domain.model.CategoryType.EXPENSE && it.id != ids.groceries }.id
+        val budget = repo.createMonthlyBudget(hh, month, copyPrevious = false)
+        val from = repo.saveAllocation(budget, null, null, AllocationType.CATEGORY_LIMIT, ids.groceries, 4_000_00, null)
+        val to = repo.saveAllocation(budget, null, null, AllocationType.CATEGORY_LIMIT, other, 1_000_00, null)
+        suspend fun limits() = repo.budgetWithAllocations(hh, month)!!.second.associate { it.id to it.allocatedMinor }
+
+        repo.moveLimit(from, 1, to, 1, 300_00)
+        assertEquals(mapOf(from to 3_700_00L, to to 1_300_00L), limits())
+
+        // More than there is, or a line changed on another phone in the meantime: nothing moves.
+        assertEquals(true, runCatching { repo.moveLimit(from, 2, to, 2, 3_700_01) }.isFailure)
+        assertEquals(true, runCatching { repo.moveLimit(from, 2, to, 1, 100_00) }.isFailure)
+        assertEquals(mapOf(from to 3_700_00L, to to 1_300_00L), limits())
+    }
+
     @Test fun carriedAmountFollowsLastMonthAfterTheBudgetWasCreated() = runTest {
         val ids = setup()
         val hh = repo.observeHousehold().first()!!.id

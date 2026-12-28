@@ -104,7 +104,6 @@ import com.baytna.domain.finance.BudgetMath
 import com.baytna.domain.finance.BudgetReport
 import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.CashFlowSummary
-import com.baytna.domain.finance.HistoryFilter
 import com.baytna.domain.finance.InsightsCalculator
 import com.baytna.domain.finance.SafeToSpendCalculator
 import com.baytna.domain.finance.WeekCalculator
@@ -176,7 +175,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             )
         }
         item(key = "rooms") {
-            Rooms(snapshot.household.name, rooms, hasBudget = report != null, onRoom = { nav.navigate(Routes.history(HistoryFilter.spendingIn(it))) }) { nav.navigateTabRoute("budgets") }
+            Rooms(snapshot.household.name, rooms, hasBudget = report != null, onRoom = { nav.navigate(Routes.room(it)) }) { nav.navigateTabRoute("budgets") }
         }
         item(key = "ground") {
             Column(Modifier.background(house.sky)) { GroundFloor(questions, state.settings.catQuestions, nextBill) }
@@ -295,19 +294,20 @@ internal data class Room(val category: CategoryEntity, val spent: Money, val lim
     val used: Float? get() = limit?.let { if (it.isPositive) spent.minor.toFloat() / it.minor else if (spent.isPositive) 1f else 0f }
 }
 
+/** With limits, both figures come from the same lines, so a window always agrees with the Budget page. */
+internal fun roomOf(category: CategoryEntity, report: BudgetReport?, spent: Map<String, Money>): Room {
+    val lines = report?.lines.orEmpty().filter { it.allocation.categoryId == category.id }
+    return if (lines.isEmpty()) Room(category, spent[category.id] ?: Money.ZERO, null)
+    else Room(category, Money(lines.sumOf { it.actual.minor }), Money(lines.sumOf { it.available.minor }))
+}
+
 /**
  * The categories worth a window: with a budget, those with a limit or spending; without one, those with spending. At
  * most seven, so the front door stays in view. Rooms over their limit always get one, then the largest; they keep the
  * household's own order, so a room does not move around during the month.
  */
 internal fun homeRooms(categories: List<CategoryEntity>, report: BudgetReport?, spent: Map<String, Money>): List<Room> {
-    val limits = report?.lines.orEmpty().groupBy { it.allocation.categoryId }
-    val rooms = categories.filter { it.type == CategoryType.EXPENSE && it.isActive }.map { c ->
-        val lines = limits[c.id]
-        // With limits, both figures come from the same lines, so a window always agrees with the Budget page.
-        if (lines != null) Room(c, Money(lines.sumOf { it.actual.minor }), Money(lines.sumOf { it.available.minor }))
-        else Room(c, spent[c.id] ?: Money.ZERO, null)
-    }
+    val rooms = categories.filter { it.type == CategoryType.EXPENSE && it.isActive }.map { roomOf(it, report, spent) }
     val worth = rooms.filter { it.limit != null || it.spent.isPositive }.ifEmpty { rooms }
     val shown = worth.sortedWith(compareByDescending<Room> { it.over }.thenByDescending { maxOf(it.limit?.minor ?: 0L, it.spent.minor) })
         .take(MAX_ROOMS).map { it.category.id }.toSet()

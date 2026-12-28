@@ -243,7 +243,8 @@ fun typeLabel(type: TransactionType): String = stringResource(
     },
 )
 
-/** [counted] is the share of a split entry that the list around it counts, when that is not all of it. */
+/** [counted] is the share of a split entry that the list around it counts, when that is not all of it.
+ * A list of one category leaves its name out of the rows with [showCategory] off. */
 @Composable
 fun TransactionRow(
     tx: TransactionEntity,
@@ -251,6 +252,7 @@ fun TransactionRow(
     showDate: Boolean = false,
     horizontalPadding: Dp = 16.dp,
     counted: Money? = null,
+    showCategory: Boolean = true,
     onClick: () -> Unit,
 ) {
     val category = tx.categoryId?.let { snapshot.categoriesById[it] }
@@ -279,7 +281,7 @@ fun TransactionRow(
             // One quiet line: what for, who, when, where and tags. It follows the screen's direction, so that a cut-off
             // line of Latin names loses its end and not its start in Arabic.
             val facts = listOfNotNull(
-                if (noteLeads) kind else null,
+                if (noteLeads && showCategory) kind else null,
                 payer.takeIf { it.isNotBlank() && snapshot.members.size > 1 },
                 if (showDate) whenLabel(tx.occurredAt) else null,
                 if (!transfer) account?.name else null,

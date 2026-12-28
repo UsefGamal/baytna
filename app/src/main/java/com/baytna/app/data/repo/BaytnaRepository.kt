@@ -984,6 +984,20 @@ class BaytnaRepository(
         }
     }
 
+    /** Moves [amountMinor] of one category limit to another in the same budget, both or neither. The plan's total stays the same. */
+    suspend fun moveLimit(fromId: String, fromVersion: Int, toId: String, toVersion: Int, amountMinor: Long) = db.withTransaction {
+        val from = budgets.getAllocation(fromId)
+        val to = budgets.getAllocation(toId)
+        if (from == null || to == null || fromId == toId || from.budgetId != to.budgetId ||
+            from.allocationType != AllocationType.CATEGORY_LIMIT || to.allocationType != AllocationType.CATEGORY_LIMIT) {
+            throw ValidationException(listOf(ValidationError.INVALID_REFERENCE))
+        }
+        if (amountMinor <= 0 || amountMinor > from.allocatedMinor) throw ValidationException(listOf(ValidationError.AMOUNT_NOT_POSITIVE))
+        saveAllocation(from.budgetId, from.id, fromVersion, from.allocationType, from.categoryId, from.allocatedMinor - amountMinor, from.label, accountId = from.accountId)
+        saveAllocation(to.budgetId, to.id, toVersion, to.allocationType, to.categoryId, to.allocatedMinor + amountMinor, to.label, accountId = to.accountId)
+        Unit
+    }
+
     suspend fun deleteAllocation(id: String, expectedVersion: Int) = db.withTransaction {
         val a = budgets.getAllocation(id) ?: return@withTransaction
         checkVersion("budget_allocation", id, a.version, expectedVersion)

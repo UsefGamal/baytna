@@ -69,4 +69,25 @@ class HomeRoomsTest {
         assertEquals(Money(265), perDay(Money(1_060), null, 4))
         assertNull(perDay(Money(-5), Money(100), 4))
     }
+
+    @Test
+    fun `rooms with money left help the one that is over`() {
+        val carried = limit("c5", 100).copy(rollover = Money(900))
+        val report = BudgetMath.report(
+            Money(10_000), listOf(limit("c1", 500), limit("c2", 900), limit("c3", 400), limit("c4", 800, "visa"), carried, limit("c6", 50)),
+            listOf(spend("c1", 800), spend("c2", 100), spend("c3", 250), spend("c6", 50)),
+        )
+        val (room, options) = helpers(report, "c1")!!
+        assertEquals(Money(-300), room.remaining)
+        // c4 is for one card only, c6 has nothing left, and c5 can give only this month's own limit.
+        assertEquals(listOf("c2" to Money(300), "c3" to Money(150), "c5" to Money(100)), options.map { it.line.allocation.categoryId to it.amount })
+        assertEquals(Money(500), options.first().keeps)
+        assertNull(helpers(report, "c2"))
+    }
+
+    @Test
+    fun `a category with a limit per account is changed line by line`() {
+        val report = BudgetMath.report(Money(1_000), listOf(limit("c1", 100, "visa"), limit("c1", 100), limit("c2", 500)), listOf(spend("c1", 400, "visa")))
+        assertNull(helpers(report, "c1"))
+    }
 }

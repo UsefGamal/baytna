@@ -80,4 +80,17 @@
     <string name="diary_search">Search</string>
     <string name="diary_search_close">Close search</string>
     <string name="diary_yesterday">Yesterday</string>
+    <!-- One room: the page of a category. -->
+    <string name="room_left">%1$s left</string>
+    <string name="room_spent_of">%1$s spent of %2$s</string>
+    <string name="room_help">Which room can help?</string>
+    <string name="room_keeps">keeps %1$s</string>
+    <string name="room_move">Move %1$s from %2$s</string>
+    <string name="room_no_help">No other room has anything left to give.</string>
+    <string name="room_raise_limit">Raise the limit</string>
+    <string name="room_change_limit">Change the limit</string>
+    <string name="room_set_limit">Set a limit</string>
+    <string name="room_limits">Limits by account</string>
+    <string name="room_entries">Entries</string>
+    <string name="room_no_entries">Nothing spent here this month.</string>
 </resources>

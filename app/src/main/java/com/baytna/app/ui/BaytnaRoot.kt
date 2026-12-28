@@ -124,6 +124,7 @@ object Routes {
         return "tx" + if (q.isEmpty()) "" else "?" + q.joinToString("&")
     }
     fun account(id: String) = "account/$id"
+    fun room(categoryId: String) = "room/${android.net.Uri.encode(categoryId)}"
     fun review(month: java.time.YearMonth) = "review/$month"
     fun period(span: com.baytna.domain.finance.ReviewSpan) = "period/${span.id}"
 
@@ -226,11 +227,11 @@ private fun MainScaffold(
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val onTab = currentRoute in barRoutes
-    // The sky of Home and the Diary and Add's wall continue behind the status bar; the bottom edge keeps the page's own color.
+    // The sky of Home and the Diary and the wall of Add and of a room continue behind the status bar; the bottom edge keeps the page's own color.
     val page = MaterialTheme.colorScheme.background
     val top = when {
         currentRoute == "home" || currentRoute == "transactions" || currentRoute?.startsWith("history") == true -> LocalHouseColors.current.sky
-        currentRoute?.startsWith("tx?") == true -> LocalHouseColors.current.wall
+        currentRoute?.startsWith("tx?") == true || currentRoute?.startsWith("room/") == true -> LocalHouseColors.current.wall
         else -> page
     }
     Scaffold(
@@ -321,6 +322,7 @@ private fun MainScaffold(
                             AccountDetailScreen(vm, state, entry.arguments?.getString("id") ?: "", nav)
                         }
                     }
+                    composable("room/{id}") { entry -> com.baytna.app.ui.screens.RoomScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
                     composable("categories") { CategoriesScreen(vm, state, nav) }
                     composable("members") { MembersScreen(vm, state, nav) }
                     composable("savings") { SavingsScreen(vm, state, nav) }

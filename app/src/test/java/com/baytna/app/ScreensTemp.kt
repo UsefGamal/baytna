@@ -57,8 +57,8 @@ class ScreensTemp {
 
     @Test @Config(qualifiers = "en-w360dp-h800dp-xhdpi") fun a() = shoot("en", false, listOf("home"))
     @Test @Config(qualifiers = "ar-ldrtl-w360dp-h800dp-night-xhdpi") fun b() = shoot("ar", true, listOf("home"))
-    @Test @Config(qualifiers = "en-w360dp-h1500dp-xhdpi") fun c() = shoot("tall", false, listOf("home", "transactions", "budgets", "more"))
-    @Test @Config(qualifiers = "ar-ldrtl-w360dp-h1500dp-night-xhdpi") fun d() = shoot("artall", true, listOf("home", "insights"))
+    @Test @Config(qualifiers = "en-w360dp-h1500dp-xhdpi") fun c() = shoot("tall", false, listOf("home", "settings"))
+    @Test @Config(qualifiers = "ar-ldrtl-w360dp-h1500dp-night-xhdpi") fun d() = shoot("artall", true, listOf("home", "budgets"))
     @Test @Config(qualifiers = "en-w360dp-h800dp-xhdpi", fontScale = 1.3f) fun e() = shoot("big", false, listOf("home"))
     @Test @Config(qualifiers = "en-w412dp-h915dp-xhdpi") fun f() = shoot("quiet", false, listOf("home"), budget = false, quiet = true)
 
@@ -152,7 +152,7 @@ class ScreensTemp {
         rule.setContent { BaytnaTheme(dark) { com.baytna.app.ui.BaytnaRoot(c) } }
         val dir = File("build/reports/tests/screens").apply { mkdirs() }
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        fun settle() = repeat(40) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(50); rule.waitForIdle() }
+        fun settle() = repeat(25) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(50); rule.waitForIdle() }
         rule.waitUntil(30_000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.onAllNodesWithText(context.getString(R.string.tab_more)).fetchSemanticsNodes().isNotEmpty() }
         routes.forEach { r ->
             if (r != "home") com.baytna.app.ui.OpenRoute.pending.value = r

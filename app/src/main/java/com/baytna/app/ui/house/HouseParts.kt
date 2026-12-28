@@ -68,6 +68,18 @@ private fun DrawScope.shutter(down: Float, over: Boolean) {
     drawRect(HouseTokens.Ink, Offset(0f, h - 3.dp.toPx()), Size(size.width, 3.dp.toPx()))
 }
 
+/** A window to choose: shut with its icon on the shutter, or lit with a dark frame when [selected]. */
+@Composable
+fun PickWindow(icon: ImageVector, selected: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier.aspectRatio(0.875f).background(if (selected) HouseTokens.Ink else HouseTokens.Trim, arch()).padding(4.dp).clip(arch(3.dp))
+            .background(if (selected) HouseTokens.Lamp else HouseTokens.Shutter),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, Modifier.fillMaxWidth(0.62f).aspectRatio(1f).padding(top = 3.dp), tint = if (selected) HouseTokens.Ink else HouseTokens.Paper)
+    }
+}
+
 /** An unbuilt window: a dashed outline with a plain icon, for an action beside the rooms. */
 @Composable
 fun EmptyWindow(icon: ImageVector, tint: Color, modifier: Modifier = Modifier) {

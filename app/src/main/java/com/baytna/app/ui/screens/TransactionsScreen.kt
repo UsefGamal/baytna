@@ -67,6 +67,7 @@ import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
 import com.baytna.app.ui.house.CatMood
 import com.baytna.app.ui.house.Ph
+import com.baytna.app.ui.navigateTabRoute
 import com.baytna.app.ui.typeLabel
 import com.baytna.domain.finance.HistoryFilter
 import com.baytna.domain.model.LedgerEntry
@@ -190,6 +191,8 @@ fun TransactionsScreen(
                 mood = if (filtered.isEmpty()) CatMood.LOOKING else CatMood.HAPPY,
                 query = search, onQuery = { search = it }, onMonth = { picking = true },
                 onBack = if (standalone) ({ nav.popBackStack() }) else null,
+                // A list opened from Insights goes back there with the arrow.
+                onInsights = if (standalone) null else ({ nav.navigateTabRoute("insights") }),
             )
         }
         if (rooms.isNotEmpty()) item(key = "rooms") { DiaryWindows(rooms, lit) { lit = toggleRoom(lit, it) } }

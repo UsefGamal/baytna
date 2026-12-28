@@ -398,9 +398,7 @@
     <string name="target_amount">المبلغ المستهدف</string>
     <string name="target_date">التاريخ المستهدف</string>
     <string name="target_by">بحلول %1$s</string>
-    <string name="total_saved">إجمالي المدّخر</string>
     <string name="savings_note">الأهداف تتابع المبالغ التي تخصصونها للادخار. يبقى المال في حسابه، فلا تغيّر الأهداف الأرصدة ولا تُحسب كمصروف.</string>
-    <string name="no_goals">لا توجد أهداف بعد. أضف هدفاً مثل صندوق طوارئ أو رحلة.</string>
     <string name="saved_of_target">%1$s من %2$s</string>
     <string name="goal_reached">تم تحقيق الهدف</string>
     <string name="needed_per_month">%1$s شهرياً للوصول في الموعد</string>

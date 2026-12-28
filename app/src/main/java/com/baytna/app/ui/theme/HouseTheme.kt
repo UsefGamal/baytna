@@ -30,6 +30,7 @@ object HouseTokens {
     val Shutter = Color(0xFF0E6E73)
     val ShutterSlat = Color(0xFF2B8F92)
     val Lamp = Color(0xFFFFE27A)
+    val Clay = Color(0xFFD9772B)
     val Red = Color(0xFFC4203A)
     val RedSlat = Color(0xFFDB4A5E)
     val RedText = Color(0xFFB81C36)
@@ -47,17 +48,21 @@ object HouseTokens {
 data class HouseColors(
     val sky: Color, val skyline: Color, val onSky: Color, val sun: Color,
     val wall: Color, val onWall: Color, val ground: Color, val door: Color, val street: Color,
+    /** The evening over the Roof. */
+    val dusk: Color, val duskline: Color, val duskSun: Color,
 )
 
 val HouseDay = HouseColors(
     sky = Color(0xFF9FE0E6), skyline = Color(0xFF84D0D8), onSky = HouseTokens.Ink, sun = HouseTokens.Lamp,
     wall = Color(0xFFF59A8B), onWall = HouseTokens.Ink, ground = Color(0xFFE07F74), door = HouseTokens.Shutter,
     street = Color(0xFFF3D9A8),
+    dusk = Color(0xFFFFC9A6), duskline = Color(0xFFF0A48F), duskSun = Color(0xFFFFB45E),
 )
 val HouseNight = HouseColors(
     sky = HouseTokens.NightSky, skyline = Color(0xFF28326A), onSky = HouseTokens.Paper, sun = Color(0xFFFFF0B8),
     wall = Color(0xFFB4506A), onWall = Color(0xFFFFFFFF), ground = Color(0xFF96405A), door = HouseTokens.Lamp,
     street = Color(0xFF2B3468),
+    dusk = HouseTokens.NightSky, duskline = Color(0xFF28326A), duskSun = Color(0xFFFFF0B8),
 )
 
 val LocalHouseColors = staticCompositionLocalOf { HouseDay }

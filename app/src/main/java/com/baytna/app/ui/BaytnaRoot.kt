@@ -85,7 +85,6 @@ import com.baytna.app.ui.screens.ActivityScreen
 import com.baytna.app.ui.screens.GoalDetailScreen
 import com.baytna.app.ui.screens.RecurringScreen
 import com.baytna.app.ui.screens.ReportsScreen
-import com.baytna.app.ui.screens.SavingsScreen
 import com.baytna.app.ui.screens.AccountsScreen
 import com.baytna.app.ui.screens.BudgetsScreen
 import com.baytna.app.ui.screens.CategoriesScreen
@@ -106,12 +105,13 @@ private data class Tab(val route: String, val label: Int, val icon: ImageVector,
 private val tabs = listOf(
     Tab("home", R.string.tab_home, Ph.House, Ph.HouseSolid),
     Tab("transactions", R.string.tab_diary, Ph.Receipt, Ph.ReceiptSolid),
-    Tab("insights", R.string.tab_insights, Ph.ChartBar, Ph.ChartBarSolid),
+    Tab("savings", R.string.tab_roof, Ph.Plant, Ph.PlantSolid),
     Tab("more", R.string.tab_more, Ph.DotsThreeCircle, Ph.DotsThreeCircleSolid),
 )
 
-/** Pages that keep the bottom bar. Budgets belongs to Home: its rooms open it. */
-private val barRoutes = tabs.map { it.route } + "budgets"
+/** Pages that keep the bottom bar, with the tab each belongs to: Home's rooms open Budgets, and the Diary opens Insights. */
+private val tabOf = tabs.associate { it.route to it.route } + mapOf("budgets" to "home", "insights" to "transactions")
+private val barRoutes = tabOf.keys
 
 /** A screen a notification asked to open; read once by the scaffold, then cleared. */
 object OpenRoute {
@@ -232,6 +232,7 @@ private fun MainScaffold(
     val top = when {
         currentRoute == "home" || currentRoute == "transactions" || currentRoute?.startsWith("history") == true -> LocalHouseColors.current.sky
         currentRoute?.startsWith("tx?") == true || currentRoute?.startsWith("room/") == true -> LocalHouseColors.current.wall
+        currentRoute == "savings" -> LocalHouseColors.current.dusk
         else -> page
     }
     Scaffold(
@@ -242,7 +243,7 @@ private fun MainScaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (onTab) {
-                BottomBar(selected = if (currentRoute == "budgets") "home" else currentRoute, onTab = nav::navigateTab) {
+                BottomBar(selected = tabOf[currentRoute], onTab = nav::navigateTab) {
                     nav.navigate(Routes.editTransaction())
                 }
             }
@@ -325,7 +326,8 @@ private fun MainScaffold(
                     composable("room/{id}") { entry -> com.baytna.app.ui.screens.RoomScreen(vm, state, entry.arguments?.getString("id") ?: "", nav) }
                     composable("categories") { CategoriesScreen(vm, state, nav) }
                     composable("members") { MembersScreen(vm, state, nav) }
-                    composable("savings") { SavingsScreen(vm, state, nav) }
+                    composable("savings") { com.baytna.app.ui.screens.RoofScreen(vm, state, nav) }
+                    composable("new-goal") { com.baytna.app.ui.screens.GoalForm(vm, state, null) { nav.popBackStack() } }
                     composable("forecast") { com.baytna.app.ui.screens.ForecastScreen(vm, state, nav) }
                     composable("savings-plan") { com.baytna.app.ui.screens.SavingsPlanScreen(vm, state, nav) }
                     composable("salary-day") { com.baytna.app.ui.screens.SalaryDayScreen(vm, state, nav) }

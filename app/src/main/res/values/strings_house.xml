@@ -93,4 +93,16 @@
     <string name="room_limits">Limits by account</string>
     <string name="room_entries">Entries</string>
     <string name="room_no_entries">Nothing spent here this month.</string>
+    <!-- The Roof: savings goals as plants, and the pages about later. -->
+    <string name="tab_roof">Roof</string>
+    <string name="roof_title">The roof</string>
+    <string name="roof_growing">%1$s growing for later</string>
+    <string name="roof_empty">Plant your first goal</string>
+    <!-- %1$s is a percentage: 40% there -->
+    <string name="roof_there">%1$s there</string>
+    <string name="roof_plan">Set aside this month</string>
+    <string name="roof_bills">Bills and recurring</string>
+    <string name="roof_next">%1$s next</string>
+    <string name="roof_open">%1$d open</string>
+    <string name="more_insights">Where the money went</string>
 </resources>

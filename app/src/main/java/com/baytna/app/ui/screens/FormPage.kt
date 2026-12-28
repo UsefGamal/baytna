@@ -1,6 +1,7 @@
 package com.baytna.app.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,18 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,28 +30,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.baytna.app.R
+import com.baytna.app.ui.PageBar
+import com.baytna.app.ui.house.Ph
 
 /**
  * A long form as a full page: the fields scroll and Save stays in reach at the bottom. A screen shows it in place of its
  * own content (`if (editing) { SomeForm(...); return }`), so Back closes the form and not the screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FormPage(title: String, canSave: Boolean, onSave: () -> Unit, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onClose)
-    Column(Modifier.fillMaxSize().imePadding()) {
-        TopAppBar(
-            title = { Text(title, Modifier.semantics { heading() }) },
-            navigationIcon = {
-                IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-            },
-        )
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
+        PageBar(title, onClose)
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             content()
@@ -84,13 +71,13 @@ internal fun MoreDetails(summary: String, forceOpen: Boolean = false, content: @
             .heightIn(min = 48.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Filled.Tune, null, tint = MaterialTheme.colorScheme.primary)
+        Icon(Ph.SlidersHorizontal, null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.more_details), style = MaterialTheme.typography.titleSmall)
             if (!shown && summary.isNotBlank()) Muted(summary)
         }
-        Icon(if (shown) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(if (shown) Ph.CaretUp else Ph.CaretDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (shown) Column(verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
 }

@@ -1,8 +1,6 @@
 package com.baytna.app.ui.screens
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.semantics.Role
@@ -20,11 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -59,6 +52,7 @@ import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.Routes
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.currentLocale
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.domain.model.AccountType
@@ -118,7 +112,7 @@ fun SalaryDayScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController
             val arrival = checklist.arrival
             item(key = "summary") {
                 val month = Fmt.monthTitle(arrival.month, currentLocale())
-                SectionCard(title = month, icon = Icons.Filled.Payments) {
+                SectionCard(title = month, icon = Ph.Money) {
                     HeroAmount(money(arrival.amount))
                     Muted(stringResource(R.string.salary_arrived, dateText(arrival.date)))
                     Spacer(Modifier.height(8.dp))
@@ -160,14 +154,14 @@ private fun StepCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                if (step.done) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked, null,
+                if (step.done) Ph.CheckCircleSolid else Ph.Circle, null,
                 tint = if (step.done) finance.income else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.width(10.dp))
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(8.dp))
             StepTag(done = step.done, now = isNext)
-            Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(if (open) Ph.CaretUp else Ph.CaretDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (open) Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             content()

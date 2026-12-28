@@ -18,9 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -216,7 +213,7 @@ fun TransactionsScreen(
                         active.forEach { (name, remove) ->
                             InputChip(
                                 selected = true, onClick = remove, label = { Text(name) }, shape = CircleShape,
-                                trailingIcon = { Icon(Icons.Filled.Close, stringResource(R.string.clear), Modifier.size(18.dp)) },
+                                trailingIcon = { Icon(Ph.X, stringResource(R.string.clear), Modifier.size(18.dp)) },
                             )
                         }
                     }
@@ -323,7 +320,7 @@ private fun PickerChip(label: String, value: String?, onClear: () -> Unit, optio
         FilterChip(
             selected = value != null, onClick = { open = true },
             label = { Text(value ?: label, maxLines = 1) },
-            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) },
+            trailingIcon = { Icon(Ph.CaretDown, null) },
             shape = RoundedCornerShape(50),
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

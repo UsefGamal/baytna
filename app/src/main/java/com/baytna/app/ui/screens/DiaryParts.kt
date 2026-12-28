@@ -17,9 +17,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -108,7 +105,7 @@ internal fun DiarySky(
     CompositionLocalProvider(LocalContentColor provides house.onSky) {
         Column(Modifier.fillMaxWidth().background(house.sky)) {
             Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
+                if (onBack != null) IconButton(onClick = onBack) { Icon(Ph.ArrowLeft, stringResource(R.string.back)) }
                 TextButton(onClick = onMonth, colors = ButtonDefaults.textButtonColors(contentColor = house.onSky)) {
                     Text(Fmt.monthTitle(month, currentLocale()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Icon(Ph.CaretDown, stringResource(R.string.pick_month), Modifier.padding(start = 6.dp).size(16.dp))
@@ -117,7 +114,7 @@ internal fun DiarySky(
                 if (onInsights != null) IconButton(onClick = onInsights) { Icon(Ph.ChartBar, stringResource(R.string.tab_insights), Modifier.size(26.dp)) }
                 IconButton(onClick = { onQuery(if (query == null) "" else null) }) {
                     if (query == null) Icon(Ph.MagnifyingGlass, stringResource(R.string.diary_search), Modifier.size(26.dp))
-                    else Icon(Icons.Filled.Close, stringResource(R.string.diary_search_close), Modifier.size(26.dp))
+                    else Icon(Ph.X, stringResource(R.string.diary_search_close), Modifier.size(26.dp))
                 }
             }
             if (query != null) SearchField(query, onQuery)

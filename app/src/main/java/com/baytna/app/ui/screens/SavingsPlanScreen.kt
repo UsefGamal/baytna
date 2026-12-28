@@ -1,12 +1,6 @@
 package com.baytna.app.ui.screens
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
@@ -55,6 +49,7 @@ import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.PlanningState
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.currentLocale
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.domain.finance.CashFlowCalculator
@@ -101,7 +96,7 @@ fun SavingsPlanScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                 }
             } else {
                 item {
-                    SectionCard(title = stringResource(R.string.plan_every_month), icon = Icons.Filled.Savings, action = stringResource(R.string.edit),
+                    SectionCard(title = stringResource(R.string.plan_every_month), icon = Ph.PiggyBank, action = stringResource(R.string.edit),
                         onAction = { editing = true }, info = { Text(stringResource(R.string.plan_note)) }) {
                         HeroAmount(money(plan.monthly))
                         Spacer(Modifier.height(8.dp))
@@ -147,11 +142,11 @@ private fun suggestion(state: AppState.Ready, planning: PlanningState, fi: FiSta
 @Composable
 private fun GuideCard(fi: FiStatus?, suggestion: PlanSuggestion?, plan: SavingsPlan, onUse: (Int) -> Unit) {
     if (fi == null || suggestion == null) {
-        SectionCard(title = stringResource(R.string.guide_title), icon = Icons.Filled.Checklist) { Muted(stringResource(R.string.guide_needs_data)) }
+        SectionCard(title = stringResource(R.string.guide_title), icon = Ph.ListChecks) { Muted(stringResource(R.string.guide_needs_data)) }
         return
     }
     val fundFirst = suggestion.fundFirst
-    SectionCard(title = stringResource(R.string.guide_title), icon = Icons.Filled.Checklist, info = {
+    SectionCard(title = stringResource(R.string.guide_title), icon = Ph.ListChecks, info = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             suggestion.monthly?.let {
                 Text(stringResource(R.string.guide_suggest_amount, money(it), percentText(InvestGuide.SAVE_PERCENT)))
@@ -206,7 +201,7 @@ private fun GuideRow(step: GuideStep, now: GuideStep, title: String, hint: Strin
 @Composable
 internal fun StepTag(done: Boolean, now: Boolean) = when {
     done -> StatusTag(stringResource(R.string.guide_done), Tone.GOOD)
-    now -> StatusTag(stringResource(R.string.guide_now), Tone.WARN, icon = Icons.Filled.Schedule)
+    now -> StatusTag(stringResource(R.string.guide_now), Tone.WARN, icon = Ph.Clock)
     else -> StatusTag(stringResource(R.string.guide_later), Tone.NEUTRAL)
 }
 
@@ -214,7 +209,7 @@ internal fun StepTag(done: Boolean, now: Boolean) = when {
 @Composable
 private fun WhereToInvestCard(vm: MainViewModel, state: AppState.Ready, plan: SavingsPlan, onEditMix: () -> Unit) {
     val buy = rememberTargetView(vm, state).check.buy ?: return
-    SectionCard(title = stringResource(R.string.mix_title), icon = Icons.Filled.PieChart, info = {
+    SectionCard(title = stringResource(R.string.mix_title), icon = Ph.ChartPie, info = {
         Text(stringResource(R.string.mix_hint, money(buy.amount)))
         buy.parts.forEach { (bucket, _) ->
             Text(stringResource(bucketLabel(bucket)), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
@@ -315,7 +310,7 @@ private fun PlanMonthCard(vm: MainViewModel, state: AppState.Ready, plan: Saving
     val history by vm.portfolioHistory.collectAsStateWithLifecycle()
     val invested = remember(history, period) { PortfolioHistory.waterfall(history, period) }
 
-    SectionCard(title = stringResource(R.string.plan_this_month), icon = Icons.Filled.CalendarMonth, info = {
+    SectionCard(title = stringResource(R.string.plan_this_month), icon = Ph.CalendarDots, info = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.plan_needs_savings))
             month.shareOfIncome?.let { Text(stringResource(R.string.plan_of_income, percentText(it))) }

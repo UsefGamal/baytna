@@ -24,9 +24,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -80,6 +77,7 @@ import com.baytna.app.ui.animatedFraction
 import com.baytna.app.ui.colorValue
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
 import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.app.ui.warningColor
@@ -171,8 +169,8 @@ fun MonthReviewScreen(vm: MainViewModel, state: AppState.Ready, monthArg: String
         Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.review_title, Fmt.monthTitle(month, locale)), Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = { asking = true }) { Icon(Icons.Filled.Share, stringResource(R.string.review_share)) }
-            IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.Filled.Close, stringResource(R.string.close)) }
+            IconButton(onClick = { asking = true }) { Icon(Ph.ShareNetwork, stringResource(R.string.review_share)) }
+            IconButton(onClick = { nav.popBackStack() }) { Icon(Ph.X, stringResource(R.string.close)) }
         }
         val hide = LocalHideAmounts.current || (capturing && !includeAmounts)
         Box(

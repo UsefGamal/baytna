@@ -1,7 +1,5 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.CalendarMonth
 import com.baytna.app.ui.InfoButton
 import com.baytna.app.ui.StatusTag
 import com.baytna.app.ui.Tone
@@ -17,8 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,6 +44,7 @@ import com.baytna.app.ui.AppState
 import com.baytna.app.ui.EmptyState
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
 import com.baytna.app.ui.netColor
 import com.baytna.app.ui.theme.LocalFinanceColors
@@ -88,7 +85,7 @@ fun ForecastScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             }
             item {
                 val short = forecast.firstBelowZero != null
-                SectionCard(title = stringResource(R.string.forecast_until, dateText(household.nextSalary)), icon = Icons.Filled.Timeline, info = {
+                SectionCard(title = stringResource(R.string.forecast_until, dateText(household.nextSalary)), icon = Ph.ChartLine, info = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.forecast_note))
                         Text(stringResource(R.string.forecast_room) + ": " + stringResource(R.string.forecast_room_hint))
@@ -110,7 +107,7 @@ fun ForecastScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             item { MovementsCard(forecast) }
             if (forecast.unconfirmedIncome.isNotEmpty()) {
                 item {
-                    SectionCard(title = stringResource(R.string.forecast_unconfirmed), icon = Icons.Filled.HourglassEmpty) {
+                    SectionCard(title = stringResource(R.string.forecast_unconfirmed), icon = Ph.Hourglass) {
                         forecast.unconfirmedIncome.forEach { StatLine(itemLabel(it), money(it.amount, signed = true), MaterialTheme.colorScheme.onSurface) }
                         Muted(stringResource(R.string.forecast_unconfirmed_hint))
                     }
@@ -195,7 +192,7 @@ private fun ForecastChart(forecast: BalanceForecast) {
 /** Every planned movement by day, with the balance the day ends on. */
 @Composable
 private fun MovementsCard(forecast: BalanceForecast) {
-    SectionCard(title = stringResource(R.string.forecast_movements), icon = Icons.Filled.CalendarMonth,
+    SectionCard(title = stringResource(R.string.forecast_movements), icon = Ph.CalendarDots,
         info = { Text(stringResource(R.string.forecast_estimate) + ": " + stringResource(R.string.forecast_estimated)) }) {
         val days = forecast.days.filter { it.items.isNotEmpty() }
         if (days.isEmpty()) Muted(stringResource(R.string.forecast_nothing_planned))

@@ -1,13 +1,5 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Schedule
-import com.baytna.app.ui.HeroAmount
-import com.baytna.app.ui.InfoButton
-import com.baytna.app.ui.SectionTitle
-import com.baytna.app.ui.StatusTag
-import com.baytna.app.ui.Tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,15 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Celebration
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.NightsStay
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -66,14 +49,19 @@ import com.baytna.app.ui.AppState
 import com.baytna.app.ui.BudgetProgress
 import com.baytna.app.ui.EmptyState
 import com.baytna.app.ui.Fmt
-import com.baytna.app.ui.IconBadge
+import com.baytna.app.ui.HeroAmount
+import com.baytna.app.ui.InfoButton
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.SectionTitle
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
 import com.baytna.app.ui.animatedFraction
 import com.baytna.app.ui.currentLocale
+import com.baytna.app.ui.house.LitIcon
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
 import com.baytna.app.ui.targetDate
-import com.baytna.app.ui.theme.LocalFinanceColors
 import com.baytna.app.ui.yearlyKind
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.money.Money
@@ -98,11 +86,11 @@ private fun kindLabel(k: YearlyCostKind): String = stringResource(
 )
 
 private fun kindIcon(k: YearlyCostKind): ImageVector = when (k) {
-    YearlyCostKind.SCHOOL -> Icons.Filled.School
-    YearlyCostKind.RAMADAN -> Icons.Filled.NightsStay
-    YearlyCostKind.EID_FITR, YearlyCostKind.EID_ADHA -> Icons.Filled.Celebration
-    YearlyCostKind.CAR_INSURANCE -> Icons.Filled.DirectionsCar
-    YearlyCostKind.OTHER -> Icons.Filled.DateRange
+    YearlyCostKind.SCHOOL -> Ph.GraduationCap
+    YearlyCostKind.RAMADAN -> Ph.MoonStars
+    YearlyCostKind.EID_FITR, YearlyCostKind.EID_ADHA -> Ph.Confetti
+    YearlyCostKind.CAR_INSURANCE -> Ph.Car
+    YearlyCostKind.OTHER -> Ph.CalendarDots
 }
 
 /** "Due 1 Mar 2027", or "Around 8 Feb 2027" for a date that follows the moon. */
@@ -122,14 +110,14 @@ fun YearlyCostsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
     val bills = remember(planning) { planning.yearlyBillsWithoutPlan() }
     val names = planning.yearlyCosts.associate { it.id to it.name }
     SubScreen(stringResource(R.string.yearly_title), nav, actions = {
-        IconButton(onClick = { draft = CostDraft() }) { Icon(Icons.Filled.Add, stringResource(R.string.yearly_add)) }
+        IconButton(onClick = { draft = CostDraft() }) { Icon(Ph.Plus, stringResource(R.string.yearly_add)) }
     }) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (plan.costs.isEmpty()) {
                 item { EmptyState(stringResource(R.string.yearly_empty)) }
             } else {
                 item {
-                    SectionCard(title = stringResource(R.string.yearly_this_month), icon = Icons.Filled.Savings, info = { Text(stringResource(R.string.yearly_note)) }) {
+                    SectionCard(title = stringResource(R.string.yearly_this_month), icon = Ph.PiggyBank, info = { Text(stringResource(R.string.yearly_note)) }) {
                         if (plan.leftThisMonth.isPositive) {
                             HeroAmount(money(plan.leftThisMonth))
                             Muted(stringResource(R.string.yearly_still_to_set_aside, money(plan.monthShare)))
@@ -143,7 +131,7 @@ fun YearlyCostsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                 items(plan.costs, key = { it.id }) { c -> CostCard(c, names[c.id].orEmpty()) { nav.navigate("yearly/${c.id}") } }
             }
             if (bills.isNotEmpty()) item {
-                SectionCard(title = stringResource(R.string.yearly_bills_title), icon = Icons.Filled.DateRange,
+                SectionCard(title = stringResource(R.string.yearly_bills_title), icon = Ph.CalendarDots,
                     info = { Text(stringResource(R.string.yearly_bills_hint)) }) {
                     bills.forEach { b ->
                         val due = LocalDate.parse(b.nextDueDate)
@@ -160,7 +148,7 @@ fun YearlyCostsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
                 }
             }
             if (plan.costs.isNotEmpty()) item {
-                SectionCard(title = stringResource(R.string.yearly_ahead_title), icon = Icons.Filled.BarChart,
+                SectionCard(title = stringResource(R.string.yearly_ahead_title), icon = Ph.ChartBar,
                     info = { Text(stringResource(R.string.yearly_ahead_hint)) }) {
                     val top = plan.months.maxOf { it.setAside.minor }.coerceAtLeast(1)
                     plan.months.forEach { m -> MonthAheadRow(m, top, names) }
@@ -175,7 +163,7 @@ fun YearlyCostsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
 private fun CostCard(c: YearlyCostStatus, name: String, onClick: () -> Unit) {
     SectionCard(Modifier.clickable(role = Role.Button, onClick = onClick)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(kindIcon(c.kind), MaterialTheme.colorScheme.primary)
+            LitIcon(kindIcon(c.kind))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleMedium)
@@ -193,7 +181,7 @@ private fun CostCard(c: YearlyCostStatus, name: String, onClick: () -> Unit) {
 private fun CostTag(c: YearlyCostStatus) = when {
     c.isDue -> StatusTag(stringResource(R.string.yearly_tag_due), Tone.WARN)
     c.ready -> StatusTag(stringResource(R.string.yearly_tag_ready), Tone.GOOD)
-    c.leftThisMonth.isPositive -> StatusTag(stringResource(R.string.plan_this_month), Tone.NEUTRAL, icon = Icons.Filled.Schedule)
+    c.leftThisMonth.isPositive -> StatusTag(stringResource(R.string.plan_this_month), Tone.NEUTRAL, icon = Ph.Clock)
     else -> StatusTag(stringResource(R.string.guide_done), Tone.GOOD)
 }
 
@@ -247,8 +235,8 @@ fun YearlyCostDetailScreen(vm: MainViewModel, state: AppState.Ready, id: String,
     var removing by remember { mutableStateOf<GoalContributionEntity?>(null) }
     SubScreen(goal?.name ?: stringResource(R.string.yearly_title), nav, actions = {
         if (goal != null) {
-            IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, stringResource(R.string.yearly_edit)) }
-            IconButton(onClick = { deleting = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+            IconButton(onClick = { editing = true }) { Icon(Ph.PencilSimple, stringResource(R.string.yearly_edit)) }
+            IconButton(onClick = { deleting = true }) { Icon(Ph.Trash, stringResource(R.string.delete)) }
         }
     }) {
         if (goal == null || cost == null) {

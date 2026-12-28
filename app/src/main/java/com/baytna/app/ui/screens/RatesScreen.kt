@@ -2,15 +2,11 @@ package com.baytna.app.ui.screens
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import com.baytna.app.ui.StatusTag
 import com.baytna.app.ui.Tone
-import androidx.compose.material.icons.filled.CurrencyExchange
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,6 +49,7 @@ import com.baytna.app.ui.SwitchRow
 import com.baytna.app.ui.currencyName
 import com.baytna.app.ui.currencySymbol
 import com.baytna.app.ui.currentLocale
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
 import com.baytna.domain.invest.PriceMath
 import com.baytna.domain.invest.PriceSource
@@ -127,7 +124,7 @@ fun RatesScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
             item {
                 SectionCard(
-                    title = stringResource(R.string.prices_list), icon = Icons.Filled.CurrencyExchange,
+                    title = stringResource(R.string.prices_list), icon = Ph.CurrencyCircleDollar,
                     info = { Text(stringResource(R.string.rates_intro)) },
                 ) {
                     codes.forEach { code ->
@@ -138,7 +135,7 @@ fun RatesScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 }
             }
             item {
-                SectionCard(title = stringResource(R.string.prices_updates), icon = Icons.Filled.Sync) {
+                SectionCard(title = stringResource(R.string.prices_updates), icon = Ph.ArrowsClockwise) {
                     SwitchRow(stringResource(R.string.prices_auto), state.settings.autoPrices, { vm.setAutoPrices(it) })
                     if (state.settings.autoPrices) {
                         SwitchRow(stringResource(R.string.prices_wifi_only), state.settings.pricesWifiOnly, { vm.setPricesWifiOnly(it) })
@@ -221,7 +218,7 @@ private fun PriceRow(code: String, price: ResolvedPrice?, weekChange: Long?, loc
                     itemVerticalAlignment = Alignment.CenterVertically) {
                     when {
                         price == null || price.source == PriceSource.NONE -> StatusTag(stringResource(R.string.rate_not_set), Tone.WARN)
-                        price.source == PriceSource.MANUAL -> StatusTag(stringResource(R.string.price_tag_typed), Tone.NEUTRAL, icon = Icons.Filled.Edit)
+                        price.source == PriceSource.MANUAL -> StatusTag(stringResource(R.string.price_tag_typed), Tone.NEUTRAL, icon = Ph.PencilSimple)
                         price.stale -> StatusTag(stringResource(R.string.price_tag_old), Tone.WARN)
                         else -> StatusTag(stringResource(R.string.price_tag_auto), Tone.GOOD)
                     }

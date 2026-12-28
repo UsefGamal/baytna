@@ -2,7 +2,6 @@ package com.baytna.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,11 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -70,7 +65,6 @@ import com.baytna.app.ui.CategoryIcons
 import com.baytna.app.ui.DetailsSheet
 import com.baytna.app.ui.EmptyState
 import com.baytna.app.ui.Fmt
-import com.baytna.app.ui.IconBadge
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.MonthSelector
 import com.baytna.app.ui.RollingText
@@ -81,6 +75,7 @@ import com.baytna.app.ui.animatedFraction
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
 import com.baytna.app.ui.house.EmptyWindow
+import com.baytna.app.ui.house.LitIcon
 import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.house.RoofHeight
 import com.baytna.app.ui.house.RoomWindow
@@ -395,7 +390,7 @@ private fun AccountRow(snapshot: HouseholdSnapshot, account: AccountEntity, toda
             .heightIn(min = 60.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBadge(accountIcon(account.type), MaterialTheme.colorScheme.primary)
+        LitIcon(accountIcon(account.type))
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(account.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val status = snapshot.cardStatus(account, today)
@@ -415,10 +410,10 @@ private fun AccountRow(snapshot: HouseholdSnapshot, account: AccountEntity, toda
 @Composable
 private fun SyncButton(pending: Int, linked: Boolean, onClick: () -> Unit) {
     val (icon, text) = when {
-        linked && pending > 0 -> Icons.Filled.CloudUpload to stringResource(R.string.sync_on_pending, pending)
-        linked -> Icons.Filled.CloudDone to stringResource(R.string.sync_on_short)
-        pending > 0 -> Icons.Filled.CloudOff to stringResource(R.string.sync_local_pending, pending)
-        else -> Icons.Filled.PhoneAndroid to stringResource(R.string.sync_local_only)
+        linked && pending > 0 -> Ph.CloudArrowUp to stringResource(R.string.sync_on_pending, pending)
+        linked -> Ph.CloudCheck to stringResource(R.string.sync_on_short)
+        pending > 0 -> Ph.CloudSlash to stringResource(R.string.sync_local_pending, pending)
+        else -> Ph.DeviceMobile to stringResource(R.string.sync_local_only)
     }
     IconButton(onClick = onClick) { Icon(icon, text) }
 }

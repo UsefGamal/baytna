@@ -1,13 +1,8 @@
 package com.baytna.app.ui.screens
 
-import com.baytna.app.ui.StatusTag
-import com.baytna.app.ui.Tone
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Warning
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,21 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,8 +48,12 @@ import com.baytna.app.data.db.SyncOutboxEntity
 import com.baytna.app.data.sync.CloudError
 import com.baytna.app.ui.CloudViewModel
 import com.baytna.app.ui.Fmt
+import com.baytna.app.ui.PageBar
 import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
 import com.baytna.app.ui.currentLocale
+import com.baytna.app.ui.house.Ph
 import java.text.DateFormat
 import java.util.Date
 
@@ -68,7 +61,6 @@ import java.util.Date
  * Sign-in, sharing the household, invites, sync status and conflicts. Also used from onboarding
  * (no local household yet) to join a partner's household or restore one.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CloudScreen(
     vm: CloudViewModel,
@@ -98,13 +90,8 @@ fun CloudScreen(
     var confirmJoinCode by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
-        TopAppBar(
-            title = { Text(stringResource(R.string.cloud_title)) },
-            navigationIcon = {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
-            },
-        )
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
+        PageBar(stringResource(R.string.cloud_title), onBack)
         if (busy || status.running) LinearProgressIndicator(Modifier.fillMaxWidth())
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!vm.sync.isConfigured) {
@@ -130,7 +117,7 @@ fun CloudScreen(
             }
             if (linked) {
                 item {
-                    SectionCard(title = stringResource(R.string.sync_status), icon = Icons.Filled.Sync) {
+                    SectionCard(title = stringResource(R.string.sync_status), icon = Ph.ArrowsClockwise) {
                         if (status.lastError != null && !status.running) StatusTag(stringResource(R.string.sync_tag_problem), Tone.BAD)
                         else if (pending == 0 && !status.running) StatusTag(stringResource(R.string.sync_up_to_date), Tone.GOOD)
                         Text(syncLine(status.running, status.lastError, pending, settings.lastSyncAt), style = MaterialTheme.typography.bodyMedium)
@@ -139,14 +126,14 @@ fun CloudScreen(
                 }
                 if (issues.isNotEmpty()) {
                     item {
-                        SectionCard(title = stringResource(R.string.issues_title), icon = Icons.Filled.Warning) {
+                        SectionCard(title = stringResource(R.string.issues_title), icon = Ph.WarningSolid) {
                             issues.forEach { IssueRow(it, busy, vm) }
                         }
                     }
                 }
                 item { EncryptionCard(recoveryKey, vm::showRecoveryKey, vm::hideRecoveryKey) }
                 item {
-                    SectionCard(title = stringResource(R.string.invite_title), icon = Icons.Filled.PhoneAndroid,
+                    SectionCard(title = stringResource(R.string.invite_title), icon = Ph.DeviceMobile,
                         info = { Text(stringResource(R.string.invite_body)) }) {
                         Muted(stringResource(R.string.invite_short))
                         members.filter { it.id != meId }.forEach { m ->
@@ -154,7 +141,7 @@ fun CloudScreen(
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(m.displayName, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                                 if (connected) {
-                                    Icon(Icons.Filled.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
+                                    Icon(Ph.CheckCircleSolid, null, tint = MaterialTheme.colorScheme.primary)
                                     Text(" " + stringResource(R.string.member_connected), style = MaterialTheme.typography.bodyMedium)
                                 } else {
                                     val hasOpen = invites.any { it.memberId == m.id }
@@ -286,7 +273,7 @@ private fun UnlockCard(busy: Boolean, onUnlock: (String) -> Unit) {
 private fun EncryptionCard(recoveryKey: String?, onShow: () -> Unit, onHide: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
-    SectionCard(title = stringResource(R.string.encryption_title), icon = Icons.Filled.Lock,
+    SectionCard(title = stringResource(R.string.encryption_title), icon = Ph.Lock,
         info = { Text(stringResource(R.string.encryption_body)) }) {
         Muted(stringResource(R.string.encryption_short))
         if (recoveryKey == null) {

@@ -3,14 +3,9 @@ package com.baytna.app.ui.screens
 import com.baytna.app.ui.MiniFigure
 import com.baytna.app.ui.StatusTag
 import com.baytna.app.ui.Tone
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.netColor
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.SwapVert
-import androidx.compose.material.icons.filled.PieChart
 import com.baytna.app.ui.HeroAmount
-import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,11 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -183,9 +173,9 @@ fun InvestmentsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavControll
     val values = summary.holdings.associateBy { it.id }
     SubScreen(stringResource(R.string.investments_title), nav, actions = {
         if (active.any { it.kindOrNull()?.isPriced == true }) {
-            IconButton(onClick = { nav.navigate("invest/import") }) { Icon(Icons.Filled.AddPhotoAlternate, stringResource(R.string.import_screenshot)) }
+            IconButton(onClick = { nav.navigate("invest/import") }) { Icon(Ph.Image, stringResource(R.string.import_screenshot)) }
         }
-        IconButton(onClick = { nav.navigate("holding/new") }) { Icon(Icons.Filled.Add, stringResource(R.string.add_investment)) }
+        IconButton(onClick = { nav.navigate("holding/new") }) { Icon(Ph.Plus, stringResource(R.string.add_investment)) }
     }) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (active.isEmpty() && closed.isEmpty()) {
@@ -278,7 +268,7 @@ internal fun PortfolioTotalsCard(summary: PortfolioSummary, onOpen: (() -> Unit)
     val finance = LocalFinanceColors.current
     SectionCard(
         title = stringResource(R.string.portfolio_title),
-        icon = Icons.AutoMirrored.Filled.ShowChart,
+        icon = Ph.ChartLine,
         action = onOpen?.let { stringResource(R.string.see_all_investments) },
         onAction = onOpen,
         info = { Text(stringResource(R.string.investments_note)) },
@@ -312,7 +302,7 @@ private fun AllocationBar(summary: PortfolioSummary) {
     val parts = mutableListOf<String>()
     for (b in summary.buckets) parts += stringResource(bucketLabel(b.bucket)) + " " + b.percent + "%"
     val description = parts.joinToString(", ")
-    SectionCard(title = stringResource(R.string.portfolio_allocation), icon = Icons.Filled.PieChart) {
+    SectionCard(title = stringResource(R.string.portfolio_allocation), icon = Ph.ChartPie) {
         Row(
             Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)).semantics { contentDescription = description },
             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -395,8 +385,8 @@ fun HoldingDetailScreen(vm: MainViewModel, state: AppState.Ready, holdingId: Str
     var pricing by remember { mutableStateOf(false) }
     SubScreen(h?.name ?: stringResource(R.string.investments_title), nav, actions = {
         if (h != null && kind != null) {
-            IconButton(onClick = { nav.navigate("holding/edit/${h.id}") }) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_investment)) }
-            IconButton(onClick = { deleting = true }) { Icon(Icons.Filled.Delete, stringResource(R.string.delete)) }
+            IconButton(onClick = { nav.navigate("holding/edit/${h.id}") }) { Icon(Ph.PencilSimple, stringResource(R.string.edit_investment)) }
+            IconButton(onClick = { deleting = true }) { Icon(Ph.Trash, stringResource(R.string.delete)) }
         }
     }) {
         if (h == null || kind == null) {
@@ -420,11 +410,11 @@ fun HoldingDetailScreen(vm: MainViewModel, state: AppState.Ready, holdingId: Str
                         Muted(stringResource(kindLabel(kind)) + (accounts[h.accountId]?.name?.let { " · $it" } ?: ""))
                         HeroAmount(value?.let { money(it) } ?: stringResource(R.string.holding_no_price))
                         if (h.costMinor > 0) Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MiniFigure(Icons.Filled.ShoppingCart, stringResource(R.string.holding_cost), money(Money(h.costMinor)),
+                            MiniFigure(Ph.ShoppingCart, stringResource(R.string.holding_cost), money(Money(h.costMinor)),
                                 MaterialTheme.colorScheme.onSurface, Modifier.weight(1f))
                             if (value != null) {
                                 val gain = value - Money(h.costMinor)
-                                MiniFigure(Icons.AutoMirrored.Filled.ShowChart, stringResource(R.string.holding_gain), money(gain, signed = true),
+                                MiniFigure(Ph.ChartLine, stringResource(R.string.holding_gain), money(gain, signed = true),
                                     netColor(gain), Modifier.weight(1f))
                             }
                         }
@@ -501,7 +491,7 @@ private fun CertificateCard(h: HoldingEntity, t: CertificateTerms, payoutAccount
         Muted(stringResource(R.string.certificate_term_line, t.termMonths) + (h.bank?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
         HeroAmount(money(t.principal))
         StatusTag(stringResource(if (variable) R.string.rate_variable else R.string.rate_fixed), Tone.NEUTRAL,
-            icon = if (variable) Icons.Filled.SwapVert else Icons.Filled.Lock)
+            icon = if (variable) Ph.ArrowsDownUp else Ph.Lock)
         Spacer(Modifier.height(8.dp))
         LabelValue(stringResource(R.string.certificate_rate), stringResource(R.string.certificate_rate_value, ratePercent(t.rateBps, locale)))
         LabelValue(stringResource(payoutLabel(t.payout)), money(CertificateSchedule.payoutAmount(t)))
@@ -521,7 +511,7 @@ private fun MaturityCard(t: CertificateTerms) {
     val today = today()
     val pct = CertificateSchedule.progressPercent(t, today)
     val maturity = CertificateSchedule.maturity(t)
-    SectionCard(title = stringResource(R.string.certificate_time_to_maturity), icon = Icons.Filled.Schedule) {
+    SectionCard(title = stringResource(R.string.certificate_time_to_maturity), icon = Ph.Clock) {
         LinearProgressIndicator(
             progress = { pct / 100f },
             modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))

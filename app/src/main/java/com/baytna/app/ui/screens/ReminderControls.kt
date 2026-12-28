@@ -1,8 +1,6 @@
 package com.baytna.app.ui.screens
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Notifications
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -31,6 +29,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.baytna.app.R
 import com.baytna.app.ui.AppState
 import com.baytna.app.ui.MainViewModel
+import com.baytna.app.ui.house.Ph
 
 /** Turns reminders on or off, asking Android for the notification permission first when it is needed. */
 @Composable
@@ -66,7 +65,7 @@ internal fun RemindersSetting(vm: MainViewModel, state: AppState.Ready) {
         allowed = vm.container.reminders.hasPermission()
         onPauseOrDispose { }
     }
-    SwitchSetting(Icons.Filled.Notifications, stringResource(R.string.reminders), stringResource(R.string.reminders_hint), on, turn)
+    SwitchSetting(Ph.Bell, stringResource(R.string.reminders), stringResource(R.string.reminders_hint), on, turn)
     if (on) {
         if (!allowed) {
             Text(stringResource(R.string.reminders_blocked), Modifier.padding(horizontal = 16.dp),

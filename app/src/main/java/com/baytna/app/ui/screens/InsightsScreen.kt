@@ -1,66 +1,15 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.TrendingFlat
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.ui.unit.sp
-import com.baytna.app.ui.CategoryIcons
-import com.baytna.app.ui.DetailsSheet
-import com.baytna.app.ui.HeroAmount
-import com.baytna.app.ui.IconBadge
-import com.baytna.app.ui.LinkButton
-import com.baytna.app.ui.MiniFigure
-import com.baytna.app.ui.SectionTitle
-import com.baytna.app.ui.StatusTag
-import com.baytna.app.ui.Tone
-import com.baytna.app.ui.shortAmount
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.DonutLarge
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.Timeline
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
-import com.baytna.domain.finance.CategoryTrendRow
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilterChip
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import com.baytna.app.data.repo.HouseholdSnapshot
-import com.baytna.app.ui.Fmt
-import com.baytna.domain.finance.AdvancedInsights
-import com.baytna.domain.finance.CategoryTrendSort
-import com.baytna.domain.finance.CategoryTrends
-import com.baytna.domain.finance.ChangeDirection
-import com.baytna.domain.finance.Observation
-import java.time.YearMonth
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -70,19 +19,30 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.SegmentedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -95,45 +55,67 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.baytna.app.data.repo.toAllocation
-import com.baytna.app.ui.Routes
-import com.baytna.app.ui.animatedFraction
-import com.baytna.app.ui.navigateTabRoute
-import com.baytna.domain.finance.AdvancedInsightsCalculator
-import com.baytna.domain.finance.BudgetInsights
-import com.baytna.domain.finance.BudgetMath
-import com.baytna.domain.finance.HistoryFilter
-import com.baytna.domain.finance.InsightSection
-import com.baytna.domain.finance.ObservationTarget
-import com.baytna.domain.finance.Trend
-import com.baytna.domain.model.Ownership
-import com.baytna.domain.planning.SavingsGoalInsightsCalculator
-import kotlinx.coroutines.launch
 import com.baytna.app.R
+import com.baytna.app.data.repo.HouseholdSnapshot
+import com.baytna.app.data.repo.toAllocation
 import com.baytna.app.ui.AppState
+import com.baytna.app.ui.CategoryIcons
+import com.baytna.app.ui.DetailsSheet
+import com.baytna.app.ui.Fmt
+import com.baytna.app.ui.HeroAmount
 import com.baytna.app.ui.MainViewModel
+import com.baytna.app.ui.MiniFigure
 import com.baytna.app.ui.MonthSelector
+import com.baytna.app.ui.PageTop
+import com.baytna.app.ui.Routes
 import com.baytna.app.ui.SectionCard
+import com.baytna.app.ui.SectionTitle
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
+import com.baytna.app.ui.animatedFraction
+import com.baytna.app.ui.bleed
 import com.baytna.app.ui.colorValue
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
+import com.baytna.app.ui.house.LitIcon
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
+import com.baytna.app.ui.navigateTabRoute
 import com.baytna.app.ui.netColor
+import com.baytna.app.ui.shortAmount
 import com.baytna.app.ui.theme.LocalFinanceColors
+import com.baytna.app.ui.theme.LocalHouseColors
+import com.baytna.domain.finance.AdvancedInsights
+import com.baytna.domain.finance.AdvancedInsightsCalculator
+import com.baytna.domain.finance.BudgetInsights
+import com.baytna.domain.finance.BudgetMath
+import com.baytna.domain.finance.CategoryTrendRow
+import com.baytna.domain.finance.CategoryTrendSort
+import com.baytna.domain.finance.CategoryTrends
+import com.baytna.domain.finance.ChangeDirection
+import com.baytna.domain.finance.HistoryFilter
+import com.baytna.domain.finance.InsightSection
+import com.baytna.domain.finance.Observation
+import com.baytna.domain.finance.ObservationTarget
+import com.baytna.domain.finance.Trend
 import com.baytna.domain.finance.TrendMonth
-import com.baytna.domain.finance.netCashFlowRateTenths
+import com.baytna.domain.model.Ownership
 import com.baytna.domain.money.Money
+import com.baytna.domain.planning.SavingsGoalInsightsCalculator
 import com.baytna.domain.time.Period
 import java.text.NumberFormat
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 /**
  * Insights in four tabs: how the month went, where the money went, who paid, and how the plans are doing.
@@ -214,14 +196,12 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
         }
     }
 
-    LazyColumn(state = listState, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "header") {
-            Column {
-                InsightsTitle(onReview = if (all.summary.expenses.isPositive || all.summary.income.isPositive) {
-                    { nav.navigate(Routes.review(month)) }
-                } else null)
+            InsightsTop(onReview = if (all.summary.expenses.isPositive || all.summary.income.isPositive) {
+                { nav.navigate(Routes.review(month)) }
+            } else null) {
                 PeriodSwitcher(mode) { mode = it }
-                Spacer(Modifier.height(8.dp))
                 MonthSelector(month, vm::setMonth, starts = starts)
             }
         }
@@ -270,7 +250,7 @@ internal enum class InsightsTab { OVERVIEW, CATEGORIES, HOUSEHOLD, PLANS }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun InsightsTabs(tab: InsightsTab, onTab: (InsightsTab) -> Unit) {
-    SecondaryTabRow(tab.ordinal, containerColor = MaterialTheme.colorScheme.background) {
+    SecondaryTabRow(tab.ordinal, Modifier.bleed(16.dp), containerColor = MaterialTheme.colorScheme.background) {
         InsightsTab.entries.forEach { t ->
             Tab(
                 selected = t == tab, onClick = { onTab(t) },
@@ -292,19 +272,21 @@ internal fun InsightsTabs(tab: InsightsTab, onTab: (InsightsTab) -> Unit) {
     }
 }
 
+/** The sky over Insights, like the Diary it explains: the title, then which period the page is about. */
 @Composable
-private fun InsightsTitle(onReview: (() -> Unit)?) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.tab_insights), Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        if (onReview != null) LinkButton(stringResource(R.string.review_open), onReview)
-    }
+private fun InsightsTop(onReview: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+    val house = LocalHouseColors.current
+    PageTop(stringResource(R.string.tab_insights), house.sky, house.onSky, Modifier.bleed(16.dp), actions = {
+        if (onReview != null) {
+            TextButton(onClick = onReview) { Text(stringResource(R.string.review_open), color = house.onSky, fontWeight = FontWeight.SemiBold) }
+        }
+    }, content = content)
 }
 
 /** The Plans tab before a budget exists: one line and one button. */
 @Composable
 private fun NoBudgetCard(onOpen: () -> Unit) {
-    SectionCard(title = stringResource(R.string.budget_performance), icon = Icons.Filled.TrackChanges,
+    SectionCard(title = stringResource(R.string.budget_performance), icon = Ph.Target,
         action = stringResource(R.string.create_budget), onAction = onOpen) {
         Text(stringResource(R.string.budget_empty_short), style = MaterialTheme.typography.bodyMedium)
     }
@@ -339,15 +321,13 @@ private fun OtherPeriodInsights(vm: MainViewModel, state: AppState.Ready, nav: N
     val cards = span?.let { rememberPeriodReviewCards(vm, state, it, nav) } ?: emptyList()
     val thisWeek = remember(snapshot, today) { com.baytna.domain.finance.WeekCalculator.summarize(snapshot.spendableLedger, com.baytna.domain.finance.Weeks.of(today)) }
     val lastWeek = remember(snapshot, today) { com.baytna.domain.finance.WeekCalculator.summarize(snapshot.spendableLedger, com.baytna.domain.finance.Weeks.lastComplete(today)) }
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Column {
-                InsightsTitle(onReview = null)
+            InsightsTop(onReview = null) {
                 PeriodSwitcher(mode, onMode)
                 if (span != null) {
-                    Spacer(Modifier.height(8.dp))
                     MonthSelector(month, vm::setMonth, starts = state.monthStarts)
-                    Text(spanTitle(span), Modifier.fillMaxWidth().padding(top = 4.dp), style = MaterialTheme.typography.titleMedium,
+                    Text(spanTitle(span), Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 }
             }
@@ -376,10 +356,10 @@ private fun OverviewCard(all: AdvancedInsights, details: Boolean, onDetails: (Bo
     val how = stringResource(R.string.how_worked_out)
     SectionCard(Modifier.clickable(onClickLabel = how) { onDetails(true) }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle(title, Icons.Filled.BarChart, modifier = Modifier.weight(1f))
-            if (all.inProgress) StatusTag(stringResource(R.string.month_in_progress), Tone.NEUTRAL, icon = Icons.Filled.Schedule)
+            SectionTitle(title, Ph.ChartBar, modifier = Modifier.weight(1f))
+            if (all.inProgress) StatusTag(stringResource(R.string.month_in_progress), Tone.NEUTRAL, icon = Ph.Clock)
             IconButton(onClick = { onDetails(true) }) {
-                Icon(Icons.Outlined.Info, how, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Ph.Info, how, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         HeroAmount(money(result, signed = true), color = netColor(result))
@@ -394,10 +374,10 @@ private fun OverviewCard(all: AdvancedInsights, details: Boolean, onDetails: (Bo
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniFigure(Icons.Filled.ArrowDownward, stringResource(R.string.income), shortAmount(s.income), finance.income, Modifier.weight(1f))
-            MiniFigure(Icons.Filled.ArrowUpward, stringResource(R.string.expenses), shortAmount(s.expenses), finance.expense, Modifier.weight(1f))
+            MiniFigure(Ph.ArrowDown, stringResource(R.string.income), shortAmount(s.income), finance.income, Modifier.weight(1f))
+            MiniFigure(Ph.ArrowUp, stringResource(R.string.expenses), shortAmount(s.expenses), finance.expense, Modifier.weight(1f))
             if (all.savingsTracked) {
-                MiniFigure(Icons.Filled.Savings, stringResource(R.string.review_saved), shortAmount(s.netSavingsMovement), finance.transfer, Modifier.weight(1f))
+                MiniFigure(Ph.PiggyBank, stringResource(R.string.review_saved), shortAmount(s.netSavingsMovement), finance.transfer, Modifier.weight(1f))
             }
         }
         val comparison = all.comparison
@@ -412,9 +392,9 @@ private fun OverviewCard(all: AdvancedInsights, details: Boolean, onDetails: (Bo
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 changes.forEach { (label, percent) ->
                     StatusTag(label + " " + signedPercent(percent, locale), Tone.NEUTRAL, icon = when {
-                        percent > 0 -> Icons.AutoMirrored.Filled.TrendingUp
-                        percent < 0 -> Icons.AutoMirrored.Filled.TrendingDown
-                        else -> Icons.AutoMirrored.Filled.TrendingFlat
+                        percent > 0 -> Ph.TrendUp
+                        percent < 0 -> Ph.TrendDown
+                        else -> Ph.ArrowRight
                     })
                 }
             }
@@ -513,7 +493,7 @@ private fun arrow(change: Int): String = when {
 /** At most three observations up front, the rest behind "Show N more". They arrive ranked from the domain. */
 @Composable
 private fun StandsOutCard(observations: List<Observation>, snapshot: HouseholdSnapshot, onTap: (ObservationTarget) -> Unit) {
-    SectionCard(title = stringResource(R.string.what_stands_out), icon = Icons.Filled.AutoAwesome,
+    SectionCard(title = stringResource(R.string.what_stands_out), icon = Ph.Sparkle,
         info = { Text(stringResource(R.string.observations_caption)) }) {
         var expanded by rememberSaveable { mutableStateOf(false) }
         ObservationList(if (expanded) observations else observations.take(OBSERVATION_PREVIEW), snapshot, onTap)
@@ -535,7 +515,7 @@ private const val OBSERVATION_PREVIEW = 3
 @Composable
 private fun CategoryCard(trends: CategoryTrends, snapshot: HouseholdSnapshot, onCategory: (String?) -> Unit) {
     val locale = currentLocale()
-    SectionCard(title = stringResource(R.string.spending_by_category), icon = Icons.Filled.DonutLarge, info = {
+    SectionCard(title = stringResource(R.string.spending_by_category), icon = Ph.ChartDonut, info = {
         Text(stringResource(R.string.category_share_caption))
         if (!trends.hasPreviousData) Caption(stringResource(R.string.category_trends_no_previous))
     }) {
@@ -573,7 +553,7 @@ private fun CategoryCard(trends: CategoryTrends, snapshot: HouseholdSnapshot, on
             }
             Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onCategory(row.categoryId) }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(CategoryIcons.of(cat?.icon ?: "other"), color, size = 36.dp)
+                LitIcon(CategoryIcons.of(cat?.icon ?: "other"))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -616,7 +596,7 @@ private fun PaidByCard(all: AdvancedInsights, name: (String) -> String, openFilt
     val locale = currentLocale()
     val insights = all.period
     val palette = householdPalette()
-    SectionCard(title = stringResource(R.string.by_payer), icon = Icons.Filled.Groups,
+    SectionCard(title = stringResource(R.string.by_payer), icon = Ph.UsersThree,
         info = { Text(stringResource(R.string.payer_caption, money(insights.payerTotal))) }) {
         if (insights.payers.isEmpty()) {
             Text(stringResource(R.string.no_spending_yet))
@@ -638,7 +618,7 @@ private fun SharedPersonalCard(all: AdvancedInsights, name: (String) -> String, 
     val locale = currentLocale()
     val o = all.period.ownership
     val palette = householdPalette()
-    SectionCard(title = stringResource(R.string.shared_vs_personal), icon = Icons.Filled.DonutLarge,
+    SectionCard(title = stringResource(R.string.shared_vs_personal), icon = Ph.ChartDonut,
         info = { Text(stringResource(R.string.personal_visible_note)) }) {
         if (!o.total.isPositive) {
             Text(stringResource(R.string.no_spending_yet))
@@ -674,7 +654,7 @@ private fun TrendCard(trend: Trend, selected: Int, onSelect: (Int) -> Unit) {
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
     val fmt = remember(locale) { Fmt.dateFormat("MMM", locale) }
-    SectionCard(title = stringResource(R.string.income_vs_expenses_trend), icon = Icons.Filled.Timeline,
+    SectionCard(title = stringResource(R.string.income_vs_expenses_trend), icon = Ph.ChartLine,
         info = { Text(stringResource(R.string.trend_subtitle_ie)) }) {
         if (!hasHistory) {
             Caption(stringResource(R.string.trend_empty))
@@ -764,7 +744,7 @@ private fun DetailRow(label: String, value: String, color: Color, onClick: () ->
     Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = color)
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(Ph.CaretRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -829,7 +809,7 @@ private fun SavingsMovementsCard(trend: Trend, selected: Int, onSelect: (Int) ->
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
     val fmt = remember(locale) { Fmt.dateFormat("MMM", locale) }
-    SectionCard(title = stringResource(R.string.savings_movements), icon = Icons.Filled.Savings, info = {
+    SectionCard(title = stringResource(R.string.savings_movements), icon = Ph.PiggyBank, info = {
         Text(stringResource(R.string.savings_movements_helper))
         if (!trend.savingsTracked) Caption(stringResource(R.string.savings_untracked))
     }) {

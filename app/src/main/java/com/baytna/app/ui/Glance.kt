@@ -15,12 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.baytna.app.R
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.theme.LocalFinanceColors
 
 /** What a [StatusTag] says about the thing beside it. */
@@ -67,9 +62,9 @@ fun StatusTag(
     tone: Tone,
     modifier: Modifier = Modifier,
     icon: ImageVector? = when (tone) {
-        Tone.GOOD -> Icons.Filled.CheckCircle
-        Tone.WARN -> Icons.Filled.Warning
-        Tone.BAD -> Icons.Filled.Error
+        Tone.GOOD -> Ph.CheckCircleSolid
+        Tone.WARN -> Ph.WarningSolid
+        Tone.BAD -> Ph.WarningCircleSolid
         Tone.NEUTRAL -> null
     },
 ) {
@@ -123,7 +118,7 @@ fun MiniFigure(icon: ImageVector, label: String, value: String, color: Color, mo
 fun InfoButton(title: String, content: @Composable ColumnScope.() -> Unit) {
     var open by remember { mutableStateOf(false) }
     IconButton(onClick = { open = true }) {
-        Icon(Icons.Outlined.Info, stringResource(R.string.about_title, title), Modifier.size(20.dp),
+        Icon(Ph.Info, stringResource(R.string.about_title, title), Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (open) DetailsSheet(title, onDismiss = { open = false }, content = content)
@@ -145,7 +140,7 @@ internal fun DetailsSheetBody(title: String, onDismiss: () -> Unit, content: @Co
     Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp).navigationBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, stringResource(R.string.close)) }
+            IconButton(onClick = onDismiss) { Icon(Ph.X, stringResource(R.string.close)) }
         }
         Spacer(Modifier.height(4.dp))
         content()

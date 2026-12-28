@@ -1,12 +1,5 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.WavingHand
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.baytna.app.R
 import com.baytna.app.ui.Routes
+import com.baytna.app.ui.house.Ph
 import kotlinx.coroutines.launch
 
 /** One page of the app tour. [route] is where "Show me" goes; null when there is nothing to open. */
@@ -51,12 +45,12 @@ data class TourStep(val icon: ImageVector, val title: Int, val body: Int, val ro
 
 /** The few things worth knowing on day one. Everything else is explained on its own page, behind the "i". */
 val tourSteps: List<TourStep> = listOf(
-    TourStep(Icons.Filled.WavingHand, R.string.tour_welcome_title, R.string.tour_welcome_body),
-    TourStep(Icons.Filled.Home, R.string.tour_home_title, R.string.tour_home_body, "home"),
-    TourStep(Icons.Filled.Add, R.string.tour_add_title, R.string.tour_add_body, Routes.editTransaction()),
-    TourStep(Icons.Filled.PieChart, R.string.tour_budgets_title, R.string.tour_budgets_body, "budgets"),
-    TourStep(Icons.Filled.Group, R.string.tour_family_title, R.string.tour_family_body, "family"),
-    TourStep(Icons.Filled.Cloud, R.string.tour_cloud_title, R.string.tour_cloud_body, "cloud"),
+    TourStep(Ph.HandWaving, R.string.tour_welcome_title, R.string.tour_welcome_body),
+    TourStep(Ph.House, R.string.tour_home_title, R.string.tour_home_body, "home"),
+    TourStep(Ph.Plus, R.string.tour_add_title, R.string.tour_add_body, Routes.editTransaction()),
+    TourStep(Ph.ChartPie, R.string.tour_budgets_title, R.string.tour_budgets_body, "budgets"),
+    TourStep(Ph.UsersThree, R.string.tour_family_title, R.string.tour_family_body, "family"),
+    TourStep(Ph.Cloud, R.string.tour_cloud_title, R.string.tour_cloud_body, "cloud"),
 )
 
 /**

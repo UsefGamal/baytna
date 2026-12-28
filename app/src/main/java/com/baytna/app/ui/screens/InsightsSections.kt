@@ -1,27 +1,6 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material.icons.filled.GridOn
-import androidx.compose.ui.graphics.Color
-import com.baytna.app.ui.HeroAmount
-import com.baytna.app.ui.StatusTag
-import com.baytna.app.ui.Tone
-import com.baytna.app.ui.toneColor
-import com.baytna.app.ui.warningLabel
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.ui.unit.sp
-import com.baytna.app.ui.CategoryIcons
-import com.baytna.app.ui.IconBadge
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,9 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,22 +22,31 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.baytna.app.R
 import com.baytna.app.data.repo.HouseholdSnapshot
+import com.baytna.app.ui.CategoryIcons
 import com.baytna.app.ui.Fmt
+import com.baytna.app.ui.HeroAmount
 import com.baytna.app.ui.SectionCard
-import com.baytna.app.ui.colorValue
+import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.Tone
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
+import com.baytna.app.ui.house.LitIcon
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
 import com.baytna.app.ui.netColor
 import com.baytna.app.ui.theme.LocalFinanceColors
+import com.baytna.app.ui.toneColor
+import com.baytna.app.ui.warningLabel
 import com.baytna.domain.finance.BudgetMath
 import com.baytna.domain.finance.BudgetReport
 import com.baytna.domain.finance.LargeExpense
@@ -69,11 +55,11 @@ import com.baytna.domain.finance.ObservationTarget
 import com.baytna.domain.finance.PaceStatus
 import com.baytna.domain.finance.PayerOwnershipBreakdown
 import com.baytna.domain.finance.SpendingPace
-import com.baytna.domain.planning.GoalMonthStatus
-import com.baytna.domain.planning.SavingsGoalInsights
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.money.Money
+import com.baytna.domain.planning.GoalMonthStatus
+import com.baytna.domain.planning.SavingsGoalInsights
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -134,32 +120,25 @@ fun ObservationList(observations: List<Observation>, snapshot: HouseholdSnapshot
             Modifier.fillMaxWidth().clickable(role = Role.Button) { onTap(o.target) }.padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val (icon, tint) = observationIcon(o, snapshot)
-            IconBadge(icon, tint, size = 36.dp)
+            LitIcon(observationIcon(o, snapshot))
             Spacer(Modifier.width(12.dp))
             Text(observationText(o, snapshot), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Ph.CaretRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
 /** A decorative icon for each observation: the category's own icon and colour where there is one. */
-@Composable
-private fun observationIcon(o: Observation, snapshot: HouseholdSnapshot): Pair<androidx.compose.ui.graphics.vector.ImageVector, androidx.compose.ui.graphics.Color> {
-    val finance = LocalFinanceColors.current
-    val primary = MaterialTheme.colorScheme.primary
-    fun category(id: String?) = id?.let { snapshot.categoriesById[it] }.let { c ->
-        CategoryIcons.of(c?.icon ?: "other") to (c?.colorValue() ?: primary)
-    }
+private fun observationIcon(o: Observation, snapshot: HouseholdSnapshot): androidx.compose.ui.graphics.vector.ImageVector {
+    fun category(id: String?) = CategoryIcons.of(id?.let { snapshot.categoriesById[it] }?.icon ?: "other")
     return when (o) {
-        is Observation.ExpensesChanged -> Icons.Filled.BarChart to finance.expense
-        is Observation.IncomeChanged -> Icons.Filled.BarChart to finance.income
+        is Observation.ExpensesChanged, is Observation.IncomeChanged -> Ph.ChartBar
         is Observation.CategoryIncrease -> category(o.categoryId)
         is Observation.CategoryDecrease -> category(o.categoryId)
         is Observation.TopCategory -> category(o.categoryId)
         is Observation.LargeSingleExpense -> category(o.categoryId)
-        is Observation.MostlyShared -> Icons.Filled.Groups to primary
-        is Observation.Concentrated -> Icons.Filled.PieChart to primary
+        is Observation.MostlyShared -> Ph.UsersThree
+        is Observation.Concentrated -> Ph.ChartPie
     }
 }
 
@@ -189,7 +168,7 @@ internal fun BudgetPerformanceCard(
         else -> Tone.GOOD
     }
     val left = report.lines.filter { it.remaining.isPositive }.sortedByDescending { it.remaining.minor }
-    SectionCard(title = stringResource(R.string.budget_performance), icon = Icons.Filled.TrackChanges, info = {
+    SectionCard(title = stringResource(R.string.budget_performance), icon = Ph.Target, info = {
         StatLine(stringResource(R.string.budget_allocated), money(report.totalAvailable), MaterialTheme.colorScheme.onSurface)
         StatLine(stringResource(R.string.budget_spent), money(report.totalActual), finance.expense)
         StatLine(stringResource(R.string.budget_remaining), money(report.totalRemaining), netColor(report.totalRemaining), bold = true)
@@ -262,7 +241,7 @@ internal fun PaceLine(pace: SpendingPace) {
 internal fun AllocationCard(report: BudgetReport, onOpenBudget: () -> Unit) {
     val plan = report.plan
     val finance = LocalFinanceColors.current
-    SectionCard(title = stringResource(R.string.allocation_insights), icon = Icons.Filled.CalendarMonth,
+    SectionCard(title = stringResource(R.string.allocation_insights), icon = Ph.CalendarDots,
         info = { Text(stringResource(R.string.allocation_caption)) }) {
         HeroFigure(stringResource(R.string.unallocated), money(plan.unallocated), netColor(plan.unallocated)) {
             if (plan.isOverAllocated) StatusTag(stringResource(R.string.plan_over_income), Tone.BAD)
@@ -289,7 +268,7 @@ internal fun LargestExpensesCard(
     onOpen: (String) -> Unit,
 ) {
     val locale = currentLocale()
-    SectionCard(title = stringResource(R.string.largest_expenses), icon = Icons.AutoMirrored.Filled.ReceiptLong,
+    SectionCard(title = stringResource(R.string.largest_expenses), icon = Ph.Receipt,
         info = { Text(stringResource(R.string.largest_caption)) }) {
         if (largest.isEmpty()) {
             Text(stringResource(R.string.largest_expenses_empty))
@@ -315,7 +294,7 @@ internal fun LargestExpensesCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val cat = e.categoryId?.let { snapshot.categoriesById[it] }
-                IconBadge(CategoryIcons.of(cat?.icon ?: "other"), cat?.colorValue() ?: MaterialTheme.colorScheme.primary, size = 36.dp)
+                LitIcon(CategoryIcons.of(cat?.icon ?: "other"))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(categoryLabel(e.categoryId, snapshot), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
@@ -352,7 +331,7 @@ internal fun PayerOwnershipCard(
     name: (String) -> String,
     onFilter: (payerId: String?, ownership: Ownership?) -> Unit,
 ) {
-    SectionCard(title = stringResource(R.string.household_crossed), icon = Icons.Filled.GridOn,
+    SectionCard(title = stringResource(R.string.household_crossed), icon = Ph.GridFour,
         info = { Text(stringResource(R.string.payer_by_ownership_caption)) }) {
         if (breakdown.isEmpty) {
             Text(stringResource(R.string.no_spending_yet))
@@ -428,7 +407,7 @@ internal fun SavingsGoalsCard(
 ) {
     val finance = LocalFinanceColors.current
     val locale = currentLocale()
-    SectionCard(title = stringResource(R.string.savings_goals), icon = Icons.Filled.Savings, info = {
+    SectionCard(title = stringResource(R.string.savings_goals), icon = Ph.PiggyBank, info = {
         if (insights.hasMonthActivity) {
             StatLine(stringResource(R.string.goals_month_contributions), money(insights.contributed), MaterialTheme.colorScheme.onSurface)
             StatLine(stringResource(R.string.goals_month_withdrawals), money(insights.withdrawn), MaterialTheme.colorScheme.onSurface)
@@ -474,7 +453,7 @@ internal fun SavingsGoalsCard(
                             style = MaterialTheme.typography.bodySmall, color = finance.warning)
                     }
                 }
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Ph.CaretRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

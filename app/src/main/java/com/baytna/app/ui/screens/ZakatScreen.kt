@@ -1,12 +1,5 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.material.icons.filled.Checklist
-import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.foundation.layout.Box
 import com.baytna.app.ui.HeroAmount
 import com.baytna.app.ui.InfoButton
@@ -23,8 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +55,7 @@ import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.RollingText
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.currentLocale
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.ui.money
 import com.baytna.domain.money.Money
 import com.baytna.domain.time.CAIRO
@@ -129,7 +121,7 @@ fun ZakatScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             item { EstimateCard(estimate) { nav.navigate("rates") } }
             item { ZakatDayCard(state.settings.zakatDay, vm::setZakatDay) }
             item {
-                SectionCard(title = stringResource(R.string.zakat_items_title), icon = Icons.Filled.Checklist) {
+                SectionCard(title = stringResource(R.string.zakat_items_title), icon = Ph.ListChecks) {
                     if (shownAssets.isEmpty()) {
                         EmptyState(stringResource(R.string.zakat_items_empty))
                     } else {
@@ -149,7 +141,7 @@ fun ZakatScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
             if (shownDebts.isNotEmpty()) {
                 item {
-                    SectionCard(title = stringResource(R.string.zakat_debts_title), icon = Icons.Filled.RemoveCircleOutline,
+                    SectionCard(title = stringResource(R.string.zakat_debts_title), icon = Ph.MinusCircle,
                         info = { Text(stringResource(R.string.zakat_debts_hint)) }) {
                         shownDebts.forEach { d ->
                             ItemRow(d.name, d.amount?.let { share(it, d.ownerId) }, d.id !in excluded) { vm.setZakatCounted(d.id, it) }
@@ -165,7 +157,7 @@ fun ZakatScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
 @Composable
 private fun EstimateCard(e: ZakatEstimate, onPrices: () -> Unit) {
     val zakat = e.zakat
-    SectionCard(title = stringResource(R.string.zakat_estimate), icon = Icons.Filled.VolunteerActivism, info = {
+    SectionCard(title = stringResource(R.string.zakat_estimate), icon = Ph.HandCoins, info = {
         Text(stringResource(R.string.zakat_nisab) + (e.nisab?.let { ": " + money(it) } ?: ""))
         RulingLink(NISAB_RULING)
     }) {
@@ -176,7 +168,7 @@ private fun EstimateCard(e: ZakatEstimate, onPrices: () -> Unit) {
             RollingText(zakat.minor, money(zakat)) { HeroAmount(it) }
             Spacer(Modifier.height(4.dp))
             StatusTag(stringResource(if (e.reachesNisab) R.string.zakat_tag_above else R.string.zakat_tag_below), Tone.NEUTRAL,
-                icon = if (e.reachesNisab) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward)
+                icon = if (e.reachesNisab) Ph.ArrowUp else Ph.ArrowDown)
             if (e.reachesNisab) {
                 if (e.wealthCounted.isPositive) Muted(stringResource(R.string.zakat_rate, money(e.wealthCounted)))
                 if (e.interestCounted.isPositive) Muted(stringResource(R.string.zakat_rate_interest, money(e.interestCounted)))
@@ -262,7 +254,7 @@ private fun ZakatDayCard(day: ZakatDay?, onSet: (ZakatDay) -> Unit) {
     val today = LocalDate.now(CAIRO)
     val next = day?.next(today)
     var picking by rememberSaveable { mutableStateOf(false) }
-    SectionCard(title = stringResource(R.string.zakat_day_title), icon = Icons.Filled.CalendarMonth, info = {
+    SectionCard(title = stringResource(R.string.zakat_day_title), icon = Ph.CalendarDots, info = {
         Text(stringResource(R.string.zakat_day_none))
         Muted(stringResource(R.string.zakat_day_note))
     }) {
@@ -278,7 +270,7 @@ private fun ZakatDayCard(day: ZakatDay?, onSet: (ZakatDay) -> Unit) {
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.height(4.dp))
-            if (left > 0) StatusTag(stringResource(R.string.zakat_day_left, left), Tone.NEUTRAL, icon = Icons.Filled.Schedule)
+            if (left > 0) StatusTag(stringResource(R.string.zakat_day_left, left), Tone.NEUTRAL, icon = Ph.Clock)
         }
         Spacer(Modifier.height(8.dp))
         OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.set_date)) }
@@ -308,7 +300,7 @@ private fun RulingLink(ruling: Pair<Int, String>) {
 
 @Composable
 private fun AboutCard() {
-    SectionCard(title = stringResource(R.string.zakat_rules_title), icon = Icons.AutoMirrored.Filled.MenuBook, info = {
+    SectionCard(title = stringResource(R.string.zakat_rules_title), icon = Ph.BookOpen, info = {
         Text(stringResource(R.string.zakat_rules))
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.zakat_not_counted))

@@ -1,7 +1,5 @@
 package com.baytna.app.ui.screens
 
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.TableChart
 import android.content.Context
 import android.content.res.Configuration
 import android.net.Uri
@@ -14,11 +12,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +47,7 @@ import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.SectionCard
 import com.baytna.app.ui.currentLocale
 import com.baytna.app.ui.displayName
+import com.baytna.app.ui.house.Ph
 import com.baytna.domain.time.CAIRO
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -150,27 +144,27 @@ fun DataScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             }
             LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
-                    SectionCard(title = stringResource(R.string.backup_section), icon = Icons.Filled.Shield,
+                    SectionCard(title = stringResource(R.string.backup_section), icon = Ph.Shield,
                         info = { Text(stringResource(R.string.backup_hint)) }) {
                         Muted(stringResource(R.string.backup_short))
-                        NavRow(Icons.Filled.Backup, stringResource(R.string.backup_create)) {
+                        NavRow(Ph.FloppyDisk, stringResource(R.string.backup_create)) {
                             backupLauncher.launch("baytna-backup-${LocalDate.now(CAIRO)}.json")
                         }
                         if (syncOn) {
                             Text(stringResource(R.string.backup_restore_sync_on), style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
-                            NavRow(Icons.Filled.Restore, stringResource(R.string.backup_restore)) {
+                            NavRow(Ph.ArrowCounterClockwise, stringResource(R.string.backup_restore)) {
                                 restoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
                             }
                         }
                     }
                 }
                 item {
-                    SectionCard(title = stringResource(R.string.csv_section), icon = Icons.Filled.TableChart,
+                    SectionCard(title = stringResource(R.string.csv_section), icon = Ph.Table,
                         info = { Text(stringResource(R.string.import_hint)) }) {
-                        NavRow(Icons.Filled.FileDownload, stringResource(R.string.export_csv)) { exportLauncher.launch("baytna-transactions.csv") }
-                        NavRow(Icons.Filled.FileUpload, stringResource(R.string.import_csv)) {
+                        NavRow(Ph.DownloadSimple, stringResource(R.string.export_csv)) { exportLauncher.launch("baytna-transactions.csv") }
+                        NavRow(Ph.UploadSimple, stringResource(R.string.import_csv)) {
                             importLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel", "application/octet-stream"))
                         }
                         Muted(stringResource(R.string.import_short))

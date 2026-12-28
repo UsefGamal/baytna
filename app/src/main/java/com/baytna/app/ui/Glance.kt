@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.baytna.app.R
 import com.baytna.app.ui.theme.LocalFinanceColors
@@ -95,7 +96,7 @@ fun StatusTag(
 /** The one large number of a card. Shrinks to fit instead of cutting digits off. */
 @Composable
 fun HeroAmount(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
-    Text(text, modifier.fillMaxWidth(), color = color, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
+    Text(text, modifier.fillMaxWidth(), color = color, style = MaterialTheme.typography.headlineLarge.copy(lineHeight = 1.4.em), fontWeight = FontWeight.Bold,
         maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 32.sp))
 }
 

@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -262,7 +263,8 @@ private fun HouseSky(
                     }
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            // Larger text reaches the water tank, so it needs more sky.
+            Spacer(Modifier.height(if (LocalDensity.current.fontScale > 1.1f) 26.dp else 4.dp))
         }
     }
     if (open) {
@@ -370,12 +372,12 @@ private fun WindowCell(
     val house = LocalHouseColors.current
     val label = if (spoken == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = spoken }
     Column(
-        modifier.clickable(role = Role.Button, onClick = onClick).padding(horizontal = 2.dp, vertical = 4.dp).then(label),
+        modifier.clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp).then(label),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         window(Modifier.width(58.dp))
         Text(name, Modifier.padding(top = 3.dp), style = MaterialTheme.typography.labelMedium, color = house.onWall, maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 12.sp), overflow = TextOverflow.Ellipsis)
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp), overflow = TextOverflow.Ellipsis)
         if (amount != null) {
             // Over the limit is said in words on a light tag, not by the red shutter alone.
             val tag = if (over) Modifier.background(HouseTokens.Trim, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp) else Modifier

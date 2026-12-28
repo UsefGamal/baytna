@@ -286,7 +286,8 @@ fun TransactionEditScreen(
     }
 
     val house = LocalHouseColors.current
-    val hint = catHint(vm, state, type, parsedAmount, baseAmount, categoryId.takeUnless { useSplit }, accountId, date, isNew = existing == null)
+    // A split has several rooms, and its own line says what is still to assign.
+    val hint = catHint(vm, state, type, parsedAmount, baseAmount, categoryId, accountId, date, isNew = existing == null).takeUnless { useSplit }
     val savedCategory = categoryId?.let { snapshot.categoriesById[it] }?.takeIf { existing == null && !useSplit && type != TransactionType.TRANSFER }
 
     Column(Modifier.fillMaxSize().imePadding()) {

@@ -226,10 +226,10 @@ private fun MainScaffold(
     val backStack by nav.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val onTab = currentRoute in barRoutes
-    // Home's sky and Add's wall continue behind the status bar; the bottom edge keeps the page's own color.
+    // The sky of Home and the Diary and Add's wall continue behind the status bar; the bottom edge keeps the page's own color.
     val page = MaterialTheme.colorScheme.background
     val top = when {
-        currentRoute == "home" -> LocalHouseColors.current.sky
+        currentRoute == "home" || currentRoute == "transactions" || currentRoute?.startsWith("history") == true -> LocalHouseColors.current.sky
         currentRoute?.startsWith("tx?") == true -> LocalHouseColors.current.wall
         else -> page
     }

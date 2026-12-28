@@ -89,7 +89,7 @@
     <string name="note">Note</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
-    <string name="delete_transaction_body">It stops counting in balances and reports. You can restore it from Transactions › Show deleted.</string>
+    <string name="delete_transaction_body">It stops counting in balances and reports. You can restore it from Diary › Filters › Show deleted.</string>
     <string name="no_budget_for">No budget for %1$s</string>
     <string name="budget_explainer">Set category limits and give every pound of income a job.</string>
     <string name="create_from_spending">Create from last month\'s spending</string>

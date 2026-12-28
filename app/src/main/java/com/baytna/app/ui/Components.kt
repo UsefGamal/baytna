@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -54,6 +53,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.baytna.app.R
+import com.baytna.app.ui.house.LitIcon
+import com.baytna.app.ui.house.Ph
 import com.baytna.app.data.db.TransactionEntity
 import com.baytna.app.data.repo.HouseholdSnapshot
 import com.baytna.app.data.repo.ValidationException
@@ -242,12 +243,14 @@ fun typeLabel(type: TransactionType): String = stringResource(
     },
 )
 
+/** [counted] is the share of a split entry that the list around it counts, when that is not all of it. */
 @Composable
 fun TransactionRow(
     tx: TransactionEntity,
     snapshot: HouseholdSnapshot,
     showDate: Boolean = false,
     horizontalPadding: Dp = 16.dp,
+    counted: Money? = null,
     onClick: () -> Unit,
 ) {
     val category = tx.categoryId?.let { snapshot.categoriesById[it] }
@@ -260,23 +263,27 @@ fun TransactionRow(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = horizontalPadding, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val tint = category?.colorValue() ?: LocalFinanceColors.current.transfer
-        IconBadge(if (tx.type == TransactionType.TRANSFER) Icons.Filled.SwapHoriz else CategoryIcons.of(category?.icon ?: "other"), tint)
+        LitIcon(if (tx.type == TransactionType.TRANSFER) Ph.ArrowsLeftRight else CategoryIcons.of(category?.icon ?: "other"))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
+            // The note is what people remember an entry by, so it leads, and the category follows it below.
+            val kind = category?.displayName() ?: typeLabel(tx.type)
+            val transfer = tx.type == TransactionType.TRANSFER
+            val noteLeads = !transfer && tx.note.isNotBlank()
             val title = when {
-                tx.type == TransactionType.TRANSFER -> stringResource(R.string.transfer_from_to, account?.name ?: "", destination?.name ?: "")
-                category != null -> category.displayName()
-                else -> typeLabel(tx.type)
+                transfer -> stringResource(R.string.transfer_from_to, account?.name ?: "", destination?.name ?: "")
+                noteLeads -> tx.note
+                else -> kind
             }
             Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            // One quiet line: who, when, where, the note and tags. It follows the screen's direction, so that a cut-off
+            // One quiet line: what for, who, when, where and tags. It follows the screen's direction, so that a cut-off
             // line of Latin names loses its end and not its start in Arabic.
             val facts = listOfNotNull(
+                if (noteLeads) kind else null,
                 payer.takeIf { it.isNotBlank() && snapshot.members.size > 1 },
                 if (showDate) whenLabel(tx.occurredAt) else null,
-                if (tx.type != TransactionType.TRANSFER) account?.name else null,
-                tx.note.takeIf { it.isNotBlank() },
+                if (!transfer) account?.name else null,
+                tx.note.takeIf { transfer && it.isNotBlank() },
             ) + com.baytna.domain.model.Tags.decode(tx.tags).map { "#$it" }
             val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextDirection.Rtl else TextDirection.Ltr
             Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodySmall.copy(textDirection = direction),
@@ -291,11 +298,17 @@ fun TransactionRow(
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 money(sign, signed = tx.type != TransactionType.TRANSFER, currency = tx.currency),
-                color = if (deleted) MaterialTheme.colorScheme.onSurfaceVariant else amountColor(tx.type),
+                // Spending is the ordinary case, so it stays in the text color; the minus sign says it.
+                color = when {
+                    deleted -> MaterialTheme.colorScheme.onSurfaceVariant
+                    tx.type == TransactionType.EXPENSE -> MaterialTheme.colorScheme.onSurface
+                    else -> amountColor(tx.type)
+                },
                 style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
             )
             // Foreign-currency rows also show what they counted as in EGP, or what reached the other account.
             val secondary = when {
+                counted != null -> stringResource(R.string.diary_counted, money(counted, currency = tx.currency))
                 tx.destinationAmountMinor != null && destination != null ->
                     "→ " + money(Money(tx.destinationAmountMinor), currency = destination.currency)
                 tx.baseAmountMinor != null -> stringResource(R.string.approx_value, money(Money(tx.baseAmountMinor)))

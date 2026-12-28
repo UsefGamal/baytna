@@ -89,7 +89,7 @@
     <string name="note">ملاحظة</string>
     <string name="save">حفظ</string>
     <string name="cancel">إلغاء</string>
-    <string name="delete_transaction_body">لن تُحسب في الأرصدة والتقارير. يمكنك استعادتها من المعاملات › إظهار المحذوف.</string>
+    <string name="delete_transaction_body">لن تُحسب في الأرصدة والتقارير. يمكنك استعادتها من اليوميات › التصفية › إظهار المحذوف.</string>
     <string name="no_budget_for">لا توجد ميزانية لشهر %1$s</string>
     <string name="budget_explainer">ضع حدودًا للفئات وخصص كل جنيه من دخلك.</string>
     <string name="create_from_spending">إنشاء من مصروفات الشهر الماضي</string>

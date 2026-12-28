@@ -4,7 +4,7 @@ A short version of the mobile UI/UX rulebook, translated for a native Compose ap
 
 ## Check before shipping any screen
 
-1. **Where it lives.** Five bottom tabs maximum (Home, Transactions, Budgets, Insights, More). A new feature goes on Home, inside a tab, or under More, never into a sixth tab.
+1. **Where it lives.** Five bottom tabs maximum (Home, Diary, +, Roof, Family). A new feature goes on Home, inside a tab, or in Family, never into a sixth tab.
 2. **One primary action** per screen. Other actions are text buttons or top-bar icons.
 3. **Phone first.** Works at 360, 390 and 412 dp, in English and Arabic (RTL), light and dark, and at 130% system font size. Long Arabic strings must wrap or ellipsize, never clip.
 4. **Touch targets 48 dp or more** (Material minimum). Use `IconButton` or pad custom tappables with `Modifier.size(48.dp)` around a smaller visual.

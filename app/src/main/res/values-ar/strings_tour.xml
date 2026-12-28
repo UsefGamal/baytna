@@ -9,7 +9,7 @@
     <string name="tour_step_of">الخطوة %1$d من %2$d</string>
 
     <string name="tour_welcome_title">أهلاً بك في بيتنا</string>
-    <string name="tour_welcome_body">أموال البيت في مكان واحد لكل أفراد الأسرة. إليك ستة أمور تهمك. يمكنك إعادة الجولة من المزيد.</string>
+    <string name="tour_welcome_body">أموال البيت في مكان واحد لكل أفراد الأسرة. إليك ستة أمور تهمك. يمكنك إعادة الجولة من العيلة.</string>
     <string name="tour_home_title">الرئيسية وبطاقات الحسابات</string>
     <string name="tour_home_body">المتاح للإنفاق يظهر أولاً. اضغط أي بطاقة لترى كيف حُسبت. زر العين يخفي كل المبالغ.</string>
     <string name="tour_add_title">إضافة معاملة</string>
@@ -18,6 +18,6 @@
     <string name="tour_budgets_body">حدد حداً شهرياً لكل تصنيف وتابع الأشرطة. وتوضح التحليلات، من صفحة اليوميات، أين ذهب المال.</string>
     <string name="tour_cloud_title">شاركه واحفظه بأمان</string>
     <string name="tour_cloud_body">تربط المزامنة السحابية هاتف شريكك مع تشفير البيانات. دوّن مفتاح الاسترداد، فهو الطريق الوحيد للعودة إذا فُقدت كل الهواتف.</string>
-    <string name="tour_more_title">كل ما عدا ذلك في المزيد</string>
-    <string name="tour_more_body">الحسابات والفواتير والادخار والديون ورسائل البنك والإعدادات. اضغط زر المعلومات في أي صفحة لتعرف المزيد.</string>
+    <string name="tour_family_title">كل ما عدا ذلك في العيلة</string>
+    <string name="tour_family_body">الأعضاء والحسابات والحدود والتقارير ورسائل البنك والإعدادات. والفواتير والديون والادخار في السطح. اضغط زر المعلومات في أي صفحة لتعرف المزيد.</string>
 </resources>

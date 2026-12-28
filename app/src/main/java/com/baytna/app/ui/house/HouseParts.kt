@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +32,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -86,6 +90,29 @@ fun PickWindow(icon: ImageVector, selected: Boolean, modifier: Modifier = Modifi
 fun LitIcon(icon: ImageVector, modifier: Modifier = Modifier) {
     Box(modifier.size(42.dp, 48.dp).background(HouseTokens.Lamp, arch(5.dp)), contentAlignment = Alignment.Center) {
         Icon(icon, null, Modifier.padding(top = 3.dp).size(25.dp), tint = HouseTokens.Ink)
+    }
+}
+
+/** Shirts for the portraits; the letter on each keeps 4.5:1. */
+private val Shirts = listOf(HouseTokens.Shutter, HouseTokens.Red, Color(0xFF4A3B8F), Color(0xFF8A5200))
+
+/**
+ * A member at a lit window, wearing their first letter. The figure is the same for everyone, because the app does not
+ * know what anyone looks like; only the shirt's color changes.
+ */
+@Composable
+fun PortraitWindow(name: String, index: Int, modifier: Modifier = Modifier) {
+    val shirt = Shirts[index % Shirts.size]
+    BoxWithConstraints(
+        modifier.aspectRatio(0.875f).background(HouseTokens.Trim, arch()).padding(4.dp).clip(arch(3.dp)).background(HouseTokens.Lamp).drawBehind {
+            val w = size.width
+            drawRoundRect(shirt, Offset(w * 0.12f, size.height * 0.56f), Size(w * 0.76f, size.height), CornerRadius(w * 0.3f))
+            drawCircle(shirt, w * 0.205f, Offset(w / 2, size.height * 0.36f))
+        },
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        val letter = with(LocalDensity.current) { (maxWidth * 0.26f).toSp() }
+        Text(name.trim().take(1).uppercase(), Modifier.padding(bottom = 4.dp), color = HouseTokens.Paper, fontSize = letter, lineHeight = letter * 1.2f, fontWeight = FontWeight.Bold)
     }
 }
 

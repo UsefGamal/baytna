@@ -19,15 +19,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -493,10 +488,10 @@ fun Bar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-private fun accountIcon(type: AccountType): ImageVector = when (type) {
-    AccountType.CASH -> Icons.Filled.Payments
-    AccountType.BANK -> Icons.Filled.AccountBalance
-    AccountType.CREDIT_CARD -> Icons.Filled.CreditCard
-    AccountType.SAVINGS -> Icons.Filled.Savings
-    else -> Icons.Filled.AccountBalanceWallet
+internal fun accountIcon(type: AccountType): ImageVector = when (type) {
+    AccountType.CASH -> Ph.Coins
+    AccountType.BANK -> Ph.Bank
+    AccountType.CREDIT_CARD -> Ph.CreditCard
+    AccountType.SAVINGS -> Ph.PiggyBank
+    else -> Ph.Wallet
 }

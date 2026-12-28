@@ -42,7 +42,6 @@
         <item quantity="other">%1$d أمر في الانتظار</item>
     </plurals>
     <string name="cat_setting">مشمش يسأل</string>
-    <string name="cat_setting_hint">القط في الرئيسية يسأل عن أمر واحد في كل مرة. عند الإيقاف يذكر عدد الأمور المنتظرة فقط.</string>
     <string name="add_title_expense">ماذا اشتريت؟</string>
     <string name="add_title_income">ماذا وصلك؟</string>
     <string name="add_title_refund">ماذا استرددت؟</string>
@@ -115,4 +114,13 @@
     <string name="roof_next">التالي: %1$s</string>
     <string name="roof_open">%1$d مفتوحة</string>
     <string name="more_insights">أين ذهب المال</string>
+    <string name="tab_family">العيلة</string>
+    <string name="family_title">بيتنا</string>
+    <string name="family_invite_label">ادعُ شخصًا إلى هذا البيت</string>
+    <string name="family_owed">%1$s، مستحق</string>
+    <string name="family_rooms">الغرف والحدود</string>
+    <string name="family_roof">الادخار والفواتير والديون</string>
+    <string name="family_money">المال</string>
+    <string name="cat_setting_short">أوقفه لبيت هادئ</string>
+    <string name="cat_setting_off">نائم. الرئيسية تذكر عدد الأمور المنتظرة فقط</string>
 </resources>

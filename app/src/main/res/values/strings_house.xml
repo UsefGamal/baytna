@@ -37,7 +37,6 @@
         <item quantity="other">%1$d things are waiting</item>
     </plurals>
     <string name="cat_setting">Mishmish asks questions</string>
-    <string name="cat_setting_hint">The cat on Home asks about one waiting thing at a time. Off: it only says how many are waiting.</string>
     <!-- Add: the wall with the amount and the windows. -->
     <string name="add_title_expense">What did you buy?</string>
     <string name="add_title_income">What came in?</string>
@@ -105,4 +104,13 @@
     <string name="roof_next">%1$s next</string>
     <string name="roof_open">%1$d open</string>
     <string name="more_insights">Where the money went</string>
+    <string name="tab_family">Family</string>
+    <string name="family_title">Our home</string>
+    <string name="family_invite_label">Invite someone to this household</string>
+    <string name="family_owed">%1$s, owed</string>
+    <string name="family_rooms">Rooms and limits</string>
+    <string name="family_roof">Savings, bills and debts</string>
+    <string name="family_money">Money</string>
+    <string name="cat_setting_short">Turn off for a quiet house</string>
+    <string name="cat_setting_off">Asleep. Home only counts what is waiting</string>
 </resources>

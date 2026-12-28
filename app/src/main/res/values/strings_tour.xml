@@ -9,7 +9,7 @@
     <string name="tour_step_of">Step %1$d of %2$d</string>
 
     <string name="tour_welcome_title">Welcome to Baytna</string>
-    <string name="tour_welcome_body">Your household money in one place, for everyone at home. Here are six things to know. You can replay this from More.</string>
+    <string name="tour_welcome_body">Your household money in one place, for everyone at home. Here are six things to know. You can replay this from Family.</string>
     <string name="tour_home_title">Home and account cards</string>
     <string name="tour_home_body">What is available to spend comes first. Tap a card to see how it is worked out. The eye button hides every amount.</string>
     <string name="tour_add_title">Add a transaction</string>
@@ -18,6 +18,6 @@
     <string name="tour_budgets_body">Set a monthly limit for each category and watch the bars. Insights, opened from the Diary, shows where the money went.</string>
     <string name="tour_cloud_title">Share it and keep it safe</string>
     <string name="tour_cloud_body">Cloud sync connects your partner\'s phone, encrypted. Write down the recovery key: it is the only way back if every phone is lost.</string>
-    <string name="tour_more_title">Everything else is in More</string>
-    <string name="tour_more_body">Accounts, bills, savings, debts, bank alerts and settings. Look for the \"i\" on a page to learn more.</string>
+    <string name="tour_family_title">Everything else is in Family</string>
+    <string name="tour_family_body">Members, accounts, limits, reports, bank alerts and settings. Bills, debts and savings are on the Roof. Look for the \"i\" on a page to learn more.</string>
 </resources>

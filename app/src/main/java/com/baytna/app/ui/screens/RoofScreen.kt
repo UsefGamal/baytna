@@ -107,26 +107,26 @@ fun RoofScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                     val period = Period.month(budgetMonthOf(today, state.monthStarts), state.monthStarts)
                     CashFlowCalculator.movedToSavings(snapshot.ledgerIn(period), snapshot.savingsAccountIds)
                 }
-                RoofRow(Ph.PiggyBank, stringResource(R.string.roof_plan),
+                FactRow(Ph.PiggyBank, stringResource(R.string.roof_plan),
                     if (plan.isSet) stringResource(R.string.spent_of_limit, shortAmount(moved), shortAmount(plan.monthly)) else stringResource(R.string.more_none_yet),
                 ) { nav.navigate("savings-plan") }
 
                 val active = holdings.filter { it.isActiveHolding() }
                 val worth = remember(holdings, snapshot) { summarize(holdings, snapshot.rates, shares).total }
-                RoofRow(Ph.Coins, stringResource(R.string.investments_title),
+                FactRow(Ph.Coins, stringResource(R.string.investments_title),
                     if (active.isEmpty()) stringResource(R.string.more_none_yet) else shortAmount(worth)) { nav.navigate("investments") }
 
                 val due = planning.dueBy(today.plusDays(3)).size
-                RoofRow(Ph.Receipt, stringResource(R.string.roof_bills),
+                FactRow(Ph.Receipt, stringResource(R.string.roof_bills),
                     if (due > 0) stringResource(R.string.more_due, due) else stringResource(R.string.more_none_due), waiting = due > 0) { nav.navigate("recurring") }
 
                 val cost = remember(planning, state.monthStarts, today) { planning.yearlyPlan(today, state.monthStarts).costs.minByOrNull { it.dueDate } }
                 val costName = cost?.let { c -> planning.yearlyCosts.firstOrNull { it.id == c.id }?.name }
-                RoofRow(Ph.CalendarDots, stringResource(R.string.yearly_title),
+                FactRow(Ph.CalendarDots, stringResource(R.string.yearly_title),
                     if (costName == null) stringResource(R.string.more_none_yet) else stringResource(R.string.roof_next, costName), waiting = cost?.isDue == true) { nav.navigate("yearly") }
 
                 val rounds = unpaidRounds(extras, today)
-                RoofRow(Ph.UsersThree, stringResource(R.string.gameya_title), when {
+                FactRow(Ph.UsersThree, stringResource(R.string.gameya_title), when {
                     rounds > 0 -> stringResource(R.string.more_due, rounds)
                     extras.gameyas.isEmpty() -> stringResource(R.string.more_none_yet)
                     else -> stringResource(R.string.more_none_due)
@@ -135,13 +135,13 @@ fun RoofScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
                 val debts = extras.debts.map { extras.debtStatus(it, today) }
                 val late = debts.count { it.overdue }
                 val open = debts.count { !it.settled }
-                RoofRow(Ph.Handshake, stringResource(R.string.debts_title), when {
+                FactRow(Ph.Handshake, stringResource(R.string.debts_title), when {
                     late > 0 -> stringResource(R.string.more_late, late)
                     open > 0 -> stringResource(R.string.roof_open, open)
                     else -> stringResource(R.string.more_none_yet)
                 }, waiting = late > 0) { nav.navigate("debts") }
 
-                RoofRow(Ph.HandCoins, stringResource(R.string.zakat_title), null, last = true) { nav.navigate("zakat") }
+                FactRow(Ph.HandCoins, stringResource(R.string.zakat_title), null, last = true) { nav.navigate("zakat") }
                 Spacer(Modifier.height(12.dp))
                 Muted(stringResource(R.string.savings_note))
             }
@@ -220,9 +220,9 @@ private fun EmptyPotCell(width: Dp, onAdd: () -> Unit) {
     }
 }
 
-/** A page under the roof, with the one thing worth knowing before opening it. [waiting] facts stand out. */
+/** A page to open, with the one thing worth knowing before opening it. [waiting] facts stand out. */
 @Composable
-private fun RoofRow(icon: ImageVector, label: String, fact: String?, waiting: Boolean = false, last: Boolean = false, onClick: () -> Unit) {
+internal fun FactRow(icon: ImageVector, label: String, fact: String?, waiting: Boolean = false, last: Boolean = false, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),

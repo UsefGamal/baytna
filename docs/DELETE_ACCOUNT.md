@@ -4,7 +4,7 @@ Baytna works without an account. An account exists only if you turned on sync. D
 
 ## In the app
 
-1. Open **More → Cloud sync**.
+1. Open **Family → Cloud sync** (**More → Cloud sync** in versions before 0.1.29).
 2. Tap **Delete my cloud account**.
 3. Enter your password and tap **Delete account**.
 

@@ -9,7 +9,6 @@
     <string name="tab_transactions">المعاملات</string>
     <string name="tab_budgets">الميزانيات</string>
     <string name="tab_insights">التحليلات</string>
-    <string name="tab_more">المزيد</string>
     <string name="previous_month">الشهر السابق</string>
     <string name="next_month">الشهر التالي</string>
     <string name="onboarding_intro">جهّز بيتك. تقدر تغيّر كل حاجة بعدين.</string>
@@ -17,7 +16,7 @@
     <string name="household_name">اسم البيت</string>
     <string name="your_name">اسمك</string>
     <string name="partner_name">اسم شريكك</string>
-    <string name="partner_name_hint">كل أعضاء البيت يشوفوا كل المعاملات. تقدر تضيف أعضاء أكتر بعدين من المزيد › الأعضاء.</string>
+    <string name="partner_name_hint">كل أعضاء البيت يشوفوا كل المعاملات. تقدر تضيف أعضاء أكتر بعدين من العيلة › الأعضاء.</string>
     <string name="starting_balances">الأرصدة الافتتاحية</string>
     <string name="default_account_cash">كاش</string>
     <string name="default_account_bank">الحساب البنكي</string>
@@ -234,7 +233,7 @@
     <string name="rename_member">إعادة التسمية</string>
     <string name="role_owner">المالك</string>
     <string name="role_member">عضو</string>
-    <string name="members_note">اربط هاتف شريكك من «المزامنة السحابية» في تبويب المزيد.</string>
+    <string name="members_note">اربط هاتف شريكك من «المزامنة السحابية» في تبويب العيلة.</string>
     <string name="cat_housing">السكن</string>
     <string name="cat_groceries">البقالة</string>
     <string name="cat_utilities">المرافق</string>
@@ -298,7 +297,7 @@
     <string name="entity_member">عضو</string>
     <string name="entity_household">البيت</string>
     <string name="invite_title">هاتف الشريك</string>
-    <string name="invite_body">ادعُ كل عضو لتسجيل الدخول على هاتفه. أضف أعضاء آخرين من المزيد › الأعضاء. كل رمز يعمل مرة واحدة وينتهي خلال 7 أيام.</string>
+    <string name="invite_body">ادعُ كل عضو لتسجيل الدخول على هاتفه. أضف أعضاء آخرين من العيلة › الأعضاء. كل رمز يعمل مرة واحدة وينتهي خلال 7 أيام.</string>
     <string name="member_connected">متصل</string>
     <string name="invite">دعوة</string>
     <string name="new_code">رمز جديد</string>
@@ -336,7 +335,7 @@
     <string name="err_invite_used">تم استخدام هذه الدعوة بالفعل.</string>
     <string name="err_invite_revoked">تم إلغاء هذه الدعوة. اطلب رمزاً جديداً.</string>
     <string name="unlock_title">أدخل مفتاح الاسترداد</string>
-    <string name="unlock_body">بيانات هذا البيت مشفّرة من طرف إلى طرف. اكتب مفتاح الاسترداد من هاتف عضو آخر (المزيد › المزامنة السحابية › إظهار مفتاح الاسترداد) أو المفتاح الذي دوّنته.</string>
+    <string name="unlock_body">بيانات هذا البيت مشفّرة من طرف إلى طرف. اكتب مفتاح الاسترداد من هاتف عضو آخر (العيلة › المزامنة السحابية › إظهار مفتاح الاسترداد) أو المفتاح الذي دوّنته.</string>
     <string name="recovery_key">مفتاح الاسترداد</string>
     <string name="unlock">فتح</string>
     <string name="unlocked">تم الفتح. جارٍ مزامنة بيتك.</string>
@@ -607,7 +606,6 @@
     <string name="for_household">البيت</string>
     <string name="savings_category_hint">بتحوّل فلوس لحساب التوفير؟ استخدم تحويل بدل كده.</string>
     <string name="use_transfer">استخدم تحويل</string>
-    <string name="records">السجلات</string>
     <string name="household">البيت</string>
     <string name="sync_status">حالة المزامنة</string>
     <string name="app_lock">قفل التطبيق</string>
@@ -774,7 +772,7 @@
     <string name="cur_name_gold18">ذهب عيار ١٨ (جرام)</string>
     <string name="approx_value">≈ %1$s</string>
     <string name="approx_value_at_rate">≈ %1$s بسعر ١ %2$s = %3$s</string>
-    <string name="rate_missing_hint">حدد سعر %1$s من المزيد &gt; الأسعار وأسعار الصرف لتراه بالجنيه.</string>
+    <string name="rate_missing_hint">حدد سعر %1$s من العيلة &gt; الأسعار وأسعار الصرف لتراه بالجنيه.</string>
     <string name="account_currency">العملة</string>
     <string name="account_currency_fixed">بعملة %1$s. الحساب يحتفظ بعملته.</string>
     <string name="rate_for_one">بالجنيه مقابل ١ %1$s</string>
@@ -783,7 +781,7 @@
     <string name="worth_in_egp">القيمة بالجنيه</string>
     <string name="amount_received">المبلغ المستلم</string>
     <string name="converted_hint">محسوب من سعر الصرف. غيّره لو كان الرقم الفعلي مختلفًا.</string>
-    <string name="rate_needed_hint">لا يوجد سعر صرف بعد: اكتب المبلغ، أو حدد سعرًا من المزيد &gt; الأسعار وأسعار الصرف.</string>
+    <string name="rate_needed_hint">لا يوجد سعر صرف بعد: اكتب المبلغ، أو حدد سعرًا من العيلة &gt; الأسعار وأسعار الصرف.</string>
     <string name="rates_title">الأسعار وأسعار الصرف</string>
     <string name="rates_intro">الإجماليات والميزانيات والتحليلات بالجنيه. يجلب بيتنا أسعار الدولار واليورو والريال والذهب مرة يوميًا ويشاركها مع أسرتك. السعر الذي تكتبه يُستخدم دائمًا حتى تضغط «استخدام السعر التلقائي». كل معاملة تحتفظ بقيمتها بالجنيه وقت حفظها.</string>
     <string name="rate_not_set">غير محدد</string>
@@ -1232,7 +1230,7 @@
     <string name="forecast_unconfirmed_hint">مستحق ولم يُسجَّل. أكّده عند وصوله.</string>
     <string name="forecast_main_note">الجمعية والديون والادخار والمصاريف السنوية تُخصم من %1$s. وكل بطاقة تُسدَّد من آخر حساب سددها.</string>
     <string name="forecast_use_account">اخصمها من هذا الحساب</string>
-    <string name="forecast_no_account">أضف حسابًا نشطًا من المزيد &gt; الحسابات لترى توقع رصيده.</string>
+    <string name="forecast_no_account">أضف حسابًا نشطًا من العيلة &gt; الحسابات لترى توقع رصيده.</string>
     <string name="forecast_note">توقع مبني على فواتيرك ومواعيد البطاقات والجمعية والديون وخطة الادخار والمصاريف السنوية. المصروف اليومي غير محسوب.</string>
 <string name="review_title">%1$s الخاص بكم</string>
     <string name="review_open">مراجعة الشهر</string>
@@ -1380,9 +1378,6 @@
     <string name="salary_invest_hint">اشترِ من Thndr أو من البنك، ثم أضفه إلى استثماراتك. إذا لم يظهر ما اشتريته هنا، فحدّد الخطوة كمكتملة بنفسك.</string>
     <string name="salary_mark_done">تحديد كمكتملة</string>
     <string name="salary_undo">تحديد كغير مكتملة</string>
-    <string name="more_month">هذا الشهر</string>
-    <string name="more_bills">الفواتير والديون</string>
-    <string name="more_savings">الادخار والاستثمار</string>
     <string name="yearly_held">محجوز للمصاريف السنوية</string>
     <string name="forecast_yearly">المصاريف السنوية، نصيب هذا الشهر</string>
 
@@ -1460,12 +1455,10 @@
     <string name="state_off">متوقف</string>
     <string name="more_due">مستحق: %1$d</string>
     <string name="more_none_due">لا شيء مستحق</string>
-    <string name="more_count">العدد: %1$d</string>
     <string name="more_none_yet">لا يوجد بعد</string>
     <string name="more_to_review">للمراجعة: %1$d</string>
     <string name="more_late">متأخر: %1$d</string>
     <string name="more_old">قديم: %1$d</string>
-    <string name="more_next">التالي: %1$s، %2$s</string>
     <string name="settings_mode">فاتح أو داكن</string>
     <string name="prices_list">سعر الوحدة بالجنيه</string>
     <string name="prices_updates">التحديثات</string>

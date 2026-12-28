@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -174,7 +175,7 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
             )
         }
         item(key = "rooms") {
-            Rooms(rooms, hasBudget = report != null, onRoom = { nav.navigate(Routes.history(HistoryFilter.spendingIn(it))) }) { nav.navigateTabRoute("budgets") }
+            Rooms(snapshot.household.name, rooms, hasBudget = report != null, onRoom = { nav.navigate(Routes.history(HistoryFilter.spendingIn(it))) }) { nav.navigateTabRoute("budgets") }
         }
         item(key = "ground") {
             Column(Modifier.background(house.sky)) { GroundFloor(questions, state.settings.catQuestions, nextBill) }
@@ -315,12 +316,18 @@ private const val MAX_ROOMS = 7
 private const val ROOMS_PER_FLOOR = 4
 
 @Composable
-private fun Rooms(rooms: List<Room>, hasBudget: Boolean, onRoom: (String) -> Unit, onAll: () -> Unit) {
+private fun Rooms(household: String, rooms: List<Room>, hasBudget: Boolean, onRoom: (String) -> Unit, onAll: () -> Unit) {
     val house = LocalHouseColors.current
     Column(Modifier.background(house.sky)) {
         Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(house.wall).padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 4.dp)) {
-            Text(stringResource(if (hasBudget) R.string.rooms_left else R.string.rooms_spent), Modifier.padding(horizontal = 8.dp).semantics { heading() },
-                style = MaterialTheme.typography.labelLarge, color = house.onWall)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(if (hasBudget) R.string.rooms_left else R.string.rooms_spent), Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.labelLarge, color = house.onWall)
+                // The household's name, as the plate on the building.
+                Text(household, Modifier.widthIn(max = 150.dp).background(HouseTokens.Trim, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = HouseTokens.Ink, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+            }
             // The last window opens the Budget page.
             (rooms + null).chunked(ROOMS_PER_FLOOR).forEach { floor ->
                 Row(Modifier.fillMaxWidth()) {

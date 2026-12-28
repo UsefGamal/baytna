@@ -24,8 +24,6 @@
     <string name="onboarding_currency_note">Currency: Egyptian pound (EGP). Leave blank for zero.</string>
     <string name="create_household">Create household</string>
     <string name="language">Language</string>
-    <string name="hello_member">Hi %1$s</string>
-    <string name="account_balance">Balance</string>
     <string name="account_activity_month">This account this month</string>
     <string name="account_no_activity">No activity this month.</string>
     <string name="account_money_in">Income received</string>
@@ -33,7 +31,6 @@
     <string name="account_transfers_in">Transfers received</string>
     <string name="account_transfers_out">Transfers sent</string>
     <string name="account_net_change">Balance change</string>
-    <string name="account_page">Account %1$d of %2$d</string>
     <string name="no_active_accounts">No active accounts. Add one from Accounts.</string>
     <string name="cash_flow_this_month">Cash flow this month</string>
     <string name="income">Income</string>
@@ -43,12 +40,9 @@
     <string name="moved_to_savings">Moved to savings</string>
     <string name="available_to_spend">Available to spend</string>
     <string name="transfers_excluded">Transfers between accounts are not counted as income or expenses.</string>
-    <string name="budget_this_month">Budget this month</string>
     <string name="no_budget_yet">No budget for this month yet.</string>
-    <string name="set_up_budget">Set up budget</string>
     <string name="spent_of_limit">%1$s of %2$s</string>
     <string name="remaining_amount">%1$s left</string>
-    <string name="categories_over_limit">Categories over limit: %1$d</string>
     <string name="spending_by_category">Spending by category</string>
     <string name="no_spending_yet">No spending yet.</string>
     <string name="uncategorized">Uncategorized</string>
@@ -533,12 +527,10 @@
     <string name="payer_caption">Household expenses paid by each member · %1$s total</string>
     <string name="personal_of_member">%1$s\'s personal</string>
     <string name="ownership_total">Total %1$s</string>
-    <string name="budget_not_set">Not set up</string>
     <string name="budget_allocated">Allocated</string>
     <string name="budget_spent">Spent</string>
     <string name="budget_remaining">Remaining</string>
     <string name="view_budget">View budget</string>
-    <string name="top_categories">Top spending categories</string>
     <string name="today_at">Today, %1$s</string>
     <string name="yesterday_at">Yesterday, %1$s</string>
     <!-- Advanced Insights -->
@@ -658,8 +650,6 @@
     <string name="payment_due_day">Payment due day</string>
     <string name="payment_due_day_hint">Day of the month, 1 to 28</string>
     <string name="card_owed">Owed</string>
-    <string name="card_available">Available credit</string>
-    <string name="card_due_day">Payment due on day %1$d each month</string>
     <string name="reminder_card_due_today">%1$s payment is due today</string>
     <string name="reminder_card_owed">Owed: %1$s. Pay it with a transfer from your bank account.</string>
     <string name="installment_count">Number of payments</string>
@@ -702,7 +692,6 @@
     <string name="capture_notification_at">%1$s at %2$s</string>
     <string name="capture_listener_label">Baytna auto-capture</string>
     <string name="capture_home_banner">%1$d captured transactions to review</string>
-    <string name="capture_home_hint">From your bank and wallet alerts. Tap to confirm or dismiss.</string>
 
     <string name="debts_title">Debts</string>
     <string name="add_debt">Add debt</string>
@@ -825,7 +814,6 @@
     <string name="card_needs_due_day">Add the payment due day and statement day (tap Edit) to see the countdown.</string>
     <string name="card_statement_due">Statement payment</string>
     <string name="card_pay_by">Pay by %1$s</string>
-    <string name="card_pay_amount_by">%1$s by %2$s</string>
     <string name="card_minimum">Minimum %1$s</string>
     <string name="card_statement_closed">Statement closed %1$s</string>
     <string name="card_statement_closes">Next statement closes %1$s</string>
@@ -1248,7 +1236,6 @@
     <string name="forecast_use_account">Take them from this account</string>
     <string name="forecast_no_account">Add an active account in More &gt; Accounts to see its forecast.</string>
     <string name="forecast_note">A forecast from your bills, card due dates, gam\'eya, debts, savings plan and yearly costs. Everyday spending is not guessed.</string>
-    <string name="pace_marker_hint">Line: where spending would be today at an even pace</string>
 <string name="review_title">Your %1$s</string>
     <string name="review_open">Month in review</string>
     <string name="review_back">Back</string>
@@ -1411,9 +1398,7 @@
     <string name="budget_on_track">On track</string>
     <string name="budget_ahead">Ahead of pace</string>
     <string name="budget_spent_of">Spent %1$s of %2$s</string>
-    <string name="account_change_month">%1$s this month</string>
     <string name="account_month_activity">Activity in %1$s</string>
-    <string name="forecast_account_room">%1$s · %2$s</string>
     <string name="delete_payment_body">The amount still owed will be recalculated.</string>
 
     <!-- Insights and Reports at a glance -->

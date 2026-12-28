@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.baytna.app.ui.StatusTag
+import com.baytna.app.ui.house.Ph
+import com.baytna.app.ui.navigateTabRoute
 import com.baytna.app.ui.Tone
 import com.baytna.domain.invest.PriceSource
 import com.baytna.domain.planning.Gameyas
@@ -105,6 +107,7 @@ fun MoreScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
         }
         item {
             SectionCard(title = stringResource(R.string.more_month)) {
+                NavRow(Ph.ChartBar, stringResource(R.string.tab_budgets)) { nav.navigateTabRoute("budgets") }
                 NavRow(Icons.Filled.Payments, stringResource(R.string.salary_title)) { nav.navigate("salary-day") }
                 NavRow(Icons.Filled.Timeline, stringResource(R.string.forecast_title)) { nav.navigate("forecast") }
                 NavRow(Icons.Filled.Sms, stringResource(R.string.captured_title),

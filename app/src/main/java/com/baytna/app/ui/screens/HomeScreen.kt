@@ -1,113 +1,129 @@
 package com.baytna.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Lightbulb
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.filled.TrackChanges
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.ui.draw.clip
-import com.baytna.app.ui.IconBadge
-import com.baytna.app.ui.SectionTitle
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material3.HorizontalDivider
-import com.baytna.app.ui.DetailsSheet
-import com.baytna.app.ui.HeroAmount
-import com.baytna.app.ui.InfoButton
-import com.baytna.app.ui.MiniFigure
-import com.baytna.app.ui.StatusTag
-import com.baytna.app.ui.Tone
-import com.baytna.app.ui.shortAmount
-import com.baytna.app.ui.toneColor
 import com.baytna.app.R
 import com.baytna.app.data.db.AccountEntity
+import com.baytna.app.data.db.CategoryEntity
+import com.baytna.app.data.db.RecurringRuleEntity
 import com.baytna.app.data.repo.HouseholdSnapshot
 import com.baytna.app.data.repo.cardStatus
 import com.baytna.app.data.repo.toAllocation
-import com.baytna.app.ui.netColor
 import com.baytna.app.ui.AppState
+import com.baytna.app.ui.CategoryIcons
+import com.baytna.app.ui.DetailsSheet
 import com.baytna.app.ui.EmptyState
+import com.baytna.app.ui.Fmt
+import com.baytna.app.ui.IconBadge
 import com.baytna.app.ui.MainViewModel
 import com.baytna.app.ui.MonthSelector
-import com.baytna.app.ui.Routes
-import com.baytna.app.ui.navigateTabRoute
-import com.baytna.app.ui.SectionCard
-import com.baytna.app.ui.TransactionRow
-import com.baytna.app.ui.colorValue
-import com.baytna.app.ui.displayName
-import com.baytna.app.ui.money
 import com.baytna.app.ui.RollingText
+import com.baytna.app.ui.Routes
+import com.baytna.app.ui.SectionTitle
+import com.baytna.app.ui.TransactionRow
 import com.baytna.app.ui.animatedFraction
+import com.baytna.app.ui.currentLocale
+import com.baytna.app.ui.displayName
+import com.baytna.app.ui.house.EmptyWindow
+import com.baytna.app.ui.house.Ph
+import com.baytna.app.ui.house.RoofHeight
+import com.baytna.app.ui.house.RoomWindow
+import com.baytna.app.ui.house.SkyAndRoof
+import com.baytna.app.ui.money
+import com.baytna.app.ui.navigateTabRoute
+import com.baytna.app.ui.netColor
 import com.baytna.app.ui.sharedCard
+import com.baytna.app.ui.shortAmount
+import com.baytna.app.ui.theme.HouseNight
+import com.baytna.app.ui.theme.HouseTokens
 import com.baytna.app.ui.theme.LocalFinanceColors
-import com.baytna.app.ui.warningLabel
+import com.baytna.app.ui.theme.LocalHouseColors
 import com.baytna.domain.finance.AccountActivityCalculator
 import com.baytna.domain.finance.BudgetMath
+import com.baytna.domain.finance.BudgetReport
 import com.baytna.domain.finance.CashFlowCalculator
+import com.baytna.domain.finance.CashFlowSummary
+import com.baytna.domain.finance.HistoryFilter
 import com.baytna.domain.finance.InsightsCalculator
-import com.baytna.domain.model.BudgetWarning
-import com.baytna.domain.model.LedgerEntry
+import com.baytna.domain.finance.SafeToSpendCalculator
+import com.baytna.domain.finance.WeekCalculator
+import com.baytna.domain.finance.Weeks
 import com.baytna.domain.model.AccountType
+import com.baytna.domain.model.CategoryType
+import com.baytna.domain.model.LedgerEntry
 import com.baytna.domain.money.Money
+import com.baytna.domain.planning.SavingsPlanMonth
+import com.baytna.domain.time.CAIRO
 import com.baytna.domain.time.Period
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 
+/**
+ * The House. Its sky says what is left to spend, every window is a category whose shutter comes down as its limit is
+ * used, and Mishmish waits at the front door with one question at a time. Accounts and the latest entries are on the street.
+ */
 @Composable
 fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val month by vm.month.collectAsStateWithLifecycle()
@@ -116,196 +132,305 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     val starts = state.monthStarts
     val period = remember(month, starts) { Period.month(month, starts) }
     val monthLedger = remember(snapshot, period) { snapshot.ledgerIn(period) }
-    // Savings accounts stay out of income/expense figures; account cards still use the full ledger.
+    // Savings accounts stay out of income/expense figures; the account rows still use the full ledger.
     val spendable = remember(snapshot, period) { snapshot.spendableLedgerIn(period) }
     val flow = remember(spendable) { CashFlowCalculator.summarize(spendable) }
     val moved = remember(monthLedger, snapshot) { CashFlowCalculator.movedToSavings(monthLedger, snapshot.savingsAccountIds) }
     val insights = remember(spendable, snapshot.members) { InsightsCalculator.forPeriod(spendable, snapshot.members.map { it.id }) }
-    // Same engine as Insights; Home shows only the first two observations.
-    val highlights = remember(snapshot, month, starts) {
-        com.baytna.domain.finance.AdvancedInsightsCalculator.build(
-            snapshot.spendableLedger, month, starts, System.currentTimeMillis(), snapshot.members.map { it.id }, largestLimit = 1,
-        ).observations.take(2)
-    }
     val recent = remember(snapshot, period) { snapshot.active.filter { period.contains(it.occurredAt) }.take(3) }
     val planning by vm.planning.collectAsStateWithLifecycle()
     val extras by vm.extras.collectAsStateWithLifecycle()
-    val today = java.time.LocalDate.now(com.baytna.domain.time.CAIRO)
+    val today = LocalDate.now(CAIRO)
     val current = !today.isBefore(period.startDate) && !today.isAfter(period.endDateInclusive)
-    val due = remember(planning, today) { planning.dueBy(today.plusDays(3)) }
-    val bills = remember(planning, snapshot, period, today) { planning.bills(snapshot, period, today) }
+    val due = remember(planning, today) { planning.dueBy(today.plusDays(SOON_DAYS.toLong())) }
+    val nextBill = remember(planning, today) { planning.dueBy(today.plusDays(31)).minByOrNull { it.nextDueDate } }
     val salary = rememberSalaryChecklist(vm, state)?.takeIf { it.isCurrent(today) }
     val yearly = remember(planning, today, starts) { planning.yearlyPlan(today, starts) }
-    var confirming by remember { mutableStateOf<com.baytna.app.data.db.RecurringRuleEntity?>(null) }
+    val report = remember(budget, spendable) {
+        budget?.let { b -> BudgetMath.report(Money(b.budget.planningIncomeMinor), b.allocations.map { it.toAllocation() }, spendable) }
+    }
+    val rooms = remember(snapshot, report, insights) {
+        homeRooms(snapshot.categories, report, insights.categories.mapNotNull { c -> c.categoryId?.let { it to c.amount } }.toMap())
+    }
+    var confirming by remember { mutableStateOf<RecurringRuleEntity?>(null) }
     confirming?.let { r -> ConfirmOccurrenceDialog(vm, state, r) { confirming = null } }
 
-    LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Home, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(6.dp))
-                    Text(snapshot.household.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary, maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    val hidden = state.settings.hideAmounts
-                    FilledTonalIconButton(onClick = { vm.setHideAmounts(!hidden) }) {
-                        Icon(
-                            if (hidden) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = stringResource(if (hidden) R.string.show_amounts else R.string.hide_amounts),
-                        )
-                    }
-                }
-                // The sync status can be long, so it sits under the household's name instead of squeezing it.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.hello_member, state.me.displayName), Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    SyncChip(state.pendingSync, linked = state.settings.linkedHouseholdId == state.snapshot.household.id) { nav.navigate("cloud") }
-                }
-            }
+    // The savings plan holds back what is not moved yet, and the yearly costs their share of the month. Only in the
+    // budget month in progress, and never more than what is there.
+    val plan = snapshot.household.savingsPlan
+    val held = if (plan.isSet && current) SavingsPlanMonth(plan, moved, flow.income).held(flow.net - moved) else Money.ZERO
+    val heldYearly = if (current) {
+        Money(minOf(yearly.toHold(plan, moved).minor, (flow.net - moved - held).minor.coerceAtLeast(0)))
+    } else Money.ZERO
+
+    val offer = !state.settings.remindersEnabled && !state.settings.reminderOfferDismissed
+    val questions = catQuestions(vm, state, nav, salary, extras.drafts.size, due, today, offer) { confirming = it }
+    val house = LocalHouseColors.current
+
+    LazyColumn(Modifier.fillMaxSize()) {
+        item(key = "sky") {
+            HouseSky(
+                vm, state, nav, month, flow, moved, held, heldYearly, current,
+                budgetPerDay = SafeToSpendCalculator.of(report, period, today)?.perDay,
+                daysLeft = if (current) (ChronoUnit.DAYS.between(today, period.endDateInclusive) + 1).toInt() else null,
+            )
         }
-        val offer = !state.settings.remindersEnabled && !state.settings.reminderOfferDismissed
-        if (salary != null || extras.drafts.isNotEmpty() || due.isNotEmpty() || offer) {
-            item(key = "todo") {
-                TodoCard(vm, state, nav, salary, extras.drafts.size, due, today, offer) { confirming = it }
-            }
+        item(key = "rooms") {
+            Rooms(snapshot.household.name, rooms, hasBudget = report != null, onRoom = { nav.navigate(Routes.history(HistoryFilter.spendingIn(it))) }) { nav.navigateTabRoute("budgets") }
         }
-        if (com.baytna.domain.finance.Weeks.isCheckInDay(today)) {
+        item(key = "ground") {
+            Column(Modifier.background(house.sky)) { GroundFloor(questions, state.settings.catQuestions, nextBill) }
+        }
+        if (Weeks.isCheckInDay(today)) {
             item(key = "week") {
-                val week = remember(snapshot, today) {
-                    com.baytna.domain.finance.WeekCalculator.summarize(snapshot.spendableLedger, com.baytna.domain.finance.Weeks.lastComplete(today))
-                }
-                WeekCheckInCard(week)
+                val week = remember(snapshot, today) { WeekCalculator.summarize(snapshot.spendableLedger, Weeks.lastComplete(today)) }
+                Street { WeekCheckInCard(week) }
             }
         }
-        item { MonthSelector(month, vm::setMonth, starts = state.monthStarts) }
-        item(key = "available") {
-            // The savings plan holds back what is not moved yet, and the yearly costs their share of the month. Only in
-            // the budget month in progress, and never more than what is there.
-            val plan = snapshot.household.savingsPlan
-            val held = if (plan.isSet && current) {
-                com.baytna.domain.planning.SavingsPlanMonth(plan, moved, flow.income).held(flow.net - moved)
-            } else Money.ZERO
-            val heldYearly = if (current) {
-                Money(minOf(yearly.toHold(plan, moved).minor, (flow.net - moved - held).minor.coerceAtLeast(0)))
-            } else Money.ZERO
-            AvailableCard(flow, moved, held, heldYearly, current) { nav.navigateTabRoute("transactions") }
-        }
-        // Account cards show each account in its own currency.
-        item { AccountCards(snapshot, snapshot.nativeLedgerIn(period), onOpen = { nav.navigate(Routes.account(it)) }) { nav.navigate("accounts") } }
-        item(key = "budget") { HomeBudgetCard(budget, spendable, period, today) { nav.navigateTabRoute("budgets") } }
-        // Always about now, so it only shows with the budget month in progress.
-        if (current) {
-            item(key = "forecast") { ForecastHomeCard(vm, state, showRoom = budget == null) { nav.navigate("forecast") } }
-        }
-        if (!bills.isEmpty) {
-            item { CommitmentsCard(planning.rules, bills, today, limit = 3, hideRuleIds = due.map { it.id }.toSet()) { nav.navigate("recurring") } }
-        }
-        if (highlights.isNotEmpty()) {
-            item {
-                SectionCard(title = stringResource(R.string.what_stands_out), icon = Icons.Filled.Lightbulb,
-                    container = MaterialTheme.colorScheme.tertiaryContainer) {
-                    ObservationList(highlights, snapshot) { t ->
-                        when (t) {
-                            is com.baytna.domain.finance.ObservationTarget.Category -> nav.navigate(
-                                Routes.history(com.baytna.domain.finance.HistoryFilter.spendingIn(t.categoryId)),
-                            )
-                            is com.baytna.domain.finance.ObservationTarget.Transaction -> nav.navigate(Routes.editTransaction(id = t.entryId))
-                            is com.baytna.domain.finance.ObservationTarget.Section -> nav.navigateTabRoute("insights")
-                        }
-                    }
-                }
+        item(key = "accounts") {
+            Street {
+                SectionTitle(stringResource(R.string.accounts), action = stringResource(R.string.see_all), onAction = { nav.navigate("accounts") })
+                val accounts = snapshot.accounts.filter { it.isActive }
+                if (accounts.isEmpty()) EmptyState(stringResource(R.string.no_active_accounts))
+                accounts.forEach { a -> AccountRow(snapshot, a, today) { nav.navigate(Routes.account(a.id)) } }
             }
         }
-        item {
-            // Home keeps only the top three as tiles; the full breakdown with shares lives on Insights.
-            val openInsights = {
-                nav.navigate("insights") {
-                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            }
-            SectionCard(
-                title = stringResource(R.string.top_categories), icon = Icons.Filled.Category,
-                action = stringResource(R.string.see_all).takeIf { insights.categories.size > 3 },
-                onAction = openInsights,
-            ) {
-                val rows = insights.categories.take(3)
-                if (rows.isEmpty()) Text(stringResource(R.string.no_spending_yet), style = MaterialTheme.typography.bodyMedium)
-                val max = rows.maxOfOrNull { it.amount.minor } ?: 1L
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    rows.forEach { row ->
-                        val cat = row.categoryId?.let { snapshot.categoriesById[it] }
-                        CategoryTile(
-                            name = cat?.displayName() ?: stringResource(R.string.uncategorized),
-                            icon = com.baytna.app.ui.CategoryIcons.of(cat?.icon ?: "other"),
-                            color = cat?.colorValue() ?: MaterialTheme.colorScheme.primary,
-                            amount = shortAmount(row.amount),
-                            fraction = row.amount.minor.toFloat() / max,
-                            modifier = Modifier.weight(1f),
-                        ) { nav.navigate(Routes.history(com.baytna.domain.finance.HistoryFilter.spendingIn(row.categoryId))) }
-                    }
-                    // Keep tiles the same width when there are fewer than three categories.
-                    repeat(3 - rows.size) { if (rows.isNotEmpty()) Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-        item {
-            SectionCard(
-                title = stringResource(R.string.recent_transactions), icon = Icons.AutoMirrored.Filled.ReceiptLong,
-                action = stringResource(R.string.see_all),
-                onAction = { nav.navigateTabRoute("transactions") },
-            ) {
+        item(key = "recent") {
+            Street {
+                SectionTitle(stringResource(R.string.recent_transactions), action = stringResource(R.string.see_all),
+                    onAction = { nav.navigateTabRoute("transactions") })
                 if (recent.isEmpty()) EmptyState(stringResource(R.string.no_transactions_month))
                 recent.forEach { tx ->
                     TransactionRow(tx, snapshot, showDate = true, horizontalPadding = 0.dp) { nav.navigate(Routes.editTransaction(id = tx.id)) }
                 }
             }
         }
-        item { Spacer(Modifier.height(72.dp)) }
+        item { Spacer(Modifier.fillMaxWidth().height(32.dp).background(MaterialTheme.colorScheme.background)) }
     }
 }
 
+/** A section below the house, on the page's own background. */
+@Composable
+private fun Street(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(start = 16.dp, end = 16.dp, top = 16.dp), content = content)
+}
+
 /**
- * The answer Home leads with: what is left to spend this month, with income, expenses and savings under it. Tapping the
- * card shows how it is worked out, to the piastre. A finished month holds nothing back, so there it is what was left over.
+ * What is left to spend, over the roof. Tapping the amount shows how it is worked out, to the piastre. A finished month
+ * holds nothing back, so there it is what was left over.
  */
 @Composable
-private fun AvailableCard(
-    flow: com.baytna.domain.finance.CashFlowSummary, moved: Money, held: Money, heldYearly: Money, current: Boolean, onTransactions: () -> Unit,
+private fun HouseSky(
+    vm: MainViewModel, state: AppState.Ready, nav: NavController, month: YearMonth, flow: CashFlowSummary,
+    moved: Money, held: Money, heldYearly: Money, current: Boolean, budgetPerDay: Money?, daysLeft: Int?,
 ) {
-    val finance = LocalFinanceColors.current
+    val house = LocalHouseColors.current
     val available = flow.net - moved - held - heldYearly
     val label = stringResource(if (current) R.string.available_to_spend else R.string.remaining_after_savings)
-    var open by remember { mutableStateOf(false) }
     val how = stringResource(R.string.how_worked_out)
-    SectionCard(Modifier.clickable(onClickLabel = how) { open = true }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle(label, Icons.Filled.Payments, modifier = Modifier.weight(1f))
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.height(4.dp))
-        RollingText(available.minor, money(available, whole = true)) { shown ->
-            HeroAmount(shown, color = if (available.isNegative) finance.expense else MaterialTheme.colorScheme.onSurface)
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MiniFigure(Icons.Filled.ArrowDownward, stringResource(R.string.income), shortAmount(flow.income), finance.income, Modifier.weight(1f))
-            MiniFigure(Icons.Filled.ArrowUpward, stringResource(R.string.expenses), shortAmount(flow.expenses), finance.expense, Modifier.weight(1f))
-            MiniFigure(Icons.Filled.Savings, stringResource(R.string.review_saved), shortAmount(moved), finance.transfer, Modifier.weight(1f))
+    var open by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxWidth().background(house.sky)) {
+        SkyAndRoof(house, night = house === HouseNight, Modifier.matchParentSize())
+        Column(Modifier.fillMaxWidth().padding(bottom = RoofHeight)) {
+            CompositionLocalProvider(LocalContentColor provides house.onSky) {
+                Row(Modifier.padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { picking = true }, colors = ButtonDefaults.textButtonColors(contentColor = house.onSky)) {
+                        Text(Fmt.monthTitle(month, currentLocale()), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Icon(Ph.CaretDown, stringResource(R.string.pick_month), Modifier.padding(start = 6.dp).size(16.dp))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    SyncButton(state.pendingSync, linked = state.settings.linkedHouseholdId == state.snapshot.household.id) { nav.navigate("cloud") }
+                    val hidden = state.settings.hideAmounts
+                    IconButton(onClick = { vm.setHideAmounts(!hidden) }) {
+                        Icon(if (hidden) Ph.EyeSlash else Ph.Eye, stringResource(if (hidden) R.string.show_amounts else R.string.hide_amounts), Modifier.size(26.dp))
+                    }
+                }
+                Column(
+                    Modifier.fillMaxWidth().clickable(onClickLabel = how) { open = true }.padding(start = 20.dp, end = 112.dp).semantics(mergeDescendants = true) {},
+                ) {
+                    RollingText(available.minor, shortAmount(available)) { shown ->
+                        Text(shown, maxLines = 1, softWrap = false, fontWeight = FontWeight.Bold,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 26.sp, maxFontSize = 52.sp),
+                            style = MaterialTheme.typography.displayMedium.copy(lineHeight = 1.15.em))
+                    }
+                    Text(stringResource(if (current) R.string.home_available else R.string.home_left_over), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    if (daysLeft != null) {
+                        val days = pluralStringResource(R.plurals.days_left, daysLeft, daysLeft)
+                        val perDay = perDay(available, budgetPerDay, daysLeft)
+                        Text(if (perDay == null) days else stringResource(R.string.per_day_and_days, shortAmount(perDay), days),
+                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+            // Larger text reaches the water tank, so it needs more sky.
+            Spacer(Modifier.height(if (LocalDensity.current.fontScale > 1.1f) 26.dp else 4.dp))
         }
     }
     if (open) {
         DetailsSheet(how, onDismiss = { open = false }) {
-            AvailableDetails(flow, moved, held, heldYearly, label) { open = false; onTransactions() }
+            AvailableDetails(flow, moved, held, heldYearly, label) { open = false; nav.navigateTabRoute("transactions") }
+        }
+    }
+    if (picking) {
+        DetailsSheet(stringResource(R.string.pick_month), onDismiss = { picking = false }) {
+            MonthSelector(month, vm::setMonth, starts = state.monthStarts)
         }
     }
 }
 
+/**
+ * What can be spent each day: the lower of what is available and what the budget still allows, each over the days
+ * left, so the figure under the available amount never promises more than it. Null when nothing is available.
+ */
+internal fun perDay(available: Money, budgetPerDay: Money?, daysLeft: Int): Money? {
+    if (!available.isPositive || daysLeft <= 0) return null
+    return Money(minOf(available.minor / daysLeft, budgetPerDay?.minor ?: Long.MAX_VALUE))
+}
+
+/** One window on Home. [limit] is null for a category without a limit this month. */
+internal data class Room(val category: CategoryEntity, val spent: Money, val limit: Money?) {
+    val left: Money? get() = limit?.let { it - spent }
+    val over: Boolean get() = left?.isNegative == true
+    val used: Float? get() = limit?.let { if (it.isPositive) spent.minor.toFloat() / it.minor else if (spent.isPositive) 1f else 0f }
+}
+
+/**
+ * The categories worth a window: with a budget, those with a limit or spending; without one, those with spending. At
+ * most seven, so the front door stays in view. Rooms over their limit always get one, then the largest; they keep the
+ * household's own order, so a room does not move around during the month.
+ */
+internal fun homeRooms(categories: List<CategoryEntity>, report: BudgetReport?, spent: Map<String, Money>): List<Room> {
+    val limits = report?.lines.orEmpty().groupBy { it.allocation.categoryId }
+    val rooms = categories.filter { it.type == CategoryType.EXPENSE && it.isActive }.map { c ->
+        val lines = limits[c.id]
+        // With limits, both figures come from the same lines, so a window always agrees with the Budget page.
+        if (lines != null) Room(c, Money(lines.sumOf { it.actual.minor }), Money(lines.sumOf { it.available.minor }))
+        else Room(c, spent[c.id] ?: Money.ZERO, null)
+    }
+    val worth = rooms.filter { it.limit != null || it.spent.isPositive }.ifEmpty { rooms }
+    val shown = worth.sortedWith(compareByDescending<Room> { it.over }.thenByDescending { maxOf(it.limit?.minor ?: 0L, it.spent.minor) })
+        .take(MAX_ROOMS).map { it.category.id }.toSet()
+    return worth.filter { it.category.id in shown }.sortedBy { it.category.sortOrder }
+}
+
+private const val MAX_ROOMS = 7
+private const val ROOMS_PER_FLOOR = 4
+
+@Composable
+private fun Rooms(household: String, rooms: List<Room>, hasBudget: Boolean, onRoom: (String) -> Unit, onAll: () -> Unit) {
+    val house = LocalHouseColors.current
+    Column(Modifier.background(house.sky)) {
+        Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(house.wall).padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 4.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(if (hasBudget) R.string.rooms_left else R.string.rooms_spent), Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.labelLarge, color = house.onWall)
+                // The household's name, as the plate on the building.
+                Text(household, Modifier.widthIn(max = 150.dp).background(HouseTokens.Trim, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = HouseTokens.Ink, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+            }
+            // The last window opens the Budget page.
+            (rooms + null).chunked(ROOMS_PER_FLOOR).forEach { floor ->
+                Row(Modifier.fillMaxWidth()) {
+                    floor.forEach { room ->
+                        val cell = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                        if (room != null) RoomCell(room, hasBudget, cell) { onRoom(room.category.id) }
+                        else WindowCell(cell, stringResource(if (hasBudget) R.string.rooms_all else R.string.rooms_set), null, false, null, onAll) {
+                            EmptyWindow(if (hasBudget) Ph.SquaresFour else Ph.Plus, house.onWall, it)
+                        }
+                    }
+                    repeat(ROOMS_PER_FLOOR - floor.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        Box(Modifier.padding(horizontal = 10.dp).fillMaxWidth().height(11.dp).background(HouseTokens.Trim))
+    }
+}
+
+@Composable
+private fun RoomCell(room: Room, hasBudget: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val left = room.left
+    val name = room.category.displayName()
+    val amount = when {
+        left == null -> if (hasBudget) stringResource(R.string.room_spent, shortAmount(room.spent)) else shortAmount(room.spent)
+        room.over -> stringResource(R.string.budget_over_by, shortAmount(-left))
+        else -> shortAmount(left)
+    }
+    val spoken = when {
+        left == null -> stringResource(R.string.room_spoken_spent, name, money(room.spent, whole = true))
+        room.over -> stringResource(R.string.room_spoken_over, name, money(-left, whole = true))
+        else -> stringResource(R.string.room_spoken_left, name, money(left, whole = true), money(room.limit ?: Money.ZERO, whole = true))
+    }
+    WindowCell(modifier, name, amount, room.over, spoken, onClick) { RoomWindow(CategoryIcons.of(room.category.icon), room.used, room.over, it) }
+}
+
+@Composable
+private fun WindowCell(
+    modifier: Modifier, name: String, amount: String?, over: Boolean, spoken: String?, onClick: () -> Unit, window: @Composable (Modifier) -> Unit,
+) {
+    val house = LocalHouseColors.current
+    val label = if (spoken == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = spoken }
+    Column(
+        modifier.clickable(role = Role.Button, onClick = onClick).padding(vertical = 4.dp).then(label),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        window(Modifier.width(58.dp))
+        Text(name, Modifier.padding(top = 3.dp), style = MaterialTheme.typography.labelMedium, color = house.onWall, maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp), overflow = TextOverflow.Ellipsis)
+        if (amount != null) {
+            // Over the limit is said in words on a light tag, not by the red shutter alone.
+            val tag = if (over) Modifier.background(HouseTokens.Trim, RoundedCornerShape(6.dp)).padding(horizontal = 5.dp) else Modifier
+            Text(amount, tag, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp), color = if (over) HouseTokens.RedText else house.onWall)
+        }
+    }
+}
+
+/**
+ * One line per active account. Each account keeps its own purpose (cash, savings, a member's wallet), so balances are
+ * listed side by side and never summed into one household number.
+ */
+@Composable
+private fun AccountRow(snapshot: HouseholdSnapshot, account: AccountEntity, today: LocalDate, onOpen: () -> Unit) {
+    val balance = snapshot.balances[account.id] ?: Money.ZERO
+    val owner = account.ownerUserId?.let { snapshot.membersById[it]?.displayName }
+    Row(
+        Modifier.fillMaxWidth().sharedCard("account-${account.id}").clickable(onClickLabel = stringResource(R.string.open_account), onClick = onOpen)
+            .heightIn(min = 60.dp).padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBadge(accountIcon(account.type), MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(account.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val status = snapshot.cardStatus(account, today)
+            if (status != null && (status.statementDue.isPositive || status.isOverdue)) {
+                Text(dueLabel(status), style = MaterialTheme.typography.bodySmall, color = dueColor(status), fontWeight = FontWeight.Medium)
+            } else {
+                Text(listOfNotNull(accountTypeLabel(account.type), if (account.isShared) stringResource(R.string.shared) else owner).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text(money(balance, currency = account.currency, whole = true), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            color = if (balance.isNegative) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** The sync state as an icon in the sky; tapping it opens sync settings. */
+@Composable
+private fun SyncButton(pending: Int, linked: Boolean, onClick: () -> Unit) {
+    val (icon, text) = when {
+        linked && pending > 0 -> Icons.Filled.CloudUpload to stringResource(R.string.sync_on_pending, pending)
+        linked -> Icons.Filled.CloudDone to stringResource(R.string.sync_on_short)
+        pending > 0 -> Icons.Filled.CloudOff to stringResource(R.string.sync_local_pending, pending)
+        else -> Icons.Filled.PhoneAndroid to stringResource(R.string.sync_local_only)
+    }
+    IconButton(onClick = onClick) { Icon(icon, text) }
+}
+
 @Composable
 internal fun AvailableDetails(
-    flow: com.baytna.domain.finance.CashFlowSummary, moved: Money, held: Money, heldYearly: Money, label: String, onTransactions: () -> Unit,
+    flow: CashFlowSummary, moved: Money, held: Money, heldYearly: Money, label: String, onTransactions: () -> Unit,
 ) {
     val finance = LocalFinanceColors.current
     val available = flow.net - moved - held - heldYearly
@@ -325,179 +450,6 @@ internal fun AvailableDetails(
     Text(stringResource(R.string.transfers_excluded), style = MaterialTheme.typography.bodySmall, color = muted)
     Spacer(Modifier.height(16.dp))
     Button(onClick = onTransactions, Modifier.fillMaxWidth()) { Text(stringResource(R.string.see_transactions)) }
-}
-
-/** The month's budget at a glance: what is left, a bar with today's even pace, and one tag for its state. */
-@Composable
-private fun HomeBudgetCard(
-    budget: com.baytna.app.ui.BudgetState?, entries: List<com.baytna.domain.model.LedgerEntry>, period: Period, today: java.time.LocalDate, onOpen: () -> Unit,
-) {
-    val title = stringResource(R.string.budget_this_month)
-    if (budget == null) {
-        SectionCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(title, Icons.Filled.TrackChanges, modifier = Modifier.weight(1f))
-                StatusTag(stringResource(R.string.budget_not_set), Tone.NEUTRAL)
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.budget_empty_short), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = onOpen, Modifier.fillMaxWidth()) { Text(stringResource(R.string.set_up_budget)) }
-        }
-        return
-    }
-    val report = BudgetMath.report(Money(budget.budget.planningIncomeMinor), budget.allocations.map { it.toAllocation() }, entries)
-    val warning = BudgetMath.warningFor(report.totalActual, report.totalAvailable)
-    val pace = com.baytna.domain.finance.BudgetInsights.pace(report, period, System.currentTimeMillis())
-    val ahead = pace?.status == com.baytna.domain.finance.PaceStatus.AHEAD
-    val tone = when {
-        warning == BudgetWarning.OVER_100 -> Tone.BAD
-        warning == BudgetWarning.AT_90 || ahead -> Tone.WARN
-        else -> Tone.GOOD
-    }
-    SectionCard(Modifier.clickable(onClickLabel = stringResource(R.string.view_budget), onClick = onOpen)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionTitle(title, Icons.Filled.TrackChanges, modifier = Modifier.weight(1f))
-            if (pace != null) {
-                InfoButton(title) {
-                    PaceLine(pace)
-                    Text(stringResource(R.string.pace_marker_hint), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            if (report.totalAvailable.isPositive) {
-                StatusTag(
-                    when {
-                        warning == BudgetWarning.OVER_100 || warning == BudgetWarning.AT_90 -> warningLabel(warning) ?: ""
-                        ahead -> stringResource(R.string.budget_ahead)
-                        else -> stringResource(R.string.budget_on_track)
-                    },
-                    tone,
-                )
-            }
-        }
-        StatLine(stringResource(R.string.budget_remaining), money(report.totalRemaining, whole = true),
-            if (report.totalRemaining.isNegative) toneColor(Tone.BAD) else MaterialTheme.colorScheme.onSurface, bold = true)
-        Spacer(Modifier.height(4.dp))
-        MarkerBar(
-            fraction = report.percentUsed / 100f, marker = pace?.let { it.elapsedPercent / 100f },
-            fill = toneColor(tone), track = MaterialTheme.colorScheme.surfaceContainerHigh,
-            markerColor = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(stringResource(R.string.budget_spent_of, money(report.totalActual, whole = true), money(report.totalAvailable, whole = true)),
-            Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        com.baytna.domain.finance.SafeToSpendCalculator.of(report, period, today)?.let { safe ->
-            StatLine(stringResource(R.string.safe_to_spend), money(safe.perDay, whole = true), MaterialTheme.colorScheme.onSurface)
-        }
-        val overs = report.lines.count { it.warning == BudgetWarning.OVER_100 }
-        if (overs > 0) {
-            Spacer(Modifier.height(4.dp))
-            StatusTag(stringResource(R.string.categories_over_limit, overs), Tone.BAD)
-        }
-    }
-}
-
-/**
- * One swipeable card per active account. Each account keeps its own purpose (cash, savings, a member's wallet),
- * so balances are shown side by side and never summed into one household number.
- */
-@Composable
-fun AccountCards(snapshot: HouseholdSnapshot, monthLedger: List<LedgerEntry>, onOpen: (String) -> Unit = {}, onManage: () -> Unit) {
-    val accounts = remember(snapshot) { snapshot.accounts.filter { it.isActive } }
-    Column {
-        SectionTitle(stringResource(R.string.accounts), Icons.Filled.AccountBalanceWallet, action = stringResource(R.string.see_all), onAction = onManage)
-        if (accounts.isEmpty()) {
-            EmptyState(stringResource(R.string.no_active_accounts))
-            return@Column
-        }
-        val pager = rememberPagerState { accounts.size }
-        HorizontalPager(
-            state = pager,
-            // The next card peeks in, so it is clear the row scrolls sideways.
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(end = if (accounts.size > 1) 40.dp else 0.dp),
-            pageSpacing = 12.dp,
-            verticalAlignment = Alignment.Top,
-            key = { accounts[it].id },
-        ) { page ->
-            AccountCard(snapshot, accounts[page], monthLedger) { onOpen(accounts[page].id) }
-        }
-        if (accounts.size > 1) {
-            val label = stringResource(R.string.account_page, pager.currentPage + 1, accounts.size)
-            Row(
-                Modifier.fillMaxWidth().padding(top = 6.dp).semantics { contentDescription = label },
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                accounts.indices.forEach { i ->
-                    val selected = i == pager.currentPage
-                    androidx.compose.foundation.layout.Box(
-                        Modifier.padding(horizontal = 2.dp).size(if (selected) 6.dp else 5.dp).background(
-                            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.8f) else MaterialTheme.colorScheme.outlineVariant,
-                            CircleShape,
-                        ),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccountCard(snapshot: HouseholdSnapshot, account: AccountEntity, monthLedger: List<LedgerEntry>, onOpen: () -> Unit) {
-    val finance = LocalFinanceColors.current
-    val balance = snapshot.balances[account.id] ?: Money.ZERO
-    val activity = remember(account.id, monthLedger) { AccountActivityCalculator.summarize(account.id, monthLedger) }
-    val owner = account.ownerUserId?.let { snapshot.membersById[it]?.displayName }
-    val cur = account.currency
-    SectionCard(Modifier.sharedCard("account-${account.id}").clickable(onClickLabel = stringResource(R.string.open_account), onClick = onOpen)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(accountIcon(account.type), MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(account.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                Text(
-                    listOfNotNull(accountTypeLabel(account.type), if (account.isShared) stringResource(R.string.shared) else owner)
-                        .joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.account_balance), style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        RollingText(balance.minor, money(balance, currency = cur, whole = true)) { shown ->
-            Text(shown, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-                color = if (balance.minor < 0) finance.expense else MaterialTheme.colorScheme.onSurface)
-        }
-        if (cur != snapshot.household.currency) ForeignValueLine(snapshot, account)
-        if (account.type == AccountType.CREDIT_CARD) {
-            // A card's balance is negative while money is owed; the limit minus what is owed is what can still be spent.
-            val owed = if (balance.isNegative) -balance else Money.ZERO
-            StatLine(stringResource(R.string.card_owed), money(owed, currency = cur), finance.expense)
-            account.creditLimitMinor?.let { limit ->
-                StatLine(stringResource(R.string.card_available), money(Money(limit) - owed, currency = cur), MaterialTheme.colorScheme.onSurface)
-            }
-            val status = snapshot.cardStatus(account, java.time.LocalDate.now(com.baytna.domain.time.CAIRO))
-            if (status != null && (status.statementDue.isPositive || status.isOverdue)) {
-                Text(dueLabel(status) + " · " + stringResource(R.string.card_pay_amount_by, money(status.statementDue, currency = cur),
-                    dateText(status.nextDue)), style = MaterialTheme.typography.bodyMedium, color = dueColor(status), fontWeight = FontWeight.Medium)
-            } else account.paymentDueDay?.let { day ->
-                Text(stringResource(R.string.card_due_day, day), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        // Only the change here; the account's own page lists what came in and went out.
-        if (activity.count == 0) {
-            Text(stringResource(R.string.account_no_activity), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            val up = !activity.net.isNegative
-            StatusTag(stringResource(R.string.account_change_month, money(activity.net, signed = true, currency = cur, whole = true)),
-                if (up) Tone.GOOD else Tone.NEUTRAL, icon = if (up) Icons.AutoMirrored.Filled.TrendingUp else Icons.AutoMirrored.Filled.TrendingDown)
-        }
-    }
 }
 
 /** What came into and went out of one account in a budget month, in the account's own currency. */
@@ -522,49 +474,7 @@ internal fun AccountActivityLines(account: AccountEntity, monthLedger: List<Ledg
 }
 
 @Composable
-fun SyncChip(pending: Int, linked: Boolean, onClick: () -> Unit) {
-    if (linked && pending == 0) {
-        // All synced: a quiet icon and word instead of a chip, still tappable to open sync settings.
-        Box(Modifier.minimumInteractiveComponentSize().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-            Row(
-                Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Filled.CloudDone, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.sync_on_short), style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-        }
-        return
-    }
-    // Tapping the status opens sync settings, so the chip never looks tappable without doing anything.
-    AssistChip(
-        onClick = onClick,
-        label = {
-            Text(
-                when {
-                    linked && pending > 0 -> stringResource(R.string.sync_on_pending, pending)
-                    linked -> stringResource(R.string.sync_on_short)
-                    pending > 0 -> stringResource(R.string.sync_local_pending, pending)
-                    else -> stringResource(R.string.sync_local_only)
-                },
-            )
-        },
-        leadingIcon = {
-            val icon = when {
-                linked && pending > 0 -> Icons.Filled.CloudUpload
-                linked -> Icons.Filled.CloudDone
-                pending > 0 -> Icons.Filled.CloudOff
-                else -> Icons.Filled.PhoneAndroid
-            }
-            Icon(icon, null, Modifier.size(18.dp))
-        },
-    )
-}
-
-@Composable
-fun StatLine(label: String, value: String, color: androidx.compose.ui.graphics.Color, bold: Boolean = false) {
+fun StatLine(label: String, value: String, color: Color, bold: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         Spacer(Modifier.width(8.dp))
@@ -574,46 +484,19 @@ fun StatLine(label: String, value: String, color: androidx.compose.ui.graphics.C
 }
 
 @Composable
-fun Bar(fraction: Float, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(3.dp)
-    androidx.compose.foundation.layout.Box(
+fun Bar(fraction: Float, color: Color, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(3.dp)
+    Box(
         modifier.padding(top = 4.dp).fillMaxWidth().height(6.dp).background(MaterialTheme.colorScheme.surfaceContainerHigh, shape),
     ) {
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(animatedFraction(fraction)).height(6.dp).background(color, shape))
+        Box(Modifier.fillMaxWidth(animatedFraction(fraction)).height(6.dp).background(color, shape))
     }
 }
 
-private fun accountIcon(type: AccountType): androidx.compose.ui.graphics.vector.ImageVector = when (type) {
+private fun accountIcon(type: AccountType): ImageVector = when (type) {
     AccountType.CASH -> Icons.Filled.Payments
     AccountType.BANK -> Icons.Filled.AccountBalance
     AccountType.CREDIT_CARD -> Icons.Filled.CreditCard
     AccountType.SAVINGS -> Icons.Filled.Savings
     else -> Icons.Filled.AccountBalanceWallet
-}
-
-/** One of Home's three top-category tiles: icon, name, amount and a thin bar scaled to the largest of the three. */
-@Composable
-private fun CategoryTile(
-    name: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: androidx.compose.ui.graphics.Color,
-    amount: String,
-    fraction: Float,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        IconBadge(icon, color, size = 36.dp)
-        Spacer(Modifier.height(6.dp))
-        Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        Text(amount, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1)
-        Bar(fraction, color)
-    }
 }

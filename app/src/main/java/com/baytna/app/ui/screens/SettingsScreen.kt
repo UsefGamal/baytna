@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Pets
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
@@ -104,6 +105,7 @@ fun SettingsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
                             else -> AppLock.prompt(activity) { vm.setAppLock(on) }
                         }
                     }
+                    SwitchSetting(Icons.Filled.Pets, stringResource(R.string.cat_setting), stringResource(R.string.cat_setting_hint), state.settings.catQuestions) { vm.setCatQuestions(it) }
                     RemindersSetting(vm, state)
                 }
             }
@@ -160,6 +162,7 @@ private fun themeLabel(m: ThemeMode) = when (m) {
 }
 
 private fun paletteLabel(p: AppPalette) = when (p) {
+    AppPalette.HOUSE -> R.string.palette_house
     AppPalette.EVERGREEN -> R.string.palette_evergreen
     AppPalette.NILE -> R.string.palette_nile
     AppPalette.FRESH -> R.string.palette_fresh

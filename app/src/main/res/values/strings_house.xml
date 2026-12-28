@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The House: Home as a building, and Mishmish the cat. -->
+    <string name="palette_house">The House</string>
+    <string name="tab_diary">Diary</string>
+    <string name="pick_month">Choose month</string>
+    <string name="home_available">EGP available to spend</string>
+    <string name="home_left_over">EGP left over</string>
+    <!-- 457 a day, 15 days left -->
+    <string name="per_day_and_days">%1$s a day, %2$s</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <!-- The windows: one per category. -->
+    <string name="rooms_left">Left in each room</string>
+    <string name="rooms_spent">Spent in each room</string>
+    <string name="room_spent">%1$s spent</string>
+    <string name="rooms_all">All rooms</string>
+    <string name="rooms_set">Set limits</string>
+    <string name="room_spoken_left">%1$s: %2$s left of %3$s</string>
+    <string name="room_spoken_over">%1$s: %2$s over the limit</string>
+    <string name="room_spoken_spent">%1$s: %2$s spent</string>
+    <!-- Mishmish, the cat at the front door, asks one thing at a time. %1$s is a bill, a card or an account. -->
+    <string name="cat_paid">Paid %1$s?</string>
+    <string name="cat_arrived">Did %1$s arrive?</string>
+    <string name="cat_moved">Moved %1$s?</string>
+    <string name="cat_pay">Time to pay %1$s</string>
+    <string name="cat_short">%1$s runs short</string>
+    <string name="cat_yes">Yes, record it</string>
+    <string name="cat_not_yet">Not yet</string>
+    <string name="cat_show">Show me</string>
+    <string name="cat_quiet">Nothing needed now</string>
+    <string name="cat_next">Next: %1$s, %2$s</string>
+    <plurals name="cat_waiting">
+        <item quantity="one">%1$d thing is waiting</item>
+        <item quantity="other">%1$d things are waiting</item>
+    </plurals>
+    <string name="cat_setting">Mishmish asks questions</string>
+    <string name="cat_setting_hint">The cat on Home asks about one waiting thing at a time. Off: it only says how many are waiting.</string>
+</resources>

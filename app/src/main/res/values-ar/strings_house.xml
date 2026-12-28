@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The House: Home as a building, and Mishmish the cat. -->
+    <string name="palette_house">البيت</string>
+    <string name="tab_diary">اليوميات</string>
+    <string name="pick_month">اختر الشهر</string>
+    <string name="home_available">جنيه متاح للإنفاق</string>
+    <string name="home_left_over">جنيه متبقٍ</string>
+    <string name="per_day_and_days">%1$s في اليوم، %2$s</string>
+    <plurals name="days_left">
+        <item quantity="zero">انتهت الأيام</item>
+        <item quantity="one">متبقي يوم واحد</item>
+        <item quantity="two">متبقي يومان</item>
+        <item quantity="few">متبقي %1$d أيام</item>
+        <item quantity="many">متبقي %1$d يوماً</item>
+        <item quantity="other">متبقي %1$d يوم</item>
+    </plurals>
+    <string name="rooms_left">المتبقي في كل غرفة</string>
+    <string name="rooms_spent">المصروف في كل غرفة</string>
+    <string name="room_spent">صُرف %1$s</string>
+    <string name="rooms_all">كل الغرف</string>
+    <string name="rooms_set">ضع حدوداً</string>
+    <string name="room_spoken_left">%1$s: متبقي %2$s من %3$s</string>
+    <string name="room_spoken_over">%1$s: تجاوز الحد بمقدار %2$s</string>
+    <string name="room_spoken_spent">%1$s: صُرف %2$s</string>
+    <string name="cat_paid">هل دفعت %1$s؟</string>
+    <string name="cat_arrived">هل وصل %1$s؟</string>
+    <string name="cat_moved">هل حوّلت %1$s؟</string>
+    <string name="cat_pay">حان سداد %1$s</string>
+    <string name="cat_short">رصيد %1$s لن يكفي</string>
+    <string name="cat_yes">نعم، سجّلها</string>
+    <string name="cat_not_yet">ليس بعد</string>
+    <string name="cat_show">أرني</string>
+    <string name="cat_quiet">لا شيء مطلوب الآن</string>
+    <string name="cat_next">القادم: %1$s، %2$s</string>
+    <plurals name="cat_waiting">
+        <item quantity="zero">لا شيء في الانتظار</item>
+        <item quantity="one">أمر واحد في الانتظار</item>
+        <item quantity="two">أمران في الانتظار</item>
+        <item quantity="few">%1$d أمور في الانتظار</item>
+        <item quantity="many">%1$d أمراً في الانتظار</item>
+        <item quantity="other">%1$d أمر في الانتظار</item>
+    </plurals>
+    <string name="cat_setting">مشمش يسأل</string>
+    <string name="cat_setting_hint">القط في الرئيسية يسأل عن أمر واحد في كل مرة. عند الإيقاف يذكر عدد الأمور المنتظرة فقط.</string>
+</resources>

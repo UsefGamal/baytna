@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -68,15 +69,23 @@ private fun DrawScope.shutter(down: Float, over: Boolean) {
     drawRect(HouseTokens.Ink, Offset(0f, h - 3.dp.toPx()), Size(size.width, 3.dp.toPx()))
 }
 
-/** A window to choose: shut with its icon on the shutter, or lit with a dark frame when [selected]. */
+/** A window to choose: shut with its icon on the shutter, or lit when [selected], by default with a dark [frame]. */
 @Composable
-fun PickWindow(icon: ImageVector, selected: Boolean, modifier: Modifier = Modifier) {
+fun PickWindow(icon: ImageVector, selected: Boolean, modifier: Modifier = Modifier, frame: Color = if (selected) HouseTokens.Ink else HouseTokens.Trim) {
     Box(
-        modifier.aspectRatio(0.875f).background(if (selected) HouseTokens.Ink else HouseTokens.Trim, arch()).padding(4.dp).clip(arch(3.dp))
+        modifier.aspectRatio(0.875f).background(frame, arch()).padding(4.dp).clip(arch(3.dp))
             .background(if (selected) HouseTokens.Lamp else HouseTokens.Shutter),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, Modifier.fillMaxWidth(0.62f).aspectRatio(1f).padding(top = 3.dp), tint = if (selected) HouseTokens.Ink else HouseTokens.Paper)
+    }
+}
+
+/** A small lit window with an entry's icon, at the start of its row. */
+@Composable
+fun LitIcon(icon: ImageVector, modifier: Modifier = Modifier) {
+    Box(modifier.size(42.dp, 48.dp).background(HouseTokens.Lamp, arch(5.dp)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, Modifier.padding(top = 3.dp).size(25.dp), tint = HouseTokens.Ink)
     }
 }
 

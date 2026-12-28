@@ -60,4 +60,37 @@
     <string name="add_hint_left">%1$s: يتبقى %2$s بعد هذا.</string>
     <string name="add_hint_over">%1$s: يتجاوز الحد بمقدار %2$s مع هذا.</string>
     <string name="add_hint_transfer">نقل المال بين الحسابات ليس إنفاقاً.</string>
+    <string name="diary_spent">جنيه مصروف</string>
+    <string name="diary_spent_room">جنيه مصروف في %1$s</string>
+    <plurals name="diary_spent_rooms">
+        <item quantity="zero">جنيه مصروف</item>
+        <item quantity="one">جنيه مصروف في غرفة واحدة مضاءة</item>
+        <item quantity="two">جنيه مصروف في غرفتين مضاءتين</item>
+        <item quantity="few">جنيه مصروف في %1$d غرف مضاءة</item>
+        <item quantity="many">جنيه مصروف في %1$d غرفة مضاءة</item>
+        <item quantity="other">جنيه مصروف في %1$d غرفة مضاءة</item>
+    </plurals>
+    <string name="diary_came_in">جنيه دخل</string>
+    <plurals name="diary_entries">
+        <item quantity="zero">معاملة</item>
+        <item quantity="one">معاملة</item>
+        <item quantity="two">معاملتان</item>
+        <item quantity="few">معاملات</item>
+        <item quantity="many">معاملة</item>
+        <item quantity="other">معاملة</item>
+    </plurals>
+    <plurals name="diary_rooms">
+        <item quantity="zero">%1$d غرفة</item>
+        <item quantity="one">غرفة واحدة</item>
+        <item quantity="two">غرفتان</item>
+        <item quantity="few">%1$d غرف</item>
+        <item quantity="many">%1$d غرفة</item>
+        <item quantity="other">%1$d غرفة</item>
+    </plurals>
+    <string name="diary_counted">محتسب %1$s</string>
+    <string name="diary_tap_room">اضغط على غرفة لترى معاملاتها وحدها، ثم أضف غيرها.</string>
+    <string name="diary_all_on">إضاءة كل الغرف</string>
+    <string name="diary_search">بحث</string>
+    <string name="diary_search_close">إغلاق البحث</string>
+    <string name="diary_yesterday">أمس</string>
 </resources>

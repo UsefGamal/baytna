@@ -167,6 +167,8 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
     }
     val fi = rememberFiStatus(vm, state)
     val pace = remember(report, period) { BudgetInsights.pace(report, period, System.currentTimeMillis()) }
+    val rateDay = java.time.LocalDate.now(com.baytna.domain.time.CAIRO)
+    val rates = remember(report, snapshot, period, rateDay) { report?.let { spendingRates(it, snapshot.spendableLedgerIn(period), period, rateDay) } }
     val name: (String) -> String = { id -> snapshot.membersById[id]?.displayName ?: "?" }
     val hasBudget = report != null && BudgetInsights.hasActiveBudget(report)
     val hasPlan = report != null && BudgetInsights.hasPlan(report)
@@ -231,7 +233,7 @@ fun InsightsScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController)
             }
             InsightsTab.PLANS -> {
                 if (!hasBudget && !hasPlan) item { NoBudgetCard(openBudget) }
-                if (report != null && hasBudget) item { BudgetPerformanceCard(report, pace, snapshot, openBudget) }
+                if (report != null && hasBudget) item { BudgetPerformanceCard(report, pace, rates, period, rateDay, snapshot, openBudget) }
                 if (report != null && hasPlan) item { AllocationCard(report, openBudget) }
                 item { SavingsMovementsCard(all.trend, trendSelected) { trendSelected = it } }
                 goalInsights?.let { gi ->

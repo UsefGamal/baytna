@@ -260,6 +260,9 @@ fun noonCairo(date: LocalDate): Long = date.atTime(LocalTime.NOON).atZone(CAIRO)
 /** Transaction id of a confirmed recurring occurrence. Deterministic, so two phones confirming it cannot double-post. */
 fun recurringTransactionId(ruleId: String, due: LocalDate) = "rec_${ruleId}_$due"
 
+/** True for a payment recorded from a recurring item, see [recurringTransactionId]. */
+fun isRecurringTransactionId(id: String) = id.startsWith("rec_")
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class BaytnaRepository(
     private val db: BaytnaDatabase,

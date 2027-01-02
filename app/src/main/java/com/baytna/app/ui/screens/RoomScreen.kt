@@ -132,13 +132,14 @@ fun RoomScreen(vm: MainViewModel, state: AppState.Ready, categoryId: String, nav
     val finished = period.endDateInclusive.isBefore(today)
     val daysLeft = if (finished || today.isBefore(period.startDate)) null else (ChronoUnit.DAYS.between(today, period.endDateInclusive) + 1).toInt()
     val lines = report?.lines.orEmpty().filter { it.allocation.categoryId == categoryId }
+    val rates = remember(report, spendable, period, today) { report?.let { spendingRates(it, spendable, period, today) } }
     var edit by remember { mutableStateOf<AllocationEdit?>(null) }
     val editLine = { line: CategoryBudgetLine ->
         edit = budget?.allocations?.firstOrNull { it.id == line.allocation.id }?.let { AllocationEdit(AllocationType.CATEGORY_LIMIT, it) }
     }
 
     LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        item(key = "window") { BigWindow(room, month) { nav.popBackStack() } }
+        item(key = "window") { BigWindow(room, month, cat = rates?.of(lines) == null) { nav.popBackStack() } }
         item(key = "limit") {
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
                 room.limit?.let { limit ->
@@ -146,7 +147,10 @@ fun RoomScreen(vm: MainViewModel, state: AppState.Ready, categoryId: String, nav
                     val rollover = Money(lines.sumOf { it.allocation.rollover.minor })
                     if (rollover.minor != 0L) Muted(stringResource(R.string.includes_rollover, money(rollover, signed = true)))
                     val perDay = daysLeft?.let { perDay(limit - room.spent, null, it) }
-                    if (daysLeft != null && perDay != null) {
+                    val rate = rates?.of(lines)
+                    if (rate != null) {
+                        SpendingWall(rate, period, today)
+                    } else if (daysLeft != null && perDay != null) {
                         Muted(stringResource(R.string.per_day_and_days, shortAmount(perDay), pluralStringResource(R.plurals.days_left, daysLeft, daysLeft)))
                     }
                 }
@@ -197,7 +201,7 @@ fun RoomScreen(vm: MainViewModel, state: AppState.Ready, categoryId: String, nav
 
 /** The room's window on the wall, with its figure on a plate and Mishmish on the sill. */
 @Composable
-private fun BigWindow(room: Room, month: YearMonth, onBack: () -> Unit) {
+private fun BigWindow(room: Room, month: YearMonth, cat: Boolean, onBack: () -> Unit) {
     val house = LocalHouseColors.current
     val name = room.category.displayName()
     val left = room.left
@@ -225,7 +229,8 @@ private fun BigWindow(room: Room, month: YearMonth, onBack: () -> Unit) {
                     style = MaterialTheme.typography.headlineSmall, autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 26.sp),
                 )
             }
-            Mishmish(if (room.over) CatMood.LOOKING else CatMood.HAPPY, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp).width(92.dp))
+            // On the wall below instead, while there is a daily rate.
+            if (cat) Mishmish(if (room.over) CatMood.LOOKING else CatMood.HAPPY, Modifier.align(Alignment.BottomEnd).padding(end = 6.dp).width(92.dp))
         }
         Box(Modifier.width(320.dp).height(12.dp).background(HouseTokens.Trim, RoundedCornerShape(3.dp)))
     }

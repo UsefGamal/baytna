@@ -113,4 +113,20 @@
     <string name="family_money">Money</string>
     <string name="cat_setting_short">Turn off for a quiet house</string>
     <string name="cat_setting_off">Asleep. Home only counts what is waiting</string>
+    <!-- How fast a budget is spent: Mishmish on the wall to the month's last day, and on each limit's line. -->
+    <string name="rate_each_category">Each category</string>
+    <string name="rate_runs_out">Runs out %1$s</string>
+    <string name="rate_used_up">Used up</string>
+    <string name="rate_lasts">Lasts the month</string>
+    <string name="rate_keep_to">%1$s a day, keep to %2$s</string>
+    <string name="rate_up_to">%1$s a day, up to %2$s</string>
+    <string name="rate_left_out">%1$s in bills and one-time payments is not in the daily amount.</string>
+    <string name="wall_ends">The wall ends on %1$s.</string>
+    <string name="wall_reaches">Mishmish reaches the door.</string>
+    <string name="wall_used_up">The limit is used up.</string>
+    <string name="wall_keep_to">Keep to %1$s a day to reach the door.</string>
+    <string name="wall_up_to">You can spend up to %1$s a day.</string>
+    <string name="cat_slow_down">Shall we slow down a little?</string>
+    <string name="cat_slow_down_text">You spend %1$s a day, so the budget runs out on %2$s. Keep to %3$s a day to reach %4$s.</string>
+    <string name="cat_show_where">Show me where</string>
 </resources>

@@ -153,7 +153,13 @@ fun HomeScreen(vm: MainViewModel, state: AppState.Ready, nav: NavController) {
     } else Money.ZERO
 
     val offer = !state.settings.remindersEnabled && !state.settings.reminderOfferDismissed
-    val questions = catQuestions(vm, state, nav, salary, extras.drafts.size, due, today, offer) { confirming = it }
+    val rate = remember(report, spendable, period, today) { report?.let { spendingRates(it, spendable, period, today).total } }
+    // The same daily amount as the sky shows, which is lower than the budget's when less is available.
+    val keepTo = rate?.takeIf { it.runsOutOn != null }?.let {
+        perDay(flow.net - moved - held - heldYearly, it.keepTo, (ChronoUnit.DAYS.between(today, period.endDateInclusive) + 1).toInt())
+    }
+    val pace = if (rate?.runsOutOn != null && keepTo != null) PaceWarning(rate.perDay, rate.runsOutOn!!, keepTo, period.endDateInclusive) else null
+    val questions = catQuestions(vm, state, nav, salary, extras.drafts.size, due, today, offer, pace) { confirming = it }
     val house = LocalHouseColors.current
 
     LazyColumn(Modifier.fillMaxSize()) {

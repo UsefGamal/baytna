@@ -117,6 +117,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
     var editAllocation by remember { mutableStateOf<AllocationEdit?>(null) }
     val locale = currentLocale()
 
+    val today = LocalDate.now(CAIRO)
     val entries = remember(snapshot, month, state.monthStarts) { snapshot.spendableLedgerIn(Period.month(month, state.monthStarts)) }
     // The same income as Home and Insights show for this month.
     val received = remember(entries) { CashFlowCalculator.summarize(entries).income }
@@ -260,6 +261,7 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                 }
                 val lines = report.lines.filter { shown == null || it.allocation.accountId == shown }
                 if (shown != null) AccountLimitsSummary(lines, CashFlowCalculator.spendingByAccountAndCategory(entries)[shown].orEmpty().values.toList().sum())
+                val rates = remember(report, entries, today) { spendingRates(report, entries, Period.month(month, state.monthStarts), today) }
                 // Limits in trouble first, then the household's own order.
                 lines.sortedByDescending { it.warning }.forEachIndexed { i, line ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -273,16 +275,21 @@ fun BudgetsScreen(vm: MainViewModel, state: AppState.Ready) {
                         LitIcon(CategoryIcons.of(cat?.icon ?: "other"))
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(cat?.displayName() ?: "", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Spacer(Modifier.width(8.dp))
-                                LimitTag(line.warning)
+                            val rate = rates.of(line)
+                            if (rate != null) {
+                                // With one account on screen its name is on the chip.
+                                RateRow(if (shown == null) limitLabel(cat?.displayName() ?: "", line, snapshot) else cat?.displayName() ?: "", rate)
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(cat?.displayName() ?: "", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Spacer(Modifier.width(8.dp))
+                                    LimitTag(line.warning)
+                                }
+                                if (shown == null) limitAccount(line, snapshot)?.let { Muted(it) }
+                                Spacer(Modifier.height(6.dp))
+                                BudgetProgress(line.percentUsed, line.warning)
                             }
-                            // With one account on screen its name is on the chip.
-                            if (shown == null) limitAccount(line, snapshot)?.let { Muted(it) }
-                            Spacer(Modifier.height(6.dp))
-                            BudgetProgress(line.percentUsed, line.warning)
                             Spacer(Modifier.height(4.dp))
                             // Two lines when they do not fit side by side, never a narrow column of broken amounts.
                             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

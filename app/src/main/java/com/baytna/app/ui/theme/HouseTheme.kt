@@ -34,6 +34,8 @@ object HouseTokens {
     val Red = Color(0xFFC4203A)
     val RedSlat = Color(0xFFDB4A5E)
     val RedText = Color(0xFFB81C36)
+    val Amber = Color(0xFFF0B45C)
+    val AmberText = Color(0xFF8A5200)
 
     val NightSky = Color(0xFF1C2450)
     val NightCard = Color(0xFF262F63)

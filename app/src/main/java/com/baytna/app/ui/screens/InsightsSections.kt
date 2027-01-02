@@ -55,12 +55,15 @@ import com.baytna.domain.finance.ObservationTarget
 import com.baytna.domain.finance.PaceStatus
 import com.baytna.domain.finance.PayerOwnershipBreakdown
 import com.baytna.domain.finance.SpendingPace
+import com.baytna.domain.finance.SpendingRates
 import com.baytna.domain.model.BudgetWarning
 import com.baytna.domain.model.Ownership
 import com.baytna.domain.money.Money
 import com.baytna.domain.planning.GoalMonthStatus
 import com.baytna.domain.planning.SavingsGoalInsights
+import com.baytna.domain.time.Period
 import java.text.NumberFormat
+import java.time.LocalDate
 import java.util.Locale
 
 /*
@@ -150,11 +153,19 @@ internal fun ObservationsCard(observations: List<Observation>, snapshot: Househo
     }
 }
 
-/** Shown only when the selected month has a budget with category limits. Never shows 0% for a missing budget. */
+private const val MAX_RATE_ROWS = 5
+
+/**
+ * Shown only when the selected month has a budget with category limits. Never shows 0% for a missing budget. In the month
+ * in progress it says how long the money lasts; before there is a daily rate, and for other months, what is left.
+ */
 @Composable
 internal fun BudgetPerformanceCard(
     report: BudgetReport,
     pace: SpendingPace?,
+    rates: SpendingRates?,
+    period: Period,
+    today: LocalDate,
     snapshot: HouseholdSnapshot,
     onOpenBudget: () -> Unit,
 ) {
@@ -181,30 +192,46 @@ internal fun BudgetPerformanceCard(
             }
         }
     }) {
-        HeroFigure(stringResource(R.string.budget_remaining), money(report.totalRemaining), netColor(report.totalRemaining)) {
-            StatusTag(
-                when {
-                    warning == BudgetWarning.OVER_100 || warning == BudgetWarning.AT_90 -> warningLabel(warning) ?: ""
-                    ahead -> stringResource(R.string.budget_ahead)
-                    else -> stringResource(R.string.budget_on_track)
-                },
-                tone,
+        val rate = rates?.total
+        if (rate != null) {
+            Caption(stringResource(R.string.budget_spent_of, money(report.totalActual), money(report.totalAvailable)) + " · " +
+                if (report.totalRemaining.isNegative) stringResource(R.string.budget_over_by, money(-report.totalRemaining))
+                else stringResource(R.string.budget_left, money(report.totalRemaining)))
+            SpendingWall(rate, period, today)
+            SubHeading(stringResource(R.string.rate_each_category))
+            rates.ranked().take(MAX_RATE_ROWS).forEachIndexed { i, (line, lineRate) ->
+                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenBudget).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LitIcon(CategoryIcons.of(line.allocation.categoryId?.let { snapshot.categoriesById[it] }?.icon ?: "other"))
+                    RateRow(limitLabel(categoryLabel(line.allocation.categoryId, snapshot), line, snapshot), lineRate, Modifier.weight(1f).padding(start = 12.dp))
+                }
+            }
+        } else {
+            HeroFigure(stringResource(R.string.budget_remaining), money(report.totalRemaining), netColor(report.totalRemaining)) {
+                StatusTag(
+                    when {
+                        warning == BudgetWarning.OVER_100 || warning == BudgetWarning.AT_90 -> warningLabel(warning) ?: ""
+                        ahead -> stringResource(R.string.budget_ahead)
+                        else -> stringResource(R.string.budget_on_track)
+                    },
+                    tone,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            MarkerBar(
+                fraction = report.percentUsed / 100f, marker = pace?.let { it.elapsedPercent / 100f },
+                fill = toneColor(tone), track = MaterialTheme.colorScheme.surfaceContainerHigh,
+                markerColor = MaterialTheme.colorScheme.onSurface,
             )
-        }
-        Spacer(Modifier.height(8.dp))
-        MarkerBar(
-            fraction = report.percentUsed / 100f, marker = pace?.let { it.elapsedPercent / 100f },
-            fill = toneColor(tone), track = MaterialTheme.colorScheme.surfaceContainerHigh,
-            markerColor = MaterialTheme.colorScheme.onSurface,
-        )
-        Caption(stringResource(R.string.budget_spent_of, money(report.totalActual), money(report.totalAvailable)) +
-            " · " + Fmt.percent(report.percentUsed, locale))
-        val over = report.lines.filter { it.warning == BudgetWarning.OVER_100 }
-        if (over.isNotEmpty()) {
-            SubHeading(stringResource(R.string.budget_over_limit))
-            over.forEach { line ->
-                LinkRow(limitLabel(categoryLabel(line.allocation.categoryId, snapshot), line, snapshot), stringResource(R.string.budget_over_by, money(-line.remaining)),
-                    finance.expense, onOpenBudget)
+            Caption(stringResource(R.string.budget_spent_of, money(report.totalActual), money(report.totalAvailable)) +
+                " · " + Fmt.percent(report.percentUsed, locale))
+            val over = report.lines.filter { it.warning == BudgetWarning.OVER_100 }
+            if (over.isNotEmpty()) {
+                SubHeading(stringResource(R.string.budget_over_limit))
+                over.forEach { line ->
+                    LinkRow(limitLabel(categoryLabel(line.allocation.categoryId, snapshot), line, snapshot), stringResource(R.string.budget_over_by, money(-line.remaining)),
+                        finance.expense, onOpenBudget)
+                }
             }
         }
         TextButton(onClick = onOpenBudget) { Text(stringResource(R.string.view_budget)) }

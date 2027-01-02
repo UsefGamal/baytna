@@ -46,6 +46,8 @@ import com.baytna.app.ui.house.CatMood
 import com.baytna.app.ui.house.FrontDoor
 import com.baytna.app.ui.house.Mishmish
 import com.baytna.app.ui.money
+import com.baytna.app.ui.navigateTabRoute
+import com.baytna.app.ui.shortAmount
 import com.baytna.app.ui.theme.LocalHouseColors
 import com.baytna.domain.model.TransactionType
 import com.baytna.domain.money.Money
@@ -58,14 +60,17 @@ internal class CatQuestion(
     val onYes: () -> Unit, val onNo: (() -> Unit)? = null,
 )
 
+/** The whole budget is being spent too fast: [perDay] a day ends it on [runsOutOn], [keepTo] a day reaches [end]. */
+internal data class PaceWarning(val perDay: Money, val runsOutOn: LocalDate, val keepTo: Money, val end: LocalDate)
+
 /**
  * Everything on Home that waits for someone, most urgent first: an account about to run short, card payments and bills
- * due within three days, the salary's open steps, captured transactions, and the offer to turn reminders on.
+ * due within three days, the salary's open steps, a budget that would run out early, captured transactions, and the offer to turn reminders on.
  */
 @Composable
 internal fun catQuestions(
     vm: MainViewModel, state: AppState.Ready, nav: NavController, salary: SalaryChecklist?, drafts: Int,
-    due: List<RecurringRuleEntity>, today: LocalDate, offerReminders: Boolean, onConfirm: (RecurringRuleEntity) -> Unit,
+    due: List<RecurringRuleEntity>, today: LocalDate, offerReminders: Boolean, pace: PaceWarning?, onConfirm: (RecurringRuleEntity) -> Unit,
 ): List<CatQuestion> {
     val later = stringResource(R.string.reminder_offer_later)
     val open = stringResource(R.string.cat_show)
@@ -105,6 +110,11 @@ internal fun catQuestions(
         questions += CatQuestion("salary", stringResource(R.string.home_get_ready, Fmt.monthTitle(salary.arrival.month, currentLocale())),
             nextStepText(salary)?.let { stringResource(it) } ?: stringResource(R.string.salary_progress, salary.doneCount, salary.steps.size),
             open, later, onYes = { nav.navigate("salary-day") })
+    }
+    if (pace != null) {
+        questions += CatQuestion("pace", stringResource(R.string.cat_slow_down),
+            stringResource(R.string.cat_slow_down_text, shortAmount(pace.perDay), shortDay(pace.runsOutOn), shortAmount(pace.keepTo), shortDay(pace.end)),
+            stringResource(R.string.cat_show_where), later, onYes = { nav.navigateTabRoute("budgets") })
     }
     if (drafts > 0) {
         questions += CatQuestion("drafts", stringResource(R.string.capture_home_banner, drafts), null, open, later, onYes = { nav.navigate("captured") })

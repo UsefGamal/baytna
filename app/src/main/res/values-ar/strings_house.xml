@@ -123,4 +123,19 @@
     <string name="family_money">المال</string>
     <string name="cat_setting_short">أوقفه لبيت هادئ</string>
     <string name="cat_setting_off">نائم. الرئيسية تذكر عدد الأمور المنتظرة فقط</string>
+    <string name="rate_each_category">كل فئة</string>
+    <string name="rate_runs_out">ينتهي %1$s</string>
+    <string name="rate_used_up">نفد الحد</string>
+    <string name="rate_lasts">يكفي الشهر</string>
+    <string name="rate_keep_to">%1$s في اليوم، التزم بـ %2$s</string>
+    <string name="rate_up_to">%1$s في اليوم، وحتى %2$s</string>
+    <string name="rate_left_out">%1$s فواتير ومدفوعات لمرة واحدة غير محسوبة في المعدل اليومي.</string>
+    <string name="wall_ends">السور ينتهي يوم %1$s.</string>
+    <string name="wall_reaches">مشمش يصل إلى الباب.</string>
+    <string name="wall_used_up">نفد الحد.</string>
+    <string name="wall_keep_to">التزم بـ %1$s في اليوم لتصل إلى الباب.</string>
+    <string name="wall_up_to">يمكنك إنفاق حتى %1$s في اليوم.</string>
+    <string name="cat_slow_down">هل نهدّئ الإنفاق قليلاً؟</string>
+    <string name="cat_slow_down_text">تنفق %1$s في اليوم، فتنتهي الميزانية يوم %2$s. التزم بـ %3$s في اليوم لتكفي حتى %4$s.</string>
+    <string name="cat_show_where">أرني أين</string>
 </resources>

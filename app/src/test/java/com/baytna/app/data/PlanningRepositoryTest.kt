@@ -17,6 +17,7 @@ import com.baytna.app.data.repo.ValidationException
 import com.baytna.app.data.repo.noonCairo
 import com.baytna.app.data.repo.recurringTransactionId
 import com.baytna.app.notify.Reminders
+import com.baytna.app.notify.ReminderTopic
 import com.baytna.domain.finance.CashFlowCalculator
 import com.baytna.domain.finance.ValidationError
 import com.baytna.domain.model.AccountType
@@ -374,7 +375,8 @@ class PlanningRepositoryTest {
                 categoryId = ids.groceries, paidByUserId = ids.me, ownership = Ownership.SHARED, personalOwnerUserId = null,
                 occurredAt = noonCairo(today), note = "", originalTransactionId = null, actorUserId = ids.me),
         )
-        val reminders = Reminders(context, repo, SettingsStore(context)).compute(today)
+        // Early in a month both bills fall before the next one, so the forecast warns as well.
+        val reminders = Reminders(context, repo, SettingsStore(context)).compute(today).filter { it.topic != ReminderTopic.PLANNING }
         assertEquals(2, reminders.size)
         assertTrue(reminders.any { it.key.startsWith("rec:") && it.title.contains("Rent") })
         assertTrue(reminders.any { it.key.startsWith("bud:") && it.key.endsWith(":90") })
